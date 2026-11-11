@@ -1,6 +1,7 @@
 import { useI18n } from "../../../i18n/I18nContext";
 import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
 import { useCurrentPlatformAccess } from "../hooks/usePlatform";
+import { ComplianceKeyHealthBanner } from "./ComplianceKeyHealthBanner";
 
 // Direct-URL safety net for the NOBO Control Plane (mirrors EntitlementGate's own pattern exactly)
 // -- a normal Company user (including a Company Owner) who navigates straight to /platform/* must
@@ -38,5 +39,12 @@ export function PlatformAccessGate({ children, requiredPermission }) {
     );
   }
 
-  return children;
+  // Phase 2a: a missing or wrong compliance master key is shown on every platform page (never silent).
+  const canSeeKeyHealth = (accessQuery.data?.permissions || []).includes("Platform.Companies.View");
+  return (
+    <>
+      {canSeeKeyHealth && <ComplianceKeyHealthBanner />}
+      {children}
+    </>
+  );
 }

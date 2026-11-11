@@ -75,6 +75,16 @@ export type SalesOrderPaymentResponse = {
   remainingAmount: number;
   isFullyPaid: boolean;
   wasAlreadyProcessed: boolean;
+  // Phase 2a (KSA Phase 2): present when this payment completed a ZATCA sale. receiptPrintRequested false = nothing was printed.
+  compliance?: DocumentCompliance | null;
+};
+
+export type DocumentCompliance = {
+  invoiceId: string;
+  status: string;
+  receiptPrintRequested: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
 };
 
 export type RefundSalesOrderPaymentRequest = {

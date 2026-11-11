@@ -14,6 +14,7 @@ import { ROUTES } from "../../utils/routes";
 import AppLayout from "../../components/AppLayout";
 import { useI18n } from "../../i18n/I18nContext";
 import { formatMoney } from "../../shared/utils/formatters";
+import { ComplianceIssueBanner } from "../../features/pos/components/payment/ComplianceIssueBanner";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useCurrentUserProfile } from "../../features/auth/hooks/useCurrentUserProfile";
 import { useBranch } from "../../features/branches/context/BranchContext";
@@ -442,6 +443,8 @@ export default function POSPage() {
   const [phase, setPhase] = useState("order");
   const [retrievingOrderId, setRetrievingOrderId] = useState(null);
   const [toast, setToast] = useState(null);
+  // Phase 2a: the paid ZATCA sale whose document still needs "re-prepare" (nothing was printed for it).
+  const [complianceIssue, setComplianceIssue] = useState(null);
   const [selectedVariantProduct, setSelectedVariantProduct] = useState(null);
   const [selectedModifierVariant, setSelectedModifierVariant] = useState(null);
   const [modifierSelections, setModifierSelections] = useState({});
@@ -1199,6 +1202,12 @@ export default function POSPage() {
       refreshPaymentState();
     }
 
+    // Phase 2a: a ZATCA branch that cannot sign yet refuses the payment before anything is recorded; the message lists what is missing.
+    if (error?.code === "Compliance.BranchNotReady") {
+      notify(`${t("pos.compliance.branchNotReady")} ${error.message || ""}`.trim());
+      return;
+    }
+
     // Billing regimes: the order's tax was fixed under a different regime than the company's current one -- it can never be invoiced.
     if (error?.code === "Invoice.TaxRegimeMismatch") {
       refreshPaymentState();
@@ -1465,7 +1474,13 @@ export default function POSPage() {
         posShiftId: openShiftId,
       });
       setPaymentAmountInput("");
-      notify("Payment received.", "success");
+      // Phase 2a: a ZATCA sale whose document could not be prepared is paid but NOT printed -- the cashier must re-prepare it.
+      if (result.compliance && !result.compliance.receiptPrintRequested) {
+        setComplianceIssue(result.compliance);
+        notify(t("pos.compliance.preparationFailed.title"));
+      } else {
+        notify("Payment received.", "success");
+      }
       refreshPaymentState();
       // Mirrors the old PaymentModal's isFullyPaid branch, just promoted to
       // a real phase — driven by the mutation's own authoritative response
@@ -1637,6 +1652,7 @@ export default function POSPage() {
     }
   };
   const startNewOrder = () => {
+    setComplianceIssue(null);
     setDraftSession({ scope: "", salesOrderId: null });
     setOrderType(DEFAULT_FULFILLMENT_TYPE);
     setSelectedRestaurantTableId(null);
@@ -2794,6 +2810,18 @@ export default function POSPage() {
             />
           )}
 
+          {phase === "complete" && draftOrder && complianceIssue && (
+            <ComplianceIssueBanner
+              key={complianceIssue.invoiceId}
+              companyId={currentCompanyId}
+              branchId={currentBranchId}
+              issue={complianceIssue}
+              onResolved={() => {
+                setComplianceIssue(null);
+                notify(t("pos.compliance.preparedReprint"), "success");
+              }}
+            />
+          )}
           {phase === "complete" && draftOrder && (
             <CompleteStep
               companyId={currentCompanyId}
