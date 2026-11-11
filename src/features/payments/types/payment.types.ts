@@ -100,6 +100,9 @@ export type CreditNoteResponse = {
   invoiceNumber: string;
   grossAmount: number;
   wasAlreadyIssued: boolean;
+  // Phase 2a: the BR-CO-17 rounding residue of a credit that completes earlier partial credits (positive = credited a little more than was
+  // charged; the refund stays capped at what remains paid). 0 almost always.
+  roundingDifference?: number;
 };
 
 export type SalesOrderPaymentRefundResponse = {

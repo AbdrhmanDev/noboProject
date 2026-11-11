@@ -1542,6 +1542,7 @@ export default function POSPage() {
         },
       };
       let result;
+      let creditNoteRounding = 0;
       try {
         result = await refundPaymentMutation.mutateAsync(refundRequest);
       } catch (error) {
@@ -1549,6 +1550,7 @@ export default function POSPage() {
         // note (or get the one already issued) and refund against it -- one step for the cashier.
         if (error?.code !== "PaymentRefund.CreditNoteRequired") throw error;
         const creditNote = await issueFullCreditNote(currentCompanyId, currentBranchId, draftSalesOrderId);
+        creditNoteRounding = Number(creditNote.roundingDifference || 0);
         result = await refundPaymentMutation.mutateAsync({
           ...refundRequest,
           payload: { ...refundRequest.payload, creditNoteId: creditNote.creditNoteId },
@@ -1579,7 +1581,18 @@ export default function POSPage() {
       }
 
       setModal(null);
-      notify("Refund processed.", "success");
+      // Phase 2a: never hide a rounding residue -- the credit note's VAT follows BR-CO-17 per document, so after earlier partial credits it can
+      // differ from what was charged by a halala; the refund itself stays capped at what remains paid.
+      if (creditNoteRounding !== 0) {
+        notify(
+          t("pos.refund.roundingDifference", {
+            amount: formatMoney(Math.abs(creditNoteRounding), settlementCurrencyCode, settlementMinorUnitDigits),
+          }),
+          "warning",
+        );
+      } else {
+        notify("Refund processed.", "success");
+      }
       refreshPaymentState();
     } catch (error) {
       handlePaymentError(error);
