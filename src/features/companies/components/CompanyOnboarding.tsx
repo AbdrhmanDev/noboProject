@@ -3,7 +3,7 @@ import { Building2, MapPin, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { ApiError } from "../../../shared/api/apiError";
-import { LoadingState } from "../../../shared/components/ui";
+import { PageLoader } from "../../../shared/components/ui";
 import { useCreateCompany, useBusinessSectors } from "../hooks/useCompanies";
 import {
   createCompanySchema,
@@ -113,7 +113,7 @@ export function CompanyOnboarding() {
   };
 
   if (created) {
-    return <LoadingState label="Setting up your company..." />;
+    return <PageLoader label="Setting up your company..." />;
   }
 
   return (

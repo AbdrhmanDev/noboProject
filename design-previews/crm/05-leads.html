@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>العملاء المحتملين</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.overlay { position:fixed; inset:0; background:rgb(0 0 0 / .45); display:none; place-items:center; }
+.overlay.show { display:grid; }
+.form { width:620px; padding:22px; display:grid; gap:14px; }
+.form h2 { font-size:20px; font-weight:800; }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fields label { display:grid; gap:5px; font-size:13px; font-weight:700; }
+.fields .wide { grid-column:1 / -1; }
+.fields span.in { min-height:48px; border-radius:12px; background:var(--field); display:flex; align-items:center; padding:0 14px; font-weight:400; color:var(--muted); }
+.actions { display:flex; gap:8px; justify-content:flex-end; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="filters" id="filters"></div>
+    <button class="btn p" id="add" style="margin-inline-start:auto">+ عميل محتمل جديد</button>
+  </div>
+  <section class="card"><table><thead><tr><th>المحل</th><th>النشاط</th><th>المصدر</th><th>المسؤول</th><th>الحالة</th><th>الخطوة الجاية</th><th></th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+<div class="overlay" id="overlay"><section class="card form">
+  <h2>عميل محتمل جديد</h2>
+  <div class="fields">
+    <label>اسم المحل<span class="in">مثال: كافيه نسمة</span></label>
+    <label>المسؤول عند العميل<span class="in">الاسم</span></label>
+    <label>التليفون<span class="in">05x xxx xxxx</span></label>
+    <label>نوع النشاط<span class="in">اختار ▾</span></label>
+    <label>عدد الفروع<span class="in">1</span></label>
+    <label>جه منين؟<span class="in">موقع، إحالة، معرض، اتصال، إعلان ▾</span></label>
+    <label>المسؤول من فريقنا<span class="in">اختار ▾</span></label>
+    <label>الخطوة الجاية وميعادها<span class="in">مثال: مكالمة، الأحد 10 ص</span></label>
+    <label class="wide">ملاحظات<span class="in">أي تفاصيل مهمة</span></label>
+  </div>
+  <div class="actions"><button class="btn" id="cancel">إلغاء</button><button class="btn p">حفظ</button></div>
+</section></div>
+<script>
+shell("05-leads.html", "العملاء المحتملين");
+// due: days until the next step; negative = overdue.
+const LEADS = [
+  { shop:"كافيه نسمة", contact:"عبدالله", sector:"كافيهات", branches:1, source:"موقع", who:"خالد", state:"جديد", step:"أول مكالمة", due:-2 },
+  { shop:"مطعم الزيتونة", contact:"منى", sector:"مطاعم", branches:4, source:"إحالة", who:"سارة", state:"مؤهل", step:"تحديد ميعاد ديمو", due:0 },
+  { shop:"ماركت الوفاء", contact:"فهد", sector:"سوبرماركت", branches:2, source:"معرض", who:"خالد", state:"تواصلنا", step:"إرسال نبذة عن السيستم", due:0 },
+  { shop:"مخبز الفرن", contact:"ياسر", sector:"مخابز", branches:1, source:"إعلان", who:"", state:"جديد", step:"لسه ملوش مسؤول", due:-1 },
+  { shop:"بوتيك ليان", contact:"ليان", sector:"ملابس", branches:3, source:"اتصال", who:"سارة", state:"مؤهل", step:"تحديد ميعاد ديمو", due:2 },
+  { shop:"صيدلية النور", contact:"هشام", sector:"صيدليات", branches:6, source:"إحالة", who:"خالد", state:"تواصلنا", step:"مكالمة متابعة", due:3 },
+  { shop:"كافيه المدى", contact:"رنا", sector:"كافيهات", branches:1, source:"موقع", who:"سارة", state:"غير مهتم", step:"مفيش", due:null },
+  { shop:"مكتبة الجيل", contact:"طارق", sector:"تجزئة", branches:1, source:"موقع", who:"خالد", state:"جديد", step:"أول مكالمة", due:1 },
+];
+const active = LEADS.filter((l) => l.state !== "غير مهتم");
+const overdue = active.filter((l) => l.due < 0).length;
+document.getElementById("kpis").innerHTML = [
+  ["العملاء المحتملين", active.length, "شغالين دلوقتي"],
+  ["جداد", LEADS.filter((l) => l.state === "جديد").length, "لسه محدش كلمهم"],
+  ["متابعات النهارده", active.filter((l) => l.due === 0).length, "مواعيدها النهارده"],
+  ["متأخرين", overdue, "فات ميعاد الخطوة الجاية"],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+document.getElementById("filters").innerHTML = ["الكل", "جديد", "مؤهل", "بدون مسؤول"].map((f, i) => `<button class="chip ${i ? "" : "on"}">${f}</button>`).join("");
+const LEAD_STATE = {
+  "جديد":pill("declining","•","جديد"), "تواصلنا":pill("suspended","↔","تواصلنا"), "مؤهل":pill("healthy","✓","مؤهل"), "غير مهتم":pill("suspended","–","غير مهتم"),
+};
+const when = (d) => d === null ? "" : d < 0 ? pill("risk","!",`متأخر ${days(-d)}`) : d === 0 ? "النهارده" : d === 1 ? "بكره" : `بعد ${days(d)}`;
+document.getElementById("rows").innerHTML = LEADS.map((l) => `<tr><td><div class="name">${l.shop}</div><div class="sub">${l.contact} · 050 000 0000</div></td><td><div>${l.sector}</div><div class="sub">${l.branches} فرع</div></td><td>${l.source}</td><td>${l.who || '<span class="muted">بدون</span>'}</td><td>${LEAD_STATE[l.state]}</td><td><div>${l.step}</div><div class="sub">${when(l.due)}</div></td><td style="text-align:end">${l.state === "غير مهتم" ? "" : `<button class="btn ${l.state === "مؤهل" ? "p" : ""}">${l.state === "مؤهل" ? "حوّله لصفقة" : "اتصل"}</button>`}</td></tr>`).join("");
+const overlay = document.getElementById("overlay");
+document.getElementById("add").onclick = () => overlay.classList.add("show");
+document.getElementById("cancel").onclick = () => overlay.classList.remove("show");
+if (location.search.includes("new")) overlay.classList.add("show");
+</script>
+</body>
+</html>

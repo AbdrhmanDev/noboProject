@@ -1,106 +1,190 @@
 import { useState } from "react";
-import { Mail, ShieldCheck, ShieldAlert, User } from "lucide-react";
+import { BadgeCheck, LogOut, ShieldAlert } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { useI18n } from "../../i18n/I18nContext";
+import { LANGUAGES } from "../../i18n/translations";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useCurrentUserProfile } from "../../features/auth/hooks/useCurrentUserProfile";
 import { useCompany } from "../../features/companies/context/CompanyContext";
-import { useMyCompanies } from "../../features/companies/hooks/useCompanies";
+import { useBranch } from "../../features/branches/context/BranchContext";
+import { useMyBranches } from "../../features/branches/hooks/useBranches";
+import { useCompanyPermissions, useMyCompanies } from "../../features/companies/hooks/useCompanies";
 import { ManagerPinForm } from "../../features/users-access/components/ManagerPinForm";
+import { displayFullName } from "../../shared/utils/displayNames";
 import { ROUTES } from "../../utils/routes";
 
-// Real authenticated-account identity only (Cashier Real Identity task) -- Name/Email straight
-// from GET /api/auth/me (ApplicationUser), no avatar/role/company mock fields, since none of
-// those have any real backend concept behind them today. No edit form: no real profile-update
-// endpoint exists yet (Phase 13 -- reported as a gap, not faked with a local-only save).
+function Card({ title, hint, children, className = "" }) {
+  return (
+    <section className={`min-w-0 rounded-[18px] border border-line bg-surface p-5 ${className}`}>
+      {title && <h2 className="text-[17px] font-extrabold text-ink">{title}</h2>}
+      {hint && <p className="mt-0.5 text-[13px] text-subtle">{hint}</p>}
+      <div className={title || hint ? "mt-3" : ""}>{children}</div>
+    </section>
+  );
+}
+
+// Label / value rows. `ltr` keeps Latin values (logins, emails, codes) in their own order.
+function InfoRows({ rows }) {
+  return (
+    <dl className="divide-y divide-line">
+      {rows
+        .filter((row) => row.value)
+        .map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-3 py-3">
+            <dt className="shrink-0 text-[15px] font-semibold text-muted">{row.label}</dt>
+            <dd className="min-w-0 truncate text-end text-[15px] font-bold text-ink">
+              {row.ltr ? <bdi dir="ltr">{row.value}</bdi> : row.value}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+// The signed-in account: identity from GET /api/auth/me (read-only -- there is no profile-update
+// endpoint), the company / branch being worked in, the member's own Manager PIN, the UI language
+// and sign-out.
 export default function ProfilePage({ onLogout }) {
-  const { t } = useI18n();
+  const { t, lang, setLang } = useI18n();
+  const { logout } = useAuth();
   const profileQuery = useCurrentUserProfile();
   const { currentCompanyId } = useCompany();
+  const { currentBranchId } = useBranch();
   const { data: myCompanies } = useMyCompanies();
-  const myMembershipId = myCompanies?.find((company) => company.companyId === currentCompanyId)?.membershipId;
+  const { data: branches = [] } = useMyBranches(currentCompanyId);
+  const permissionsQuery = useCompanyPermissions(currentCompanyId);
   const [pinNotice, setPinNotice] = useState("");
+
+  const company = myCompanies?.find((entry) => entry.companyId === currentCompanyId);
+  const branchName = branches.find((branch) => branch.branchId === currentBranchId)?.name;
+  const role = permissionsQuery.data ? t(permissionsQuery.data.isOwner ? "profile.roleOwner" : "profile.roleMember") : null;
+  const profile = profileQuery.data;
+  const fullName = profile ? displayFullName(profile.displayName, lang) || profile.email : "";
 
   return (
     <AppLayout onLogout={onLogout} activePath={ROUTES.PROFILE}>
-      <div className="mb-6">
-        <h1 className="text-xl font-black brand-text">{t("profile.title")}</h1>
-        <p className="mt-1 text-xs text-gray-400">{t("profile.subtitle")}</p>
-      </div>
-
       {profileQuery.isLoading && <LoadingState label={t("profile.loading")} />}
-      {profileQuery.isError && (
-        <ErrorState title={t("platform.error.title")} message={t("platform.error.message")} />
-      )}
-
-      {!profileQuery.isLoading && !profileQuery.isError && !profileQuery.data && (
+      {profileQuery.isError && <ErrorState title={t("platform.error.title")} message={t("platform.error.message")} />}
+      {!profileQuery.isLoading && !profileQuery.isError && !profile && (
         <EmptyState title={t("platform.error.title")} message={t("platform.error.message")} />
       )}
 
-      {profileQuery.data && (
-        <div className="panel max-w-xl rounded-2xl p-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-500/20 text-2xl font-bold text-blue-200">
-              {profileQuery.data.displayName.trim().charAt(0).toUpperCase()}
-            </div>
+      {profile && (
+        <div className="mx-auto max-w-[1100px] space-y-3.5">
+          {/* Who */}
+          <section className="flex flex-wrap items-center gap-4 rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+            <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full bg-accent-soft text-[32px] font-extrabold text-accent">
+              {fullName.charAt(0).toUpperCase()}
+            </span>
             <div className="min-w-0">
-              <div className="truncate text-lg font-bold text-white">{profileQuery.data.displayName}</div>
-              <div className="mt-1 flex items-center gap-1.5 truncate text-xs text-gray-400">
-                <Mail size={12} />
-                {profileQuery.data.email}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-400">
-                <User size={12} />
-                {t("profile.name")}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-white">{profileQuery.data.displayName}</div>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-400">
-                <Mail size={12} />
-                {t("profile.email")}
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-white">
-                {profileQuery.data.email}
-                {profileQuery.data.emailConfirmed ? (
-                  <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    <ShieldCheck size={11} />
+              <h1 className="truncate text-[26px] font-extrabold leading-tight text-ink">{fullName}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+                <bdi dir="ltr" className="truncate">{profile.email}</bdi>
+                {profile.emailConfirmed ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-bold text-success">
+                    <BadgeCheck size={13} />
                     {t("profile.emailVerified")}
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                    <ShieldAlert size={11} />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-bold text-warning">
+                    <ShieldAlert size={13} />
                     {t("profile.emailNotVerified")}
                   </span>
                 )}
               </div>
             </div>
-          </div>
+            {(role || branchName) && (
+              <div className="flex flex-wrap gap-2 sm:ms-auto">
+                {role && <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">{role}</span>}
+                {branchName && (
+                  <span className="rounded-full bg-inset px-3 py-1 text-xs font-bold text-muted">
+                    <bdi>{branchName}</bdi>
+                  </span>
+                )}
+              </div>
+            )}
+          </section>
 
-          <p className="mt-4 text-[11px] text-gray-500">{t("profile.editingUnavailable")}</p>
-        </div>
-      )}
+          <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="grid content-start gap-3.5">
+              <Card title={t("profile.account")} hint={t("profile.editingUnavailable")}>
+                <InfoRows
+                  rows={[
+                    { label: t("profile.name"), value: fullName },
+                    { label: t("profile.accountName"), value: profile.displayName, ltr: true },
+                    { label: t("profile.email"), value: profile.email, ltr: true },
+                  ]}
+                />
+              </Card>
 
-      {profileQuery.data && currentCompanyId && myMembershipId && (
-        <div className="panel mt-4 max-w-xl rounded-2xl p-5">
-          <h2 className="text-sm font-black text-white">{t("usersAccess.pin.myTitle")}</h2>
-          {pinNotice && (
-            <div className="mt-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
-              {pinNotice}
+              {company && (
+                <Card title={t("profile.currentCompany")} hint={t("profile.currentCompanyHint")}>
+                  <InfoRows
+                    rows={[
+                      { label: t("profile.company"), value: company.tradeName || company.legalName },
+                      { label: t("profile.sector"), value: company.businessSectorName },
+                      { label: t("dash.branch"), value: branchName },
+                      { label: t("profile.role"), value: role },
+                      { label: t("profile.currency"), value: company.defaultCurrency, ltr: true },
+                      { label: t("profile.timeZone"), value: company.timeZone, ltr: true },
+                    ]}
+                  />
+                </Card>
+              )}
             </div>
-          )}
-          <div className="mt-3">
-            <ManagerPinForm
-              key={`${currentCompanyId}-${myMembershipId}`}
-              companyId={currentCompanyId}
-              membershipId={myMembershipId}
-              onSuccess={() => setPinNotice(t("usersAccess.pin.myUpdatedNotice"))}
-            />
+
+            <div className="grid content-start gap-3.5">
+              {currentCompanyId && company?.membershipId && (
+                <Card title={t("usersAccess.pin.myTitle")}>
+                  {pinNotice && (
+                    <div className="mb-3 rounded-xl bg-success-soft px-3 py-2 text-sm font-semibold text-success">{pinNotice}</div>
+                  )}
+                  <ManagerPinForm
+                    key={`${currentCompanyId}-${company.membershipId}`}
+                    companyId={currentCompanyId}
+                    membershipId={company.membershipId}
+                    onSuccess={() => setPinNotice(t("usersAccess.pin.myUpdatedNotice"))}
+                  />
+                </Card>
+              )}
+
+              <Card title={t("profile.language")} hint={t("profile.languageHint")}>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label={t("profile.language")}>
+                  {LANGUAGES.map((language) => {
+                    const selected = language.code === lang;
+                    return (
+                      <button
+                        key={language.code}
+                        type="button"
+                        onClick={() => setLang(language.code)}
+                        aria-pressed={selected}
+                        lang={language.code}
+                        // Inline colour: GlobalStyle's light-theme `button` rule would otherwise darken it.
+                        style={selected ? { color: "var(--nobo-canvas)" } : undefined}
+                        className={`min-h-11 rounded-[10px] border text-sm font-bold transition ${
+                          selected ? "border-ink bg-ink" : "border-line bg-surface text-muted hover:bg-hover"
+                        }`}
+                      >
+                        {language.native}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Card>
+
+              <Card>
+                <button
+                  type="button"
+                  onClick={() => (onLogout || logout)()}
+                  style={{ color: "var(--color-danger)" }}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-danger-soft text-[15px] font-extrabold transition hover:brightness-95"
+                >
+                  <LogOut size={17} />
+                  {t("header.logout")}
+                </button>
+              </Card>
+            </div>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flame, Minus, Package, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Flame, Package, Plus, RotateCcw } from "lucide-react";
 import { formatMoney } from "../../../../shared/utils/formatters";
 import { useResolvedImageSrc } from "../../../../shared/hooks/useResolvedImageSrc";
 import { useI18n } from "../../../../i18n/I18nContext";
@@ -16,7 +16,7 @@ import {
 //  - FRONT: the product photo, with the in-cart quantity in its corner -- a single number for one
 //    variant, or a small stacked "size×qty" breakdown once more than one size is in the cart.
 //  - BACK: the stock lights (StockLine) and the quantity controls. Multi-variant products get the
-//    S / M / L size circles (`SizeCircles`): tapping one picks the size the [-] qty [+] stepper below
+//    S / M / L size circles (`SizeCircles`): tapping one picks the size the quantity arrows below
 //    works on, and each circle carries its own in-cart count -- so several sizes of the same
 //    product can still be ordered from the card ("2 S + 1 L", each its own cart line). Single-
 //    variant products keep the one shared stepper (or the "weigh" button for a ByWeight product).
@@ -193,6 +193,12 @@ export function PosProductCard({
               />
             )}
 
+            {/* Single-size products: the stock ring sits at the top start corner (right in Arabic),
+                opposite the flip-back button; multi-size ones draw it inside SizeCircles. */}
+            {sizeVariants.length === 0 && (
+              <StockLine variant={stockVariant} inventory={inventory} active={isFlipped} className="self-start" />
+            )}
+
             {quantityInCart > 0 && representativeLine?.modifiers.length > 0 && (
               <div className="flex flex-wrap items-center gap-1">
                 {representativeLine.modifiers.map((modifier) => (
@@ -208,7 +214,6 @@ export function PosProductCard({
 
             {sizeVariants.length === 0 && (
               <div className="mt-auto flex flex-col gap-2">
-                <StockLine variant={stockVariant} inventory={inventory} active={isFlipped} />
                 {product.variants[0]?.sellingMode === "ByWeight" ? (
                   // Single-variant ByWeight product: no stepper at all -- tapping always opens the
                   // weight-entry dialog for a brand new line (addSellableVariant's interception).
@@ -270,7 +275,7 @@ const STOCK_LIGHT_COLOR = {
 // with no linked stock item counts as 0 (empty red ring, "0"), and while loading / on a load error /
 // without inventory access it stays empty and dim with no number. The reason is in the tooltip, never
 // as text on the card.
-function StockLine({ variant, inventory, active }) {
+function StockLine({ variant, inventory, active, className = "mx-auto" }) {
   const { t } = useI18n();
   const enabled = Boolean(inventory?.enabled && variant && active);
   const consumptionQuery = useProductVariantInventoryConsumption(
@@ -318,7 +323,7 @@ function StockLine({ variant, inventory, active }) {
       role="img"
       aria-label={`${t("pos.catalog.stock")}: ${shown === "" ? hint : `${shown} · ${levelLabel}`}`}
       title={[hint, levelLabel].filter(Boolean).join(" · ")}
-      className={`relative mx-auto h-11 w-11 shrink-0 ${colors ? "" : "opacity-40"}`}
+      className={`relative h-11 w-11 shrink-0 ${className} ${colors ? "" : "opacity-40"}`}
     >
       <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="18" cy="18" r={STOCK_RING_RADIUS} fill="none" strokeWidth="3.5" className="stroke-pos-bg" />
@@ -397,39 +402,48 @@ function ProductPhoto({ imageUrl }) {
   );
 }
 
+// Quantity arrows: the right arrow adds one (a "+" under it), the left arrow removes one (a "−"
+// under it), the count between them. Laid out left-to-right on purpose, in every language, so
+// "right adds" always means the physical right.
 function QtyStepper({ quantity, disabled, focusable, canDecrement, onDecrement, onIncrement }) {
   const { t } = useI18n();
 
+  const arrow = ({ label, Icon, sign, onClick, isDisabled, primary }) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={isDisabled}
+      tabIndex={focusable ? 0 : -1}
+      aria-label={label}
+      className="flex shrink-0 flex-col items-center gap-0.5 transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <span
+        // White is inline: the light theme's `.text-white` override would turn it dark here.
+        style={primary ? { color: "#fff" } : undefined}
+        className={`grid h-9 w-11 place-items-center rounded-xl ${
+          primary ? "bg-pos-primary-strong shadow-sm" : "border border-pos-border bg-pos-bg text-pos-muted"
+        }`}
+      >
+        <Icon size={19} strokeWidth={2.5} />
+      </span>
+      <span aria-hidden="true" className={`text-sm font-black leading-none ${primary ? "text-pos-primary-text" : "text-pos-muted"}`}>
+        {sign}
+      </span>
+    </button>
+  );
+
   return (
-    <div className="flex h-11 items-center justify-between rounded-full border border-pos-border bg-pos-card p-0.5 shadow-sm">
-      <button
-        type="button"
-        onClick={onDecrement}
-        disabled={disabled || !canDecrement}
-        tabIndex={focusable ? 0 : -1}
-        aria-label={t("pos.catalog.decrement")}
-        className="grid h-full aspect-square shrink-0 place-items-center rounded-full text-pos-muted transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Minus size={17} />
-      </button>
-      <span className="pos-num flex-1 text-center text-base font-bold text-pos-text">{quantity}</span>
-      <button
-        type="button"
-        onClick={onIncrement}
-        disabled={disabled}
-        tabIndex={focusable ? 0 : -1}
-        aria-label={t("pos.catalog.increment")}
-        className="grid h-full aspect-square shrink-0 place-items-center rounded-full bg-pos-primary-strong text-white shadow-sm transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Plus size={17} />
-      </button>
+    <div dir="ltr" className="flex items-center justify-between gap-1">
+      {arrow({ label: t("pos.catalog.decrement"), Icon: ArrowLeft, sign: "−", onClick: onDecrement, isDisabled: disabled || !canDecrement })}
+      <span className="pos-num flex-1 pb-4 text-center text-base font-bold text-pos-text">{quantity}</span>
+      {arrow({ label: t("pos.catalog.increment"), Icon: ArrowRight, sign: "+", onClick: onIncrement, isDisabled: disabled, primary: true })}
     </div>
   );
 }
 
 // Size circles (multi-variant products), S / M / L order (sortVariantsBySize), labelled by
 // variantSizeLabel, under the picked size's stock (StockLine). Tapping a circle picks it (filled);
-// the stock above and the [-] qty [+] below act on the picked size only, and every circle shows its own in-cart count as a small badge. A picked ByWeight size gets
+// the stock above and the quantity arrows below act on the picked size only, and every circle shows its own in-cart count as a small badge. A picked ByWeight size gets
 // a single "weigh" button instead of the stepper (a weight isn't a count); it opens the
 // weight-entry dialog for a new line.
 function SizeCircles({ sizes, activeSize, quantityOf, currencyCode, inventory, disabled, focusable, onPick, onIncrement, onDecrement }) {
@@ -437,9 +451,10 @@ function SizeCircles({ sizes, activeSize, quantityOf, currencyCode, inventory, d
   const activeQuantity = quantityOf(activeSize);
 
   return (
-    <div role="group" aria-label={t("pos.catalog.size")} className="my-auto flex flex-col items-center gap-2">
-      {/* Stock first, above the size circles and the stepper. */}
-      <StockLine variant={activeSize} inventory={inventory} active={focusable} />
+    <div role="group" aria-label={t("pos.catalog.size")} className="flex flex-1 flex-col items-center gap-2">
+      {/* Stock first, in the top start corner (right in Arabic); the size circles stay centred
+          under it, the arrows at the bottom. */}
+      <StockLine variant={activeSize} inventory={inventory} active={focusable} className="self-start" />
       <div className="flex flex-wrap items-center justify-center gap-2">
         {sizes.map((entry) => {
           const picked = entry.productVariantId === activeSize.productVariantId;
@@ -452,6 +467,7 @@ function SizeCircles({ sizes, activeSize, quantityOf, currencyCode, inventory, d
               disabled={disabled}
               tabIndex={focusable ? 0 : -1}
               aria-pressed={picked}
+              style={picked ? { color: "#fff" } : undefined}
               aria-label={`${entry.variantName}${count ? ` ×${count}` : ""}`}
               title={`${entry.variantName} · ${formatMoney(entry.price, currencyCode, 2)}`}
               className={`pos-num relative grid h-10 min-w-10 place-items-center rounded-full px-1.5 text-sm font-black transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -470,7 +486,7 @@ function SizeCircles({ sizes, activeSize, quantityOf, currencyCode, inventory, d
       </div>
       <CaloriesTag variant={activeSize} />
 
-      <div className="w-full">
+      <div className="mt-auto w-full">
         {activeSize.sellingMode === "ByWeight" ? (
           <button
             type="button"

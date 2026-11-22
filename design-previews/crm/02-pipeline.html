@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>مسار التسجيل</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; align-items:start; }
+.col { background:color-mix(in srgb,var(--text) 5%,transparent); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+.col h3 { font-size:14px; font-weight:800; display:flex; justify-content:space-between; padding:4px 6px; }
+.r { padding:12px; display:grid; gap:6px; min-height:48px; }
+.r b { font-size:14px; }
+.late { display:inline-flex; gap:6px; align-items:center; font-size:12px; font-weight:700; }
+.late i { flex:none; width:18px; height:18px; border-radius:99px; display:grid; place-items:center; font-style:normal; font-size:11px; font-weight:800; background:var(--warn); color:var(--surface); }
+.alert { padding:12px 16px; display:flex; align-items:center; gap:12px; font-weight:700; }
+.alert .btn { margin-inline-start:auto; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <section class="card alert" id="alert"></section>
+  <div class="board" id="board"></div>
+  <p class="muted" id="closed" style="font-size:13px"></p>
+</main>
+<script>
+shell("02-pipeline.html", "مسار التسجيل");
+// d = days since updatedAtUtc; a card is late once it passes its stage's follow-up limit.
+const LIMIT = { Draft:7, Submitted:2, UnderReview:5, NeedsMoreInformation:5 };
+const COLS = [["Draft","مسودة"],["Submitted","مُرسل"],["UnderReview","تحت المراجعة"],["NeedsMoreInformation","محتاج معلومات"],["Approved","اتقبل"]];
+const REGS = {
+  Draft:[["كافيه الميناء","REG-1042",12,""],["بدون اسم بعد","REG-1051",9,""],["محمصة أصيل","REG-1058",3,""],["ماركت الخير","REG-1060",1,""]],
+  Submitted:[["مطعم النخلة","REG-1037",3,""],["صالون لمار","REG-1055",1,""]],
+  UnderReview:[["ماركت السلام","REG-1029",2,"سارة"],["مكتبة القلم","REG-1033",6,"خالد"],["كافيه سما","REG-1046",1,"سارة"]],
+  NeedsMoreInformation:[["مطعم الديرة","REG-1021",8,"خالد"],["عطور ريم","REG-1048",2,"سارة"]],
+  Approved:[["بن الصباح","REG-1012",0,"خالد"],["هدايا الورد","REG-1015",4,"سارة"],["مطعم ورق عنب","REG-1018",6,"خالد"]],
+};
+const isLate = (st, d) => LIMIT[st] !== undefined && d >= LIMIT[st];
+const all = Object.entries(REGS).flatMap(([s, l]) => l.map((r) => [s, ...r]));
+const open = all.filter(([s]) => s !== "Approved");
+const lateN = open.filter(([s, , , d]) => isLate(s, d)).length;
+const rejected = 2, cancelled = 1, approved = REGS.Approved.length;
+document.getElementById("kpis").innerHTML = [
+  ["في المسار دلوقتي", open.length, "تسجيلات لسه مفتوحة"],
+  ["متأخرة", lateN, "عدّت مهلة المرحلة"],
+  ["اتقبلوا", approved, "الشهر ده"],
+  ["نسبة القبول", Math.round(approved / (approved + rejected + cancelled) * 100) + "%", `${rejected} مرفوض · ${cancelled} ملغي`],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+const staleDrafts = REGS.Draft.filter((r) => r[2] >= LIMIT.Draft).length;
+document.getElementById("alert").innerHTML = `<span class="st declining"><i>!</i></span><span>مسودات متأخرة (${staleDrafts}): بقالها ${LIMIT.Draft} أيام أو أكتر من غير ما تكمل، ومحتاجة حد يكلم أصحابها.</span><button class="btn">اعرضهم</button>`;
+document.getElementById("board").innerHTML = COLS.map(([s, t]) => `<section class="col"><h3><span>${t}</span><span class="n">${REGS[s].length}</span></h3>${REGS[s].map(([n, ref, d, rev]) => `<article class="card r"><b>${n}</b><span class="sub">${ref} · ${rev ? "المراجع: " + rev : "بدون مراجع"}</span>${isLate(s, d) ? `<span class="late"><i>!</i>متأخر · من ${days(d)}</span>` : `<span class="sub">آخر تحديث ${lastText(d)}</span>`}</article>`).join("")}</section>`).join("");
+document.getElementById("closed").textContent = `المرفوض والملغي مخفيين من اللوحة: ${rejected} مرفوض، ${cancelled} ملغي.`;
+</script>
+</body>
+</html>

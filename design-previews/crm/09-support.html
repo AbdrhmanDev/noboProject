@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>الدعم</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:12px; align-items:start; }
+.list { padding:8px; display:grid; gap:4px; }
+.t { display:grid; gap:4px; padding:12px; border-radius:12px; text-align:start; background:transparent; min-height:48px; }
+.t.on { background:var(--field); }
+.t .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.t b { font-size:14px; }
+.detail { padding:18px; display:grid; gap:14px; }
+.detail h2 { font-size:19px; font-weight:800; }
+.meta { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:13px; align-items:center; }
+.msg { padding:12px 14px; border-radius:12px; background:var(--field); font-size:14px; line-height:1.8; }
+.msg.us { background:transparent; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent); }
+.msg small { display:block; color:var(--muted); font-size:12px; }
+.reply { min-height:84px; border-radius:12px; background:var(--field); padding:12px 14px; color:var(--muted); font-size:14px; }
+.actions { display:flex; gap:8px; }
+.actions .p { margin-inline-start:auto; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="filters" id="filters"></div>
+  <div class="split">
+    <section class="card list" id="list"></section>
+    <section class="card detail" id="detail"></section>
+  </div>
+</main>
+<script>
+shell("09-support.html", "الدعم");
+const openT = TICKETS.filter((t) => t.state !== "اتحلت");
+document.getElementById("kpis").innerHTML = [
+  ["تذاكر مفتوحة", openT.length, "لسه ماتحلتش"],
+  ["عاجلة", openT.filter((t) => t.pr === "urgent").length, "محتاجة حل دلوقتي"],
+  ["عدّت المهلة", openT.filter((t) => t.overdue).length, "اتأخرنا في الرد"],
+  ["بدون مسؤول", openT.filter((t) => !t.who).length, "محدش استلمها"],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+document.getElementById("filters").innerHTML = ["الكل", "عاجلة", "بدون مسؤول", "تذاكري", "اتحلت"].map((f, i) => `<button class="chip ${i ? "" : "on"}">${f}</button>`).join("");
+document.getElementById("list").innerHTML = TICKETS.map((t, i) => `<button class="t ${i ? "" : "on"}"><span class="top"><b>${t.subject}</b>${PRIORITY[t.pr]}</span><span class="sub">${t.id} · ${t.company} · ${t.cat} · ${t.age}</span><span class="sub">${t.state} · ${t.who ? "المسؤول: " + t.who : "بدون مسؤول"}${t.overdue ? " · عدّت المهلة" : ""}</span></button>`).join("");
+const t = TICKETS[0];
+const co = COMPANIES.find((c) => c.name === t.company);
+document.getElementById("detail").innerHTML = `
+  <div><span class="sub">${t.id} · ${t.cat}</span><h2>${t.subject}</h2></div>
+  <div class="meta">${PRIORITY[t.pr]}<span>${t.company}</span>${stBadge(health(co))}<span class="muted">باقة ${plan(co).name} · ${co.branches} فرع</span><span class="muted">المسؤول: ${t.who}</span></div>
+  <div class="msg"><small>أحمد (العميل) · واتساب · من ساعتين</small>الطابعة بتاعت المطبخ وقفت من الصبح، والطلبات بتتسجل بس مش بتطلع للمطبخ.</div>
+  <div class="msg us"><small>نور (الدعم) · من ساعة</small>جربنا نوصل للطابعة من عندنا. ممكن تتأكد إنها موصلة بنفس الشبكة وتعمل لها إعادة تشغيل؟</div>
+  <div class="reply">اكتب الرد…</div>
+  <div class="actions"><button class="btn">غيّر المسؤول</button><button class="btn">افتح ملف العميل</button><button class="btn p">إرسال</button></div>`;
+</script>
+</body>
+</html>

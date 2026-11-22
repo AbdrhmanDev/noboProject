@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Close Shift</title>
+<style>
+  :root { --bg: #dfe3ea; --card: #fff; --line: #e4e8ef; --ink: #111827; --muted: #6b7280; --subtle: #9aa3b2; --primary: #1f66dc; --green: #15803d; --green-soft: #e8f7ee; --red: #c62828; --red-soft: #fdecec; --amber: #b45309; --amber-soft: #fdf3e3; --soft: #f5f7fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: var(--ink); padding: 24px; }
+  .row { display: flex; gap: 24px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .col { display: grid; gap: 8px; justify-items: center; }
+  .cap { font-size: 14px; font-weight: 800; color: #374151; }
+  .modal { width: 640px; background: var(--card); border-radius: 20px; box-shadow: 0 20px 50px rgb(16 24 40 / .18); overflow: hidden; }
+  .mh { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .mh h2 { margin: 0; font-size: 20px; font-weight: 900; }
+  .mh p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+  .mh p bdi { font-weight: 700; color: var(--ink); }
+  .x { margin-inline-start: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 18px; }
+  .body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 20px; }
+  h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--muted); }
+  .ledger { border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; }
+  .l { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; }
+  .l + .l { border-top: 1px dashed var(--line); }
+  .l span { color: #374151; }
+  .l b { direction: ltr; font-weight: 800; }
+  .l .s { display: inline-block; width: 18px; font-weight: 900; color: var(--subtle); }
+  .l.total { border-top: 2px solid var(--ink) !important; margin-top: 2px; padding-top: 10px; }
+  .l.total span { font-weight: 900; color: var(--ink); }
+  .l.total b { font-size: 20px; font-weight: 900; }
+  .count { display: grid; gap: 10px; align-content: start; }
+  .inp { height: 64px; border: 2px solid var(--primary); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 28px; font-weight: 900; direction: ltr; box-shadow: 0 0 0 4px rgb(31 102 220 / .12); }
+  .inp small { font-size: 14px; color: var(--subtle); font-weight: 700; }
+  .res { border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; }
+  .res b { direction: ltr; font-size: 17px; }
+  .res.ok { background: var(--green-soft); color: var(--green); }
+  .res.short { background: var(--red-soft); color: var(--red); }
+  .note { border: 1px solid var(--line); border-radius: 12px; height: 64px; padding: 10px 12px; font-size: 14px; color: var(--subtle); }
+  .mf { padding: 14px 20px 18px; display: flex; gap: 10px; border-top: 1px solid var(--line); }
+  .btn { height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; }
+  .cancel { width: 140px; border: 1px solid var(--line); color: var(--ink); }
+  .go { flex: 1; background: #dc2626; color: #fff; gap: 8px; }
+  .notes { max-width: 1000px; margin: 22px auto 0; display: grid; gap: 8px; }
+  .n { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 14px; line-height: 1.7; }
+  .n b { color: #e5484d; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="col">
+    <span class="cap">لما يكون العدّ مظبوط</span>
+    <div class="modal">
+      <div class="mh">
+        <div><h2>إنهاء الوردية</h2><p><bdi>PIZZAB1</bdi> · مفتوحة من 3 ساعات (من 1:11 ص)</p></div>
+        <span class="x">✕</span>
+      </div>
+      <div class="body">
+        <div>
+          <h3>المفروض يكون في الدرج</h3>
+          <div class="ledger">
+            <div class="l"><span><i class="s"></i>رصيد البداية</span><b>1.00</b></div>
+            <div class="l"><span><i class="s">+</i>مبيعات كاش</span><b>240.00</b></div>
+            <div class="l"><span><i class="s">−</i>مرتجعات كاش</span><b>15.00</b></div>
+            <div class="l"><span><i class="s">+</i>إيداع في الدرج</span><b>50.00</b></div>
+            <div class="l"><span><i class="s">−</i>سحب من الدرج</span><b>0.00</b></div>
+            <div class="l total"><span>المتوقع</span><b>276.00 SAR</b></div>
+          </div>
+        </div>
+        <div class="count">
+          <h3 style="margin:0">عدّيت كام في الدرج؟</h3>
+          <div class="inp">276.00<small>SAR</small></div>
+          <div class="res ok"><span>✓ مظبوط</span><b>0.00</b></div>
+          <h3 style="margin:6px 0 0">ملاحظة (اختياري)</h3>
+          <div class="note">اكتب أي ملاحظة عن الوردية...</div>
+        </div>
+      </div>
+      <div class="mf">
+        <span class="btn cancel">رجوع</span>
+        <span class="btn go">🔒 إنهاء الوردية</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <span class="cap">لما يكون فيه عجز</span>
+    <div class="modal" style="width:360px">
+      <div class="mh"><div><h2>إنهاء الوردية</h2><p><bdi>PIZZAB1</bdi> · من 3 ساعات</p></div><span class="x">✕</span></div>
+      <div class="body" style="grid-template-columns:1fr">
+        <div class="ledger"><div class="l total" style="border-top:0 !important;margin:0"><span>المتوقع</span><b>276.00 SAR</b></div></div>
+        <div class="count">
+          <h3 style="margin:0">عدّيت كام في الدرج؟</h3>
+          <div class="inp">270.00<small>SAR</small></div>
+          <div class="res short"><span>ناقص</span><b>6.00 SAR</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="n"><b>1</b> كله عربي ومن الترجمة. العنوان فيه اسم الجهاز والوردية مفتوحة من إمتى، واتشال رقم الوردية الطويل و«Server snapshot».</div>
+  <div class="n"><b>2</b> على اليمين حساب الدرج زي الإيصال: البداية + المبيعات − المرتجعات + الإيداع − السحب = المتوقع. بدل 8 مربعات بألوان مختلفة.</div>
+  <div class="n"><b>3</b> على الشمال خانة كبيرة للمبلغ اللي اتعدّ، وتحتها النتيجة على طول: أخضر «مظبوط»، أحمر «ناقص»، برتقالي «زيادة». وزرار الإنهاء مش بيشتغل غير لما تكتب المبلغ.</div>
+</div>
+</body>
+</html>

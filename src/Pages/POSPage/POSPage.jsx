@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CircleAlert,
   History,
-  Layers3,
   Search,
   X,
 } from "lucide-react";
@@ -65,7 +64,8 @@ import {
   useInvalidateRestaurantSeating,
   useRestaurantSeating,
 } from "../../features/restaurant/hooks/useRestaurantSeating";
-import { ALL_CATEGORY_ID, CatalogPanel, UNCATEGORIZED_CATEGORY_ID } from "../../features/pos/components/catalog/CatalogPanel";
+import { CatalogPanel, UNCATEGORIZED_CATEGORY_ID } from "../../features/pos/components/catalog/CatalogPanel";
+import { CatalogPager } from "../../features/pos/components/catalog/CatalogPager";
 import { OrderSidebar } from "../../features/pos/components/order/OrderSidebar";
 import { FloatingOrderButton } from "../../features/pos/components/order/FloatingOrderButton";
 import { OrderBottomSheet } from "../../features/pos/components/order/OrderBottomSheet";
@@ -390,7 +390,12 @@ export default function POSPage() {
   const [taxCategoryBanner, setTaxCategoryBanner] = useState(null);
   const [showAddPaymentMethod, setShowAddPaymentMethod] = useState(false);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(ALL_CATEGORY_ID);
+  const [category, setCategory] = useState(null);
+  // Product grid pages (no scrolling). CatalogPanel measures how many cards fit on screen and
+  // reports it as catalogPageSize. The page is stored with the category + search it belongs to
+  // (catalogPageKey), so changing either one goes back to page 1 without an effect.
+  const [catalogPageSize, setCatalogPageSize] = useState(0);
+  const [catalogPageState, setCatalogPageState] = useState({ key: "", page: 0 });
   const [orderType, setOrderType] = useState(DEFAULT_FULFILLMENT_TYPE);
   const [selectedRestaurantTableId, setSelectedRestaurantTableId] = useState(null);
   const [discountInput, setDiscountInput] = useState("");
@@ -557,11 +562,13 @@ export default function POSPage() {
       }
     });
 
-    return [
-      { id: ALL_CATEGORY_ID, label: "الكل", icon: Layers3 },
-      ...Array.from(seen, ([id, label]) => ({ id, label, icon: getCategoryIcon(label) })),
-    ];
+    // No "All" category: the first category is selected until the cashier picks another.
+    return Array.from(seen, ([id, label]) => ({ id, label, icon: getCategoryIcon(label) }));
   }, [catalogItems]);
+  const activeCategory = catalogCategories.some((item) => item.id === category)
+    ? category
+    : catalogCategories[0]?.id ?? null;
+  const catalogPageKey = `${activeCategory}\u0000${query}`;
   const catalogProducts = useMemo(() => {
     const grouped = new Map();
 
@@ -606,15 +613,22 @@ export default function POSPage() {
     () =>
       catalogProducts.filter(
         (product) =>
-          (category === ALL_CATEGORY_ID || product.categoryId === category) &&
+          // Searching (name, SKU, barcode scan) looks through every category, not just the open one.
+          (query.trim() !== "" || product.categoryId === activeCategory) &&
           `${product.productName} ${product.productDescription || ""} ${product.variants
             .map((variant) => `${variant.variantName} ${variant.sku || ""}`)
             .join(" ")}`
             .toLowerCase()
             .includes(query.toLowerCase()),
       ),
-    [catalogProducts, category, query],
+    [catalogProducts, activeCategory, query],
   );
+  const catalogPageCount = catalogPageSize ? Math.max(1, Math.ceil(filteredProducts.length / catalogPageSize)) : 1;
+  const catalogPage = Math.min(
+    catalogPageState.key === catalogPageKey ? catalogPageState.page : 0,
+    catalogPageCount - 1,
+  );
+  const setCatalogPage = (page) => setCatalogPageState({ key: catalogPageKey, page });
   const subtotal = draftOrder?.subtotalAmount ?? 0;
   const discountValue = draftOrder?.discountAmount ?? 0;
   const vat = draftOrder?.taxAmount ?? 0;
@@ -2560,7 +2574,10 @@ export default function POSPage() {
                   />
                   <ShortcutHint action="pos.focusProductSearch" />
                 </div>
-                <div className="hidden flex-1 md:block" />
+                {/* Product page arrows in the middle of the toolbar, between search and Transactions. */}
+                <div className="flex shrink-0 justify-center md:flex-1">
+                  <CatalogPager page={catalogPage} pageCount={catalogPageCount} onChange={setCatalogPage} />
+                </div>
                 <button
                   type="button"
                   onClick={() => navigate(ROUTES.POS_SHIFT_HISTORY)}
@@ -2584,11 +2601,13 @@ export default function POSPage() {
               this bottom padding is what keeps the grid's last row clear of it; from xl up, CatalogPanel's own internal
               scroller carries the same reservation itself (see CatalogPanel.jsx), since its fixed
               xl:h-[calc(100dvh-var(--pos-chrome))] box sits with its edge at the bar either way. */}
-          <div style={{ paddingBottom: "calc(var(--pos-bottom-chrome-h) + env(safe-area-inset-bottom) + 0.75rem)" }}>
+          {/* Only below md: from md up the catalog box is exactly screen height and keeps its own
+              room for the bottom bar, so this padding just pushed the page past the screen (page scroll). */}
+          <div className="pb-[calc(var(--pos-bottom-chrome-h)+env(safe-area-inset-bottom)+0.75rem)] md:pb-0">
             <CatalogPanel
               navigate={navigate}
               catalogCategories={catalogCategories}
-              category={category}
+              category={activeCategory}
               setCategory={setCategory}
               filteredProducts={filteredProducts}
               sellableCatalogQuery={sellableCatalogQuery}
@@ -2609,6 +2628,9 @@ export default function POSPage() {
               onIncrementProductLine={incrementProductLine}
               onDecrementProductLine={decrementProductLine}
               inventory={productInventory}
+              page={catalogPage}
+              pageSize={catalogPageSize}
+              onPageSizeChange={setCatalogPageSize}
             />
           </div>
 

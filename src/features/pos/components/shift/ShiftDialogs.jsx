@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpFromLine, Calculator, History, LockKeyhole } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, History, LockKeyhole } from "lucide-react";
 import { formatMoney } from "../../../../shared/utils/formatters";
 import {
   formatPaymentDate,
@@ -7,6 +7,7 @@ import {
   isManualCashMovement,
 } from "../../utils/posFormatters";
 import { PosModal } from "../PosModal";
+import { CloseShiftDialog } from "./CloseShiftDialog";
 import { Metric } from "../PosPrimitives";
 
 export function ShiftDialogs({
@@ -27,8 +28,7 @@ export function ShiftDialogs({
   // Open shift
   // Close shift
   openShiftQuery,
-  currentPosTerminalId,
-  variancePreview,
+    variancePreview,
   countedCashInput,
   setCountedCashInput,
   countedCash,
@@ -171,147 +171,25 @@ export function ShiftDialogs({
       )}
 
       {modal === "closeShift" && (
-        <PosModal title="Close POS shift" onClose={() => setModal(null)} size="lg">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 p-2.5 text-xs leading-5 text-rose-50">
-              <LockKeyhole size={16} className="shrink-0 text-rose-300" />
-              <span>Cash reconciliation for the current open shift.</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-              <Metric
-                label="Terminal"
-                value={openShiftQuery.data?.terminalCode || currentPosTerminalId || "-"}
-                detail={openShiftQuery.data?.terminalName || "Current POS"}
-                tone="blue"
-              />
-              <Metric
-                label="Opened"
-                value={formatPaymentDate(openShiftQuery.data?.openedAtUtc) || "-"}
-                detail={openShiftQuery.data?.posShiftId || "No open shift"}
-                tone="gold"
-              />
-              <Metric
-                label="Opening float"
-                value={formatMoney(
-                  openShiftQuery.data?.openingFloatAmount ?? 0,
-                  shiftCurrencyCode,
-                  shiftMinorUnitDigits,
-                )}
-                detail="Server snapshot"
-                tone="blue"
-              />
-              <Metric
-                label="Cash payments"
-                value={formatMoney(
-                  openShiftQuery.data?.cashPaymentsAmount ?? 0,
-                  shiftCurrencyCode,
-                  shiftMinorUnitDigits,
-                )}
-                detail="Sales cash"
-                tone="green"
-              />
-              <Metric
-                label="Cash refunds"
-                value={formatMoney(
-                  openShiftQuery.data?.cashRefundsAmount ?? 0,
-                  shiftCurrencyCode,
-                  shiftMinorUnitDigits,
-                )}
-                detail="Refunded cash"
-                tone="pink"
-              />
-              <Metric
-                label="Cash In / Out"
-                value={`${formatMoney(openShiftQuery.data?.cashInAmount ?? 0, shiftCurrencyCode, shiftMinorUnitDigits)} / ${formatMoney(openShiftQuery.data?.cashOutAmount ?? 0, shiftCurrencyCode, shiftMinorUnitDigits)}`}
-                detail="Manual drawer movements"
-                tone="gold"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Metric
-                label="Expected cash"
-                value={formatMoney(expectedCashAmount, shiftCurrencyCode, shiftMinorUnitDigits)}
-                detail="Opening float + cash movements"
-                tone="green"
-              />
-              <Metric
-                label="Variance preview"
-                value={formatMoney(variancePreview, shiftCurrencyCode, shiftMinorUnitDigits)}
-                detail="Counted cash - expected cash"
-                tone={variancePreview < 0 ? "pink" : variancePreview > 0 ? "gold" : "green"}
-              />
-            </div>
-
-            <label className="block text-xs font-semibold text-slate-300">
-              Counted cash
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={countedCashInput}
-                onChange={(event) => setCountedCashInput(event.target.value)}
-                className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-blue-400/60"
-                placeholder="0.00"
-              />
-            </label>
-            {countedCash.error && countedCashInput.trim() && (
-              <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-100">
-                {countedCash.error}
-              </div>
-            )}
-
-            <label className="block text-xs font-semibold text-slate-300">
-              Closing note
-              <textarea
-                value={closingNoteInput}
-                onChange={(event) => setClosingNoteInput(event.target.value)}
-                maxLength={500}
-                className="mt-2 h-16 w-full resize-none rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none focus:border-blue-400/60"
-                placeholder="Optional note"
-              />
-            </label>
-            <div className={`text-[11px] ${closingNoteInput.trim().length > 500 ? "text-rose-300" : "text-slate-500"}`}>
-              {closingNoteInput.trim().length}/500
-            </div>
-
-            {!hasOpenShift && (
-              <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                Open POS shift is required.
-              </div>
-            )}
-            {!closeShiftPermissionQuery.hasPermission && (
-              <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
-                Pos.CloseShift permission is required.
-              </div>
-            )}
-
-            {lastClosedShift && (
-              <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-xs text-emerald-50">
-                <div className="mb-2 flex items-center gap-2 font-bold">
-                  <Calculator size={16} className="text-emerald-300" />
-                  Last close result
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <span>Expected: {formatMoney(lastClosedShift.expectedCashAmountAtClose, shiftCurrencyCode, shiftMinorUnitDigits)}</span>
-                  <span>Counted: {formatMoney(lastClosedShift.countedCashAmount, shiftCurrencyCode, shiftMinorUnitDigits)}</span>
-                  <span>Variance: {formatMoney(lastClosedShift.cashVarianceAmount, shiftCurrencyCode, shiftMinorUnitDigits)}</span>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={closeCurrentShift}
-              disabled={!canCloseShift}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <LockKeyhole size={16} />
-              {closeShiftMutation.isPending ? "Closing shift..." : "Confirm close shift"}
-            </button>
-          </div>
-        </PosModal>
+        <CloseShiftDialog
+          onClose={() => setModal(null)}
+          shift={openShiftQuery.data}
+          expectedCashAmount={expectedCashAmount}
+          currencyCode={shiftCurrencyCode}
+          minorUnitDigits={shiftMinorUnitDigits}
+          variancePreview={variancePreview}
+          countedCashInput={countedCashInput}
+          setCountedCashInput={setCountedCashInput}
+          countedCash={countedCash}
+          closingNoteInput={closingNoteInput}
+          setClosingNoteInput={setClosingNoteInput}
+          hasOpenShift={hasOpenShift}
+          hasPermission={closeShiftPermissionQuery.hasPermission}
+          lastClosedShift={lastClosedShift}
+          onConfirm={closeCurrentShift}
+          canConfirm={canCloseShift}
+          isClosing={closeShiftMutation.isPending}
+        />
       )}
     </>
   );

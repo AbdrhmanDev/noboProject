@@ -1,0 +1,70 @@
+/* The animated NOBO mark (NoboMark.jsx): bars rise and fall out of step, the letters' glow breathes,
+   and a shine runs across the mark from time to time. Deliberately not paused for reduced-motion:
+   it is the product's signature and doubles as the loading indicator, and POS terminals often have
+   Windows' animation effects turned off. */
+.nobo-mark-bar {
+  animation: nobo-mark-bar 2.6s ease-in-out infinite;
+}
+
+.nobo-mark-shine {
+  opacity: 0;
+  animation: nobo-mark-shine 5s ease-in-out infinite;
+}
+
+.nobo-mark-glow {
+  animation: nobo-mark-glow 2.6s ease-in-out infinite;
+}
+
+/* GlobalStyle collapses every animation under reduced-motion with !important; the doubled class
+   outranks that rule so the mark keeps moving. */
+.nobo-mark-bar.nobo-mark-bar {
+  animation-duration: var(--nobo-mark-bar-duration, 2.6s) !important;
+  animation-iteration-count: infinite !important;
+}
+
+.nobo-mark-shine.nobo-mark-shine {
+  animation-duration: 5s !important;
+  animation-iteration-count: infinite !important;
+}
+
+.nobo-mark-glow.nobo-mark-glow {
+  animation-duration: 2.6s !important;
+  animation-iteration-count: infinite !important;
+}
+
+@keyframes nobo-mark-bar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  28% {
+    transform: scaleY(0.6);
+  }
+  52% {
+    transform: scaleY(0.92);
+  }
+  76% {
+    transform: scaleY(0.7);
+  }
+}
+
+@keyframes nobo-mark-shine {
+  0%,
+  80%,
+  100% {
+    opacity: 0;
+  }
+  88% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes nobo-mark-glow {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}

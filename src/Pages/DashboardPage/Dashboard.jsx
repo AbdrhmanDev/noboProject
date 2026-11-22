@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarRange, Clock3, ReceiptText, ShoppingCart, Wallet } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 import { formatMoney } from "../../shared/utils/formatters";
+import { greetingFirstName } from "../../shared/utils/displayNames";
 import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
@@ -13,13 +13,15 @@ import { useSalesRankings } from "../../features/sales/hooks/useSalesRankings";
 import { presetDateRange } from "../../features/sales/utils/dateRangePresets";
 import { previousPeriod } from "../../features/sales/utils/salesRankings";
 import { useInventoryLocations, useInventoryLocationStock } from "../../features/inventory/hooks/useInventory";
+import { useCurrentUserProfile } from "../../features/auth/hooks/useCurrentUserProfile";
+import { useMyBranches } from "../../features/branches/hooks/useBranches";
 import {
   AlertsPanel,
-  CategoryDonut,
+  CategoryBars,
   DashboardCard,
-  KpiTile,
   RecentOrders,
-  TrendCompareChart,
+  SalesHero,
+  StatsList,
 } from "../../features/dashboard/components/DashboardWidgets";
 import { ROUTES, salesOrderDetailsPath } from "../../utils/routes";
 import { SALES_ORDERS_VIEW_PERMISSION } from "../../features/authorization/constants/applicationPermissions";
@@ -47,15 +49,26 @@ function useOutOfStockCount(companyId, branchId) {
 
 const draftCount = (overview) => overview?.statusBreakdown?.find((entry) => entry.status === "Draft")?.orderCount ?? 0;
 
-// Home dashboard: greeting + period switch, four KPI tiles (vs the previous period of the same
-// length), sales trend against that previous period, sales by category, latest orders and alerts.
-// Everything comes from the existing sales overview / rankings / orders / inventory endpoints.
+// Isolated (LRI…PDI) so a Latin amount + currency keeps its order inside RTL text.
+const isolate = (text) => `⁦${text}⁩`;
+
+// Home dashboard: greeting with the current branch, period switch, period sales as the headline with
+// its trend against the previous period of the same length, the other figures beside it, then sales
+// by category, latest orders and what needs attention. Everything comes from the existing sales
+// overview / rankings / orders / inventory endpoints.
 export default function Dashboard({ onLogout }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
   const [period, setPeriod] = useState("last7");
+  const profileQuery = useCurrentUserProfile();
+  const firstName = greetingFirstName(profileQuery.data?.displayName, lang);
+  const { data: branches = [] } = useMyBranches(currentCompanyId);
+  const branchName = branches.find((branch) => branch.branchId === currentBranchId)?.name;
+  const greeting = firstName
+    ? t(new Date().getHours() < 12 ? "dash.greeting.morning" : "dash.greeting.evening", { name: firstName })
+    : t("dash.welcome");
 
   const permissionQuery = useHasPermission(currentCompanyId, SALES_ORDERS_VIEW_PERMISSION);
   const canQuery =
@@ -109,7 +122,7 @@ export default function Dashboard({ onLogout }) {
       key: "outstanding",
       tone: "warning",
       // Isolated (LRI…PDI) so the Latin amount + currency keeps its order inside RTL text.
-      text: t("dash.alert.outstanding", { amount: `\u2066${money(overview.outstandingAmount)}\u2069` }),
+      text: t("dash.alert.outstanding", { amount: isolate(money(overview.outstandingAmount)) }),
       onOpen: () => navigate(ordersPath),
     },
     draftCount(overview) > 0 && {
@@ -129,22 +142,29 @@ export default function Dashboard({ onLogout }) {
       ) : !permissionQuery.hasPermission ? (
         <ErrorState title={t("salesOrders.permissionRequired.title")} message={t("salesOrders.permissionRequired.message")} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {/* Greeting + period */}
-          <header className="flex flex-wrap items-center justify-between gap-3">
+          <header className="flex flex-wrap items-end justify-between gap-3 pb-1">
             <div className="min-w-0">
-              <h1 className="dash-display text-3xl font-black leading-tight text-ink">{t("dash.welcome")}</h1>
+              <h1 className="dash-display text-[28px] font-black leading-tight text-ink">{greeting}</h1>
+              {branchName && (
+                <p className="mt-0.5 text-sm font-semibold text-subtle">
+                  {t("dash.branch")}: <bdi className="font-bold text-muted">{branchName}</bdi>
+                </p>
+              )}
             </div>
-            <div className="flex items-center gap-1 rounded-xl bg-surface p-1 shadow-[var(--shadow-surface)]" role="group" aria-label={t("dash.period")}>
-              <CalendarRange size={15} className="mx-1.5 text-subtle" />
+            <div className="flex gap-1 rounded-[14px] border border-line bg-surface p-1" role="group" aria-label={t("dash.period")}>
               {PERIODS.map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setPeriod(value)}
                   aria-pressed={period === value}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    period === value ? "bg-accent text-white" : "text-muted hover:bg-hover hover:text-ink"
+                  // The selected text colour is inline: GlobalStyle's light-theme `button` colour
+                  // rule would otherwise turn it dark on the dark background.
+                  style={period === value ? { color: "var(--nobo-canvas)" } : undefined}
+                  className={`min-h-11 rounded-[10px] px-4 text-[15px] font-bold transition ${
+                    period === value ? "bg-ink" : "text-muted hover:bg-hover hover:text-ink"
                   }`}
                 >
                   {t(`salesOrders.overview.dateRange.${value}`)}
@@ -159,78 +179,74 @@ export default function Dashboard({ onLogout }) {
             <LoadingState label={t("salesOrders.loading")} />
           ) : (
             <>
-              {/* KPI tiles */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiTile
-                  icon={Wallet}
-                  tone="success"
+              {/* Sales headline + the other figures */}
+              <div className="grid gap-3.5 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+                <SalesHero
                   label={t("salesOrders.overview.kpi.salesAmount")}
                   value={money(overview.payableAmount)}
                   current={overview.payableAmount}
                   previous={previous?.payableAmount}
+                  previousLabel={previous ? isolate(money(previous.payableAmount)) : null}
+                  trend={trend}
+                  previousTrend={previousTrend}
+                  currencyCode={currencyCode}
+                  trendLoading={period === "today" && trendQuery.isLoading}
                 />
-                <KpiTile
-                  icon={ShoppingCart}
-                  tone="info"
-                  label={t("salesOrders.overview.kpi.orders")}
-                  value={overview.orderCount.toLocaleString("en-US")}
-                  current={overview.orderCount}
-                  previous={previous?.orderCount}
-                />
-                <KpiTile
-                  icon={ReceiptText}
-                  tone="warning"
-                  label={t("salesOrders.overview.kpi.averageOrderValue")}
-                  value={money(overview.averageOrderValue)}
-                  current={overview.averageOrderValue}
-                  previous={previous?.averageOrderValue}
-                />
-                <KpiTile
-                  icon={Clock3}
-                  tone="danger"
-                  label={t("salesOrders.overview.kpi.outstanding")}
-                  value={money(overview.outstandingAmount)}
-                  current={overview.outstandingAmount}
-                  previous={previous?.outstandingAmount}
-                  upIsGood={false}
+                <StatsList
+                  items={[
+                    {
+                      label: t("salesOrders.overview.kpi.orders"),
+                      value: overview.orderCount.toLocaleString("en-US"),
+                      current: overview.orderCount,
+                      previous: previous?.orderCount,
+                    },
+                    {
+                      label: t("salesOrders.overview.kpi.averageOrderValue"),
+                      value: money(overview.averageOrderValue),
+                      current: overview.averageOrderValue,
+                      previous: previous?.averageOrderValue,
+                    },
+                    {
+                      label: t("salesOrders.overview.kpi.outstanding"),
+                      value: money(overview.outstandingAmount),
+                      current: overview.outstandingAmount,
+                      previous: previous?.outstandingAmount,
+                      upIsGood: false,
+                    },
+                  ]}
                 />
               </div>
 
-              {/* Trend + categories */}
-              <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <DashboardCard title={t("dash.salesTrend")}>
-                  {period === "today" && trendQuery.isLoading ? (
-                    <LoadingState label={t("salesOrders.loading")} />
-                  ) : (
-                    <TrendCompareChart trend={trend ?? []} previousTrend={previousTrend} currencyCode={currencyCode} />
-                  )}
-                </DashboardCard>
+              {/* Categories, latest orders, what needs attention */}
+              <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
                 <DashboardCard title={t("salesOrders.overview.rankings.byCategory")}>
                   {overview.orderCount === 0 ? (
                     <p className="py-10 text-center text-sm text-subtle">{t("salesOrders.overview.rankings.empty")}</p>
                   ) : rankingsQuery.isLoading ? (
-                    <LoadingState label={t("salesOrders.overview.rankings.loading")} />
+                    <LoadingState label={t("salesOrders.overview.rankings.loading")} rows={4} />
                   ) : rankingsQuery.isError || !rankingsQuery.data ? (
                     <p className="py-10 text-center text-sm text-subtle">{t("salesOrders.overview.rankings.error")}</p>
                   ) : (
-                    <CategoryDonut rows={rankingsQuery.data.categories} currencyCode={currencyCode} />
+                    <CategoryBars rows={rankingsQuery.data.categories} />
                   )}
                 </DashboardCard>
-              </div>
-
-              {/* Latest orders + alerts */}
-              <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <DashboardCard
                   title={t("dash.recentOrders")}
                   action={
-                    <button type="button" onClick={() => navigate(ordersPath)} className="text-xs font-bold text-accent hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => navigate(ordersPath)}
+                      // Inline colour: GlobalStyle's light-theme `button` rule would override text-accent.
+                      style={{ color: "var(--color-accent)" }}
+                      className="min-h-11 px-1 text-sm font-bold hover:underline"
+                    >
                       {t("dash.viewAll")}
                     </button>
                   }
                 >
                   <RecentOrders query={recentOrdersQuery} onOpenOrder={(id) => navigate(salesOrderDetailsPath(id))} />
                 </DashboardCard>
-                <DashboardCard title={t("dash.alerts")}>
+                <DashboardCard title={t("dash.needsAttention")} className="md:col-span-2 xl:col-span-1">
                   <AlertsPanel alerts={alerts} />
                 </DashboardCard>
               </div>

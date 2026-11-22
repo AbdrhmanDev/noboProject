@@ -1,5 +1,5 @@
 import { useI18n } from "../../../i18n/I18nContext";
-import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, PageLoader } from "../../../shared/components/ui";
 import { useCurrentPlatformAccess } from "../hooks/usePlatform";
 
 // Direct-URL safety net for the NOBO Control Plane (mirrors EntitlementGate's own pattern exactly)
@@ -13,7 +13,7 @@ export function PlatformAccessGate({ children, requiredPermission }) {
   const accessQuery = useCurrentPlatformAccess();
 
   if (accessQuery.isLoading) {
-    return <LoadingState label={t("platform.checkingAccess")} />;
+    return <PageLoader label={t("platform.checkingAccess")} />;
   }
 
   if (accessQuery.isError) {

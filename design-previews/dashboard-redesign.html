@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --canvas: #f3f5f9; --surface: #ffffff; --inset: #f1f4f8; --line: #e4e8ef;
+    --ink: #111827; --muted: #4b5563; --subtle: #6b7280;
+    --accent: #2f7df6; --accent-soft: #e8f1fe; --accent-ink: #1b5bc7;
+    --good: #12733a; --good-soft: #e6f6ec; --warn: #7a5300; --warn-soft: #fff4d9; --bad: #c41a4d; --bad-soft: #fde8ee;
+    --prev: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "Cairo", Tahoma, sans-serif; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 24px 16px 40px; }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.2; }
+  .sub { margin-top: 2px; font-size: 14px; color: var(--subtle); font-weight: 600; }
+  .seg { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .seg button { border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--muted); padding: 10px 18px; border-radius: 10px; min-height: 44px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; min-width: 0; }
+  .card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h2 a { font-size: 14px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
+
+  .top { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 14px; }
+  .hero-label { font-size: 15px; font-weight: 700; color: var(--muted); }
+  .hero-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 2px 0 6px; }
+  .hero-value { font-size: 44px; font-weight: 900; line-height: 1.1; }
+  .hero-value small { font-size: 18px; font-weight: 800; color: var(--subtle); margin-inline-start: 6px; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .delta.good { color: var(--good); background: var(--good-soft); }
+  .delta.bad { color: var(--bad); background: var(--bad-soft); }
+  .vs { font-size: 13px; color: var(--subtle); font-weight: 600; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); font-weight: 600; margin: 10px 0 4px; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); vertical-align: middle; margin-inline-end: 6px; border-radius: 2px; }
+  .legend i.prev { border-top: 2px dashed var(--prev); }
+  svg.chart { width: 100%; height: 230px; display: block; overflow: visible; }
+
+  .stats { display: grid; gap: 0; }
+  .stat { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .stat:first-child { padding-top: 0; }
+  .stat:last-child { border-bottom: 0; padding-bottom: 0; }
+  .stat .label { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .stat .value { font-size: 26px; font-weight: 900; margin: 2px 0; }
+  .stat .meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--subtle); font-weight: 600; }
+
+  .mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  .bars li { list-style: none; margin: 0 0 14px; }
+  .bars ul { padding: 0; margin: 0; }
+  .bars .row { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .bars .row span:last-child { color: var(--muted); font-weight: 700; font-size: 14px; }
+  .track { height: 10px; background: var(--inset); border-radius: 999px; overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); border-radius: 999px; }
+  .fill.rest { background: var(--prev); }
+
+  .orders { margin: 0; padding: 0; }
+  .orders li { list-style: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); min-height: 56px; }
+  .orders li:last-child { border-bottom: 0; }
+  .orders .no { font-weight: 800; font-size: 15px; }
+  .orders .when { font-size: 13px; color: var(--subtle); font-weight: 600; }
+  .orders .amt { font-weight: 800; font-size: 15px; text-align: end; }
+  .pill { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.closed { color: var(--good); background: var(--good-soft); }
+  .pill.confirmed { color: var(--accent-ink); background: var(--accent-soft); }
+  .pill.draft { color: var(--muted); background: var(--inset); }
+
+  .alerts { margin: 0; padding: 0; }
+  .alerts li { list-style: none; }
+  .alerts a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; color: inherit; text-decoration: none; min-height: 60px; margin-bottom: 8px; border: 1px solid var(--line); }
+  .alerts .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+  .alerts .ico svg { width: 18px; height: 18px; }
+  .alerts .t { flex: 1; font-size: 15px; font-weight: 700; line-height: 1.4; }
+  .alerts .t small { display: block; font-size: 13px; color: var(--subtle); font-weight: 600; }
+  .alerts .go { color: var(--subtle); }
+  .bad-bg { background: var(--bad-soft); color: var(--bad); }
+  .warn-bg { background: var(--warn-soft); color: var(--warn); }
+  .info-bg { background: var(--accent-soft); color: var(--accent-ink); }
+
+  @media (max-width: 1100px) { .mid { grid-template-columns: 1fr 1fr; } .mid .card:last-child { grid-column: 1 / -1; } }
+  @media (max-width: 820px) {
+    .top, .mid { grid-template-columns: 1fr; }
+    .mid .card:last-child { grid-column: auto; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat { border-bottom: 0; padding: 0; }
+    .stat .value { font-size: 20px; }
+    .hero-value { font-size: 36px; }
+  }
+  @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .stat { padding: 10px 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>صباح الخير، أحمد</h1>
+      <div class="sub">الفرع الرئيسي · الأحد ١٧ نوفمبر</div>
+    </div>
+    <div class="seg" role="group" aria-label="الفترة">
+      <button type="button">اليوم</button>
+      <button type="button" aria-pressed="true">آخر 7 أيام</button>
+      <button type="button">آخر 30 يوم</button>
+    </div>
+  </header>
+
+  <section class="top">
+    <div class="card">
+      <div class="hero-label">المبيعات</div>
+      <div class="hero-row">
+        <span class="hero-value num">39,200<small>ر.س</small></span>
+        <span class="delta good">▲ <span class="num">13%</span></span>
+        <span class="vs">مقارنة بالـ 7 أيام السابقة (<span class="num">34,700</span>)</span>
+      </div>
+      <div class="legend"><span><i></i>الفترة الحالية</span><span><i class="prev"></i>الفترة السابقة</span></div>
+      <svg class="chart" id="trend" viewBox="0 0 760 230" preserveAspectRatio="none" role="img" aria-label="المبيعات اليومية مقارنة بالفترة السابقة"></svg>
+    </div>
+
+    <div class="card stats">
+      <div class="stat">
+        <div class="label">عدد الطلبات</div>
+        <div class="value num">412</div>
+        <div class="meta"><span class="delta good">▲ <span class="num">8%</span></span>عن الفترة السابقة</div>
+      </div>
+      <div class="stat">
+        <div class="label">متوسط قيمة الطلب</div>
+        <div class="value num">95.15 <small style="font-size:14px;color:var(--subtle)">ر.س</small></div>
+        <div class="meta"><span class="delta good">▲ <span class="num">4.6%</span></span>عن الفترة السابقة</div>
+      </div>
+      <div class="stat">
+        <div class="label">مبالغ غير مدفوعة</div>
+        <div class="value num">2,350 <small style="font-size:14px;color:var(--subtle)">ر.س</small></div>
+        <div class="meta"><span class="delta good">▼ <span class="num">12%</span></span>أقل من الفترة السابقة</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mid">
+    <div class="card bars">
+      <h2>المبيعات حسب الفئة</h2>
+      <ul id="cats"></ul>
+    </div>
+
+    <div class="card">
+      <h2>أحدث الطلبات <a href="#">عرض الكل</a></h2>
+      <ul class="orders">
+        <li><span class="pill closed">مغلق</span><div><div class="no"><span class="num">#10482</span></div><div class="when">منذ 4 دقائق</div></div><div class="amt num">186.00</div></li>
+        <li><span class="pill confirmed">مؤكد</span><div><div class="no"><span class="num">#10481</span></div><div class="when">منذ 11 دقيقة</div></div><div class="amt num">74.50</div></li>
+        <li><span class="pill closed">مغلق</span><div><div class="no"><span class="num">#10480</span></div><div class="when">منذ 19 دقيقة</div></div><div class="amt num">312.25</div></li>
+        <li><span class="pill draft">مسودة</span><div><div class="no"><span class="num">#10479</span></div><div class="when">منذ 26 دقيقة</div></div><div class="amt num">58.00</div></li>
+        <li><span class="pill closed">مغلق</span><div><div class="no"><span class="num">#10478</span></div><div class="when">منذ 41 دقيقة</div></div><div class="amt num">129.75</div></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>يحتاج انتباهك</h2>
+      <ul class="alerts">
+        <li><a href="#"><span class="ico bad-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 3.9 2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="t">7 أصناف نفدت من المخزون<small>المخزن الرئيسي</small></span><span class="go">‹</span></a></li>
+        <li><a href="#"><span class="ico warn-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="t">مبالغ غير مدفوعة <span class="num">2,350</span> ر.س<small>في 14 طلب</small></span><span class="go">‹</span></a></li>
+        <li><a href="#"><span class="ico info-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span class="t">3 طلبات مسودة<small>لم تُؤكد بعد</small></span><span class="go">‹</span></a></li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+  (() => {
+  // Sample data for the mockup only.
+  const days = ["11 نوف", "12 نوف", "13 نوف", "14 نوف", "15 نوف", "16 نوف", "17 نوف"];
+  const current = [4200, 5100, 3900, 6100, 5800, 7200, 6900];
+  const previous = [3800, 4600, 4100, 5200, 5000, 6100, 5900];
+
+  const svg = document.getElementById("trend");
+  const W = 760, H = 230, left = 8, right = 52, top = 10, bottom = 30;
+  const max = 8000;
+  // RTL page, but time still reads left (old) to right (new), as on every chart.
+  const x = (i) => left + (i * (W - left - right)) / (days.length - 1);
+  const y = (v) => top + (1 - v / max) * (H - top - bottom);
+  const path = (series) => series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  let out = "";
+  for (const v of [0, 2000, 4000, 6000, 8000]) {
+    out += `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e8ef" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    out += `<text x="${W - right + 8}" y="${y(v) + 4}" font-size="12" fill="#6b7280" text-anchor="start" direction="ltr">${v ? v / 1000 + "K" : "0"}</text>`;
+  }
+  days.forEach((d, i) => { out += `<text x="${x(i)}" y="${H - 8}" font-size="12" fill="#6b7280" text-anchor="middle">${d}</text>`; });
+  const area = `${path(current)}L${x(days.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`;
+  out += `<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7df6" stop-opacity=".16"/><stop offset="1" stop-color="#2f7df6" stop-opacity="0"/></linearGradient></defs>`;
+  out += `<path d="${area}" fill="url(#a)"/>`;
+  out += `<path d="${path(previous)}" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`;
+  out += `<path d="${path(current)}" fill="none" stroke="#2f7df6" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const last = days.length - 1;
+  out += `<circle cx="${x(last)}" cy="${y(current[last])}" r="5" fill="#2f7df6" stroke="#fff" stroke-width="2"/>`;
+  svg.innerHTML = out;
+
+  const cats = [["مشروبات ساخنة", 12400], ["وجبات رئيسية", 10100], ["حلويات", 6900], ["مشروبات باردة", 5600], ["أخرى", 4200]];
+  const top1 = cats[0][1], total = cats.reduce((s, c) => s + c[1], 0);
+  document.getElementById("cats").innerHTML = cats.map(([name, v], i) =>
+    `<li><div class="row"><span>${name}</span><span><span class="num">${v.toLocaleString("en-US")}</span> · <span class="num">${Math.round((v / total) * 100)}%</span></span></div>` +
+    `<div class="track"><div class="fill${i === cats.length - 1 ? " rest" : ""}" style="width:${(v / top1) * 100}%"></div></div></li>`).join("");
+  })();
+</script>
+</body>
+</html>

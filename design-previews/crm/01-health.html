@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>صحة العملاء</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <section class="card" style="padding:16px 18px"><b>توزيع العملاء حسب الحالة</b><div class="seg" id="seg" style="margin-top:12px"></div><div class="legend" id="legend"></div></section>
+  <div class="filters" id="filters"></div>
+  <section class="card"><table><thead><tr><th>الشركة</th><th>الحالة</th><th>السبب</th><th>آخر نشاط</th><th>المستخدمين النشطين</th><th>طلبات 30 يوم</th><th>مبيعات 30 يوم (ر.س)</th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+<script>
+if (location.search.includes("dark")) document.documentElement.dataset.theme = "dark";
+shell("01-health.html", "صحة العملاء");
+const by = (s) => COMPANIES.filter((c) => health(c) === s);
+const live = COMPANIES.filter((c) => !c.suspended);
+document.getElementById("kpis").innerHTML = [
+  ["إجمالي العملاء", COMPANIES.length, `${live.length} شغالين`],
+  ["سليم", by("healthy").length, "نشاط منتظم"],
+  ["محتاج متابعة", by("declining").length, "النشاط أو المستخدمين قلّوا"],
+  ["في خطر", by("risk").length, "مفيش نشاط من 7 أيام أو أكتر"],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+const counts = ["healthy", "declining", "risk", "suspended"].map((s) => [s, by(s).length]);
+document.getElementById("seg").innerHTML = counts.map(([s, n]) => `<div class="dot ${s}" style="flex:${n}" title="${STATES[s].label}: ${n}"></div>`).join("");
+document.getElementById("legend").innerHTML = counts.map(([s, n]) => stBadge(s).replace("</span>", ` <span class="n">${n}</span></span>`)).join("");
+document.getElementById("filters").innerHTML = ["الكل", "في خطر", "بيقلّ", "مطاعم وكافيهات", "تجزئة وماركت"].map((f, i) => `<button class="chip ${i ? "" : "on"}">${f}</button>`).join("");
+document.getElementById("rows").innerHTML = [...COMPANIES]
+  .sort((a, b) => STATE_ORDER.indexOf(health(a)) - STATE_ORDER.indexOf(health(b)) || b.last - a.last)
+  .slice(0, 9)
+  .map((c) => `<tr><td><div class="name">${c.name}</div><div class="sub">${c.sector} · ${c.branches} فرع</div></td><td>${stBadge(health(c))}</td><td class="muted">${reason(c)}</td><td>${lastText(c.last)}</td><td class="n">${c.active} من ${c.users}</td><td class="n">${num(c.orders)}</td><td class="n">${num(c.sales)}</td></tr>`).join("");
+</script>
+</body>
+</html>

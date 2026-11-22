@@ -97,6 +97,14 @@
   color: var(--pos-text);
 }
 
+/* Below lg the app shows its mobile top bar (menu button + logo, 40px + 6px gap) above the POS,
+   so the chrome is that much taller -- otherwise the screen-height catalog box overflows the page. */
+@media (max-width: 1023.98px) {
+  .pos-root {
+    --pos-chrome: calc(6.2rem + 46px);
+  }
+}
+
 [data-theme="dark"] .pos-root {
   --pos-primary-text: #7daeff;
   --pos-primary-tint: rgb(47 125 246 / 0.18);

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>الاشتراكات</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="filters" id="filters"></div>
+  <section class="card"><table><thead><tr><th>الشركة</th><th>الباقة</th><th>الفروع</th><th>المبلغ الشهري (ر.س)</th><th>التجديد</th><th>الدفع</th><th>حالة الاستخدام</th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+<script>
+shell("08-subscriptions.html", "الاشتراكات");
+const paying = COMPANIES.filter((c) => !c.suspended);
+const soon = paying.filter((c) => SUBS[c.name].renew <= 30);
+const atRisk = paying.filter(renewAtRisk);
+const unpaid = COMPANIES.filter((c) => SUBS[c.name].pay !== "paid");
+const total = (l) => l.reduce((n, c) => n + monthly(c), 0);
+document.getElementById("kpis").innerHTML = [
+  ["الإيراد الشهري", num(total(paying)), `ر.س من ${paying.length} شركات`],
+  ["تجديدات 30 يوم", soon.length, `${num(total(soon))} ر.س في الشهر`],
+  ["تجديدات في خطر", atRisk.length, `${num(total(atRisk))} ر.س في الشهر`],
+  ["مدفوعات متأخرة", unpaid.length, "مستحق أو متأخر"],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+document.getElementById("filters").innerHTML = ["الكل", "تجديد قريب", "في خطر", "متأخر الدفع", "سنوي", "شهري"].map((f, i) => `<button class="chip ${i ? "" : "on"}">${f}</button>`).join("");
+const renewText = (c) => {
+  const r = SUBS[c.name].renew;
+  if (r < 0) return pill("risk","!",`انتهى من ${days(-r)}`);
+  return renewAtRisk(c) ? pill("declining","!",`بعد ${days(r)}`) : `بعد ${days(r)}`;
+};
+document.getElementById("rows").innerHTML = [...COMPANIES].sort((a, b) => SUBS[a.name].renew - SUBS[b.name].renew)
+  .map((c) => `<tr><td><div class="name">${c.name}</div><div class="sub">${c.sector}</div></td><td><div>${plan(c).name}</div><div class="sub">${SUBS[c.name].cycle}</div></td><td class="n">${c.branches}</td><td class="n">${num(monthly(c))}</td><td>${renewText(c)}</td><td>${PAY[SUBS[c.name].pay]}</td><td>${stBadge(health(c))}</td></tr>`).join("");
+</script>
+</body>
+</html>

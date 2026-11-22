@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CirclePause, CirclePlay, Cpu, Plus, RefreshCw } from "lucide-react";
 import AppLayout from "../../../components/AppLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, PageLoader } from "../../../shared/components/ui";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
@@ -197,7 +197,7 @@ export function GenerationUnitsPage() {
         {!currentCompanyId ? (
           <EmptyState title="Company required" message="Select a company to manage generation units." />
         ) : permissionQuery.isLoading ? (
-          <LoadingState label="Checking permissions..." />
+          <PageLoader label="Checking permissions..." />
         ) : !canManage ? (
           <ErrorState title="Permission required" message="Compliance.Manage permission is required to see generation units." />
         ) : (

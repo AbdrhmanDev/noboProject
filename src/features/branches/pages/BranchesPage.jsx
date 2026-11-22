@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Building2, CirclePause, CirclePlay, Plus, RefreshCw, Save } from "lucide-react";
 import AppLayout from "../../../components/AppLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, PageLoader } from "../../../shared/components/ui";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
@@ -459,7 +459,7 @@ export function BranchesPage() {
         {!currentCompanyId ? (
           <EmptyState title="Company required" message="Select a company to manage branches." />
         ) : viewPermissionQuery.isLoading ? (
-          <LoadingState label="Checking permissions..." />
+          <PageLoader label="Checking permissions..." />
         ) : !canView ? (
           <ErrorState title="Permission required" message="Branches.View permission is required to see branches." />
         ) : (

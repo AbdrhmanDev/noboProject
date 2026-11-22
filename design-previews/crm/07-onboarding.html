@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>التشغيل</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+th.c, td.c { text-align:center; }
+.mark { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:99px; font-weight:800; font-size:14px; }
+.mark.done { background:var(--good); color:var(--surface); }
+.mark.todo { border:2px dashed color-mix(in srgb,var(--text) 35%,transparent); color:var(--muted); }
+.bar { display:flex; gap:2px; width:110px; height:8px; margin-top:6px; }
+.bar i { flex:1; background:color-mix(in srgb,var(--text) 12%,transparent); }
+.bar i:first-child { border-radius:0 4px 4px 0; }
+.bar i:last-child { border-radius:4px 0 0 4px; }
+.bar i.on { background:var(--good); }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <section class="card"><table><thead><tr><th>العميل</th><th class="c">الحساب</th><th class="c">الأجهزة</th><th class="c">رفع المنتجات</th><th class="c">التدريب</th><th class="c">أول بيع</th><th>التقدم</th><th>المسؤول</th><th>بدأ من</th></tr></thead><tbody id="rows"></tbody></table></section>
+  <p class="muted" style="font-size:13px">"أول بيع" بيتعلّم لوحده من عدد الطلبات الحقيقي. باقي الخطوات فريق التشغيل بيعلّمها.</p>
+</main>
+<script>
+shell("07-onboarding.html", "التشغيل");
+const LATE_AFTER = 10;
+const CUSTOMERS = [
+  { shop:"مطعم زعتر", meta:"مطاعم · 2 فرع", steps:[1,0,0,0,0], who:"عمر", since:14 },
+  { shop:"ماركت الواحة", meta:"سوبرماركت · 1 فرع", steps:[1,1,0,0,0], who:"نور", since:11 },
+  { shop:"كافيه الأرز", meta:"كافيهات · 1 فرع", steps:[1,1,1,0,0], who:"عمر", since:6 },
+  { shop:"مكتبة الضياء", meta:"تجزئة · 1 فرع", steps:[1,1,1,1,0], who:"نور", since:4 },
+  { shop:"مطعم ورق عنب", meta:"مطاعم · 2 فرع", steps:[1,1,1,1,1], who:"عمر", since:6 },
+  { shop:"هدايا الورد", meta:"تجزئة · 1 فرع", steps:[1,1,1,1,1], who:"نور", since:4 },
+  { shop:"بن الصباح", meta:"كافيهات · 2 فرع", steps:[1,1,1,1,1], who:"عمر", since:3 },
+];
+const doneCount = (c) => c.steps.reduce((a, b) => a + b, 0);
+const finished = (c) => doneCount(c) === c.steps.length;
+const isLate = (c) => !finished(c) && c.since >= LATE_AFTER;
+const inProgress = CUSTOMERS.filter((c) => !finished(c));
+document.getElementById("kpis").innerHTML = [
+  ["تحت التشغيل", inProgress.length, "لسه مخلصوش"],
+  ["متأخرين", CUSTOMERS.filter(isLate).length, `عدّوا ${LATE_AFTER} أيام ولسه`],
+  ["مستنيين أجهزة", inProgress.filter((c) => !c.steps[1]).length, ""],
+  ["جاهزين وشغالين", CUSTOMERS.filter(finished).length, "الشهر ده"],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d || "&nbsp;"}</div></div>`).join("");
+const LABELS = ["الحساب","الأجهزة","رفع المنتجات","التدريب","أول بيع"];
+document.getElementById("rows").innerHTML = CUSTOMERS.map((c) => `<tr>
+  <td><div class="name">${c.shop}</div><div class="sub">${c.meta}</div></td>
+  ${c.steps.map((s, i) => `<td class="c"><span class="mark ${s ? "done" : "todo"}" title="${LABELS[i]}: ${s ? "خلص" : "لسه"}">${s ? "✓" : ""}</span></td>`).join("")}
+  <td style="padding-block:10px"><div class="sub">${doneCount(c)} من ${c.steps.length}</div><div class="bar">${c.steps.map((_, i) => `<i class="${i < doneCount(c) ? "on" : ""}"></i>`).join("")}</div></td>
+  <td>${c.who}</td>
+  <td>${isLate(c) ? pill("risk","!",days(c.since)) : days(c.since)}</td></tr>`).join("");
+</script>
+</body>
+</html>

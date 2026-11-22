@@ -64,6 +64,14 @@ import PlatformCompanyDetailsPage from "./Pages/PlatformCompanyDetailsPage/Platf
 import PlatformCompanyEntitlementsPage from "./Pages/PlatformCompanyEntitlementsPage/PlatformCompanyEntitlementsPage";
 import PlatformStaffPage from "./Pages/PlatformStaffPage/PlatformStaffPage";
 import RegistrationsListPage from "./Pages/RegistrationsListPage/RegistrationsListPage";
+import CrmLeadsPage from "./features/crm/pages/CrmLeadsPage";
+import CrmDealsPage from "./features/crm/pages/CrmDealsPage";
+import CrmRegistrationPipelinePage from "./features/crm/pages/CrmRegistrationPipelinePage";
+import CrmOnboardingPage from "./features/crm/pages/CrmOnboardingPage";
+import CrmHealthPage from "./features/crm/pages/CrmHealthPage";
+import CrmSubscriptionsPage from "./features/crm/pages/CrmSubscriptionsPage";
+import CrmUpsellPage from "./features/crm/pages/CrmUpsellPage";
+import CrmSupportPage from "./features/crm/pages/CrmSupportPage";
 import RegistrationDetailsPage from "./Pages/RegistrationDetailsPage/RegistrationDetailsPage";
 import NewRegistrationPage from "./Pages/NewRegistrationPage/NewRegistrationPage";
 import { AuthenticatedOnlyRoute } from "./features/auth/components/AuthenticatedOnlyRoute";
@@ -81,6 +89,7 @@ import ApprovalPoliciesPage from "./Pages/ApprovalPoliciesPage/ApprovalPoliciesP
 import ApprovalsPage from "./Pages/ApprovalsPage/ApprovalsPage";
 import MorePage from "./Pages/MorePage/MorePage";
 import ProfilePage from "./Pages/ProfilePage/ProfilePage";
+import SupportAssistantPage from "./features/support/pages/SupportAssistantPage";
 import NotFound from "./Pages/NotFound/notFound";
 import { ROUTES } from "./utils/routes";
 import { ShortcutProvider } from "./features/shortcuts/ShortcutProvider";
@@ -157,6 +166,14 @@ export default function App() {
               <Route path={ROUTES.PLATFORM_COMPANY_ENTITLEMENTS} element={protectedPage(<PlatformCompanyEntitlementsPage />)} />
               <Route path={ROUTES.PLATFORM_STAFF} element={protectedPage(<PlatformStaffPage />)} />
               <Route path={ROUTES.PLATFORM_REGISTRATIONS} element={protectedPage(<RegistrationsListPage />)} />
+              <Route path={ROUTES.CRM_LEADS} element={protectedPage(<CrmLeadsPage />)} />
+              <Route path={ROUTES.CRM_DEALS} element={protectedPage(<CrmDealsPage />)} />
+              <Route path={ROUTES.CRM_REGISTRATION_PIPELINE} element={protectedPage(<CrmRegistrationPipelinePage />)} />
+              <Route path={ROUTES.CRM_ONBOARDING} element={protectedPage(<CrmOnboardingPage />)} />
+              <Route path={ROUTES.CRM_HEALTH} element={protectedPage(<CrmHealthPage />)} />
+              <Route path={ROUTES.CRM_SUBSCRIPTIONS} element={protectedPage(<CrmSubscriptionsPage />)} />
+              <Route path={ROUTES.CRM_UPSELL} element={protectedPage(<CrmUpsellPage />)} />
+              <Route path={ROUTES.CRM_SUPPORT} element={protectedPage(<CrmSupportPage />)} />
               <Route path={ROUTES.PLATFORM_REGISTRATION_DETAILS} element={protectedPage(<RegistrationDetailsPage />)} />
               <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permission: "Inventory.View", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
@@ -172,6 +189,7 @@ export default function App() {
               <Route path={ROUTES.APPROVALS} element={accessGatedPage(<ApprovalsPage />, { permissions: ["Payments.Refund", "SalesOrders.ApplyDiscount"], entitlement: ENTITLEMENT_POS })} />
               <Route path={ROUTES.MORE} element={protectedPage(<MorePage />)} />
               <Route path={ROUTES.PROFILE} element={protectedPage(<ProfilePage />)} />
+              <Route path={ROUTES.SUPPORT_ASSISTANT} element={protectedPage(<SupportAssistantPage />)} />
               <Route path={ROUTES.NOT_FOUND} element={<NotFound />} />
             </Routes>
             <ShortcutHelpDialog />

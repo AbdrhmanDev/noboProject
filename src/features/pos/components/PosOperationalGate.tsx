@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState, PageLoader } from "../../../shared/components/ui";
 import { useBranch } from "../../branches/context/BranchContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
@@ -85,11 +85,11 @@ export function PosOperationalGate({ children }: PosOperationalGateProps) {
   }
 
   if (!terminals) {
-    return <LoadingState label="Preparing POS terminal..." />;
+    return <PageLoader label="Preparing POS terminal..." />;
   }
 
   if (!isPosTerminalContextReady && currentPosTerminalId) {
-    return <LoadingState label="Preparing POS terminal..." />;
+    return <PageLoader label="Preparing POS terminal..." />;
   }
 
   if (!terminals.length) {

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>ملف العميل</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.two { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; align-items:start; }
+.box { padding:18px; }
+.box h3 { font-size:16px; font-weight:800; margin-bottom:10px; }
+.kv { display:flex; justify-content:space-between; min-height:42px; align-items:center; font-size:14px; }
+.appr { display:flex; justify-content:space-between; align-items:center; min-height:52px; }
+.tl { display:grid; gap:12px; font-size:14px; }
+.tl div { display:flex; justify-content:space-between; gap:12px; }
+.note { padding:12px; border-radius:12px; background:var(--field); font-size:13px; margin-top:12px; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div style="display:flex;align-items:center;gap:14px" id="who"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div style="display:grid;gap:12px">
+      <section class="card box"><h3>التطبيقات</h3><div id="apps"></div></section>
+      <section class="card box"><h3>تاريخ التسجيل</h3><div class="tl">
+        <div><span>اتقفلت الصفقة · المسؤول خالد</span><span class="muted">1 مارس</span></div>
+        <div><span>بدأ التسجيل · REG-0988</span><span class="muted">3 مارس</span></div>
+        <div><span>اترسل للمراجعة</span><span class="muted">5 مارس</span></div>
+        <div><span>اتطلب منه معلومات إضافية</span><span class="muted">7 مارس</span></div>
+        <div><span>اتقبل واتفتحت الشركة</span><span class="muted">9 مارس</span></div>
+      </div></section>
+    </div>
+    <div style="display:grid;gap:12px">
+      <section class="card box"><h3>البيانات</h3><div id="info"></div></section>
+      <section class="card box"><h3>الاشتراك والدعم</h3><div id="sub"></div></section>
+      <section class="card box"><h3>ملاحظات الفريق</h3><p class="muted" style="font-size:13px">زي "كلّمه يوم الأحد عن تطبيق المشتريات".</p><div class="note">الجزء ده محتاج إضافة في الباك عشان يتحفظ ويظهر لكل الفريق.</div></section>
+    </div>
+  </div>
+</main>
+<script>
+shell("01-health.html", "ملف العميل");
+const c = COMPANIES.find((x) => x.name === "ماركت الندى");
+document.getElementById("who").innerHTML = `<div><div class="name" style="font-size:22px">${c.name}</div><div class="sub">${c.sector} · ${c.branches} فرع</div></div>${stBadge(health(c))}<span class="muted" style="font-size:14px">${reason(c)}</span><span style="flex:1"></span><button class="btn">إدارة التطبيقات</button>`;
+document.getElementById("kpis").innerHTML = [
+  ["مبيعات 30 يوم", num(c.sales), "ر.س"],
+  ["طلبات 30 يوم", num(c.orders), ""],
+  ["مستخدمين نشطين", `${c.active} من ${c.users}`, "أقل من النص"],
+  ["آخر نشاط", lastText(c.last), ""],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:26px">${v}</div><div class="d">${d || "&nbsp;"}</div></div>`).join("");
+const NAMES = { POS:"نقاط البيع", INVENTORY:"المخزون", RESTAURANT:"المطاعم", PROCUREMENT:"المشتريات" };
+const rec = upsell(c).map((u) => u.app);
+document.getElementById("apps").innerHTML = Object.keys(NAMES).map((k) => `<div class="appr"><span>${NAMES[k]}</span>${c.apps.includes(k) ? stBadge("healthy").replace(STATES.healthy.label, "مفعّل") : rec.includes(k) ? '<button class="btn p">فرصة: فعّله</button>' : '<span class="muted" style="font-size:13px">غير مفعّل</span>'}</div>`).join("");
+const s = SUBS[c.name];
+document.getElementById("sub").innerHTML = [
+  ["الباقة", `${plan(c).name} · ${s.cycle}`], ["المبلغ الشهري", `${num(monthly(c))} ر.س`], ["التجديد", `بعد ${days(s.renew)}`],
+  ["تذاكر مفتوحة", TICKETS.filter((t) => t.company === c.name && t.state !== "اتحلت").length],
+].map(([k, v]) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`).join("");
+document.getElementById("info").innerHTML =[["الاسم القانوني","شركة الندى للتجارة"],["العملة","SAR"],["عميل من","9 مارس"],["دعوات معلقة","2"]].map(([k, v]) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`).join("");
+</script>
+</body>
+</html>

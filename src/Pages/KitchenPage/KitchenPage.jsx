@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChefHat, ChevronLeft, ChevronRight, RefreshCw, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { useI18n } from "../../i18n/I18nContext";
@@ -55,6 +55,33 @@ function useBoardCapacity(dependency) {
   }, [dependency]);
 
   return [boardRef, capacity];
+}
+
+// Current time, refreshed every second, for the header clock and each ticket's waiting time.
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+// Big clock and today's date, in the UI language, Gregorian calendar, Latin digits, device time zone.
+function KitchenClock({ now }) {
+  const { lang } = useI18n();
+  const locale = `${lang}-u-ca-gregory-nu-latn`;
+  const date = new Date(now);
+  return (
+    <div className="text-end leading-tight">
+      <div className="text-[26px] font-black tabular-nums text-ink">
+        {new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(date)}
+      </div>
+      <div className="text-sm font-bold text-muted">
+        {new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date)}
+      </div>
+    </div>
+  );
 }
 
 function SectionTab({ label, count, active, onClick }) {
@@ -137,9 +164,10 @@ export default function KitchenPage() {
   // "all", or the id of one section (= kitchen station) whose products this tab shows.
   const [sectionId, setSectionId] = useState("all");
   const [toast, setToast] = useState("");
-  // The API only returns open tickets, so an order marked ready would vanish at once. Keep it on
-  // the board (as a snapshot) until the cook removes it with the trash button.
-  const [readyTickets, setReadyTickets] = useState({});
+  // Tickets the cook tapped as done. Hidden at once (before the API answers); they drop out of
+  // the open list on the next poll anyway. Removed from this set again only if the API call fails.
+  const [doneIds, setDoneIds] = useState(() => new Set());
+  const now = useNow();
   const viewPermissionQuery = useHasPermission(currentCompanyId, KITCHEN_VIEW_PERMISSION);
   const managePermissionQuery = useHasPermission(currentCompanyId, KITCHEN_MANAGE_PERMISSION);
   const canLoadKitchen =
@@ -162,13 +190,13 @@ export default function KitchenPage() {
 
   // Every active station's open tickets, merged into one queue (oldest first).
   const board = useAllOpenKitchenTickets(currentCompanyId, currentBranchId, stations, canLoadKitchen);
-  const allTickets = useMemo(() => {
-    const openIds = new Set(board.tickets.map((ticket) => ticket.kitchenTicketId));
-    const kept = Object.values(readyTickets).filter((ticket) => !openIds.has(ticket.kitchenTicketId));
-    return [...board.tickets, ...kept].sort(
-      (a, b) => new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime(),
-    );
-  }, [board.tickets, readyTickets]);
+  const allTickets = useMemo(
+    () =>
+      board.tickets
+        .filter((ticket) => !doneIds.has(ticket.kitchenTicketId))
+        .sort((a, b) => new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime()),
+    [board.tickets, doneIds],
+  );
   const activeSectionId =
     sectionId === "all" || stations.some((station) => station.kitchenStationId === sectionId)
       ? sectionId
@@ -195,11 +223,7 @@ export default function KitchenPage() {
     currentCompanyId,
     currentBranchId,
   );
-  const isMutating = startMutation.isPending || readyMutation.isPending;
   const canManage = !managePermissionQuery.isLoading && managePermissionQuery.hasPermission;
-  const newCount = allTickets.filter((ticket) => ticket.status === "New").length;
-  const preparingCount = allTickets.filter((ticket) => ticket.status === "Preparing").length;
-  const readyCount = allTickets.filter((ticket) => ticket.status === "Ready").length;
 
   const [boardRef, { cols, rows }] = useBoardCapacity(tickets.length);
   const pageSize = cols * rows;
@@ -221,39 +245,26 @@ export default function KitchenPage() {
 
     notify(error?.message || t("kitchen.notice.lifecycleError"));
   };
-  const startTicket = async (ticket) => {
-    try {
-      await startMutation.mutateAsync({
-        kitchenStationId: ticket.kitchenStationId,
-        kitchenTicketId: ticket.kitchenTicketId,
-      });
-      notify(t("kitchen.notice.started"));
-    } catch (error) {
-      handleLifecycleError(error);
-    }
-  };
-  const markReady = async (ticket) => {
-    try {
-      await readyMutation.mutateAsync({
-        kitchenStationId: ticket.kitchenStationId,
-        kitchenTicketId: ticket.kitchenTicketId,
-      });
-      setReadyTickets((current) => ({
-        ...current,
-        [ticket.kitchenTicketId]: { ...ticket, status: "Ready" },
-      }));
-      notify(t("kitchen.notice.markedReady"));
-    } catch (error) {
-      handleLifecycleError(error);
-    }
-  };
-
-  const dismissTicket = (ticket) => {
-    setReadyTickets((current) => {
-      const next = { ...current };
-      delete next[ticket.kitchenTicketId];
+  const setDone = (ticketId, done) =>
+    setDoneIds((current) => {
+      const next = new Set(current);
+      if (done) next.add(ticketId);
+      else next.delete(ticketId);
       return next;
     });
+  // One tap = the order is done. The backend still walks New -> Preparing -> Ready, so a ticket
+  // that was never started is started first, then marked ready, all behind the one tap.
+  const completeTicket = async (ticket) => {
+    if (!canManage) return;
+    setDone(ticket.kitchenTicketId, true);
+    const ids = { kitchenStationId: ticket.kitchenStationId, kitchenTicketId: ticket.kitchenTicketId };
+    try {
+      if (ticket.status === "New") await startMutation.mutateAsync(ids);
+      await readyMutation.mutateAsync(ids);
+    } catch (error) {
+      setDone(ticket.kitchenTicketId, false);
+      handleLifecycleError(error);
+    }
   };
 
   const allFailed = board.stationCount > 0 && board.failedCount === board.stationCount;
@@ -262,43 +273,22 @@ export default function KitchenPage() {
     <AppLayout activePath={ROUTES.KITCHEN}>
       <main className="min-w-0 flex-1 p-3 sm:p-4 xl:p-5" dir="rtl">
         <div className="mx-auto max-w-[2200px] space-y-4">
-          <header className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-accent">
-                <ChefHat size={17} />
-                KDS
-              </div>
-              <h1 className="mt-1 text-2xl font-black text-ink">{t("kitchen.pageTitle")}</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-xs font-bold text-accent">
-                {t("kitchen.status.new")}
-                <span className="text-base font-black">{newCount}</span>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2 text-xs font-bold text-warning">
-                {t("kitchen.status.preparing")}
-                <span className="text-base font-black">{preparingCount}</span>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-success/40 bg-success-soft px-3 py-2 text-xs font-bold text-success">
-                {t("kitchen.status.ready")}
-                <span className="text-base font-black">{readyCount}</span>
-              </div>
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line pb-4">
+            <h1 className="text-[26px] font-black text-ink">{t("kitchen.pageTitle")}</h1>
+            <span style={{ color: "#fff" }} className="rounded-full bg-ink px-3 py-1 text-[15px] font-black">
+              {t("kitchen.ordersCount", { count: allTickets.length })}
+            </span>
+            {canManage && <span className="text-sm text-muted">{t("kitchen.tapHint")}</span>}
+            <div className="ms-auto flex items-center gap-3">
+              <KitchenClock now={now} />
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.KITCHEN_ADMIN)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-inset px-3 text-xs font-bold text-ink transition hover:border-accent-line hover:bg-accent-soft"
+                aria-label={t("kitchen.action.configuration")}
+                title={t("kitchen.action.configuration")}
+                className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:bg-hover hover:text-ink"
               >
-                <Settings size={15} />
-                {t("kitchen.action.configuration")}
-              </button>
-              <button
-                type="button"
-                onClick={() => board.refetch()}
-                disabled={!stations.length || board.isFetching}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-inset px-3 text-xs font-bold text-ink transition hover:border-accent-line hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <RefreshCw size={15} className={board.isFetching ? "animate-spin" : ""} />
-                {t("kitchen.refresh")}
+                <Settings size={20} />
               </button>
             </div>
           </header>
@@ -332,6 +322,7 @@ export default function KitchenPage() {
                 </p>
               )}
 
+              {stations.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
                 <SectionTab
                   label={t("kitchen.allSectionsLabel")}
@@ -349,6 +340,7 @@ export default function KitchenPage() {
                   />
                 ))}
               </div>
+              )}
 
               <div ref={boardRef}>
                 {board.isLoading ? (
@@ -376,11 +368,9 @@ export default function KitchenPage() {
                       <KitchenTicketCard
                         key={ticket.kitchenTicketId}
                         ticket={ticket}
+                        now={now}
                         canManage={canManage}
-                        isMutating={isMutating}
-                        onStart={startTicket}
-                        onReady={markReady}
-                        onDismiss={dismissTicket}
+                        onComplete={completeTicket}
                         printJob={printJobsByTicketId.get(ticket.kitchenTicketId)}
                         showPrintStatus={showPrintStatus}
                       />

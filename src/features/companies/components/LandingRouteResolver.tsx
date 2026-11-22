@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/routes";
-import { LoadingState } from "../../../shared/components/ui";
+import { PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../context/CompanyContext";
 import { useLandingRoute } from "../hooks/useLandingRoute";
 
@@ -24,7 +24,7 @@ export function LandingRouteResolver({ children }: LandingRouteResolverProps) {
   if (isLoading) {
     return (
       <div className="bg-space grid min-h-screen place-items-center p-4 text-white">
-        <LoadingState label="Loading your workspace..." />
+        <PageLoader label="Loading your workspace..." />
       </div>
     );
   }

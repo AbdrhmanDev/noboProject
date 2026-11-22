@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>POS Card Back</title>
+<style>
+  :root { --bg: #f3f5f9; --card: #fff; --line: #e4e8ef; --ink: #111827; --muted: #6b7280; --primary: #1f66dc; --green: #2ecc71; --green-ink: #12733a; --soft: #f1f4f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: var(--ink); }
+  .wrap { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 28px 16px 8px; }
+  .group { display: grid; gap: 10px; justify-items: center; }
+  .group h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .group h2 small { display: block; text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .pair { display: flex; gap: 18px; }
+  .card { width: 190px; height: 260px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
+  .name { padding: 8px; text-align: center; font-size: 14px; font-weight: 800; border-bottom: 1px solid var(--line); }
+  .price { padding: 8px; text-align: center; font-size: 14px; font-weight: 800; color: var(--primary); border-top: 1px solid var(--line); direction: ltr; }
+  .mid { position: relative; flex: 1; padding: 10px 8px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .flip { position: absolute; top: 6px; left: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  .ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; color: var(--green-ink); background: conic-gradient(var(--green) 0 62%, var(--soft) 62% 100%); position: relative; }
+  .ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff; }
+  .ring span { position: relative; z-index: 1; }
+  .sizes { display: flex; gap: 6px; }
+  .size { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; background: var(--soft); position: relative; }
+  .size.on { background: var(--primary); color: #fff; }
+  .size b { position: absolute; top: -6px; left: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--green); color: #fff; font-size: 10px; display: grid; place-items: center; }
+
+  /* current */
+  .cur .ring { margin: 0 auto; }
+  .cur .sizes { justify-content: center; }
+  .stepper { margin-top: auto; height: 42px; border-radius: 21px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 2px; }
+  .stepper span { flex: 1; text-align: center; font-weight: 800; }
+  .stepper i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 18px; font-weight: 800; color: var(--muted); }
+  .stepper i.plus { background: var(--primary); color: #fff; }
+
+  /* proposed */
+  .new .ring { align-self: flex-start; }      /* RTL: flex-start = far right */
+  .new .sizes { align-self: flex-start; }
+  .arrows { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+  .arrow { width: 54px; display: grid; justify-items: center; gap: 1px; }
+  .arrow .btn { width: 46px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .arrow .btn svg { width: 22px; height: 22px; }
+  .arrow.inc .btn { background: var(--primary); color: #fff; }
+  .arrow.dec .btn { background: var(--soft); color: var(--muted); }
+  .arrow small { font-size: 15px; font-weight: 900; line-height: 1; }
+  .arrow.inc small { color: var(--primary); }
+  .arrow.dec small { color: var(--muted); }
+  .qty { font-size: 18px; font-weight: 900; }
+
+  .hl { outline: 2px dashed #e5484d; outline-offset: 3px; border-radius: 10px; }
+  .notes { max-width: 900px; margin: 18px auto 30px; padding: 0 16px; display: grid; gap: 8px; }
+  .note { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.7; }
+  .note b { color: #e5484d; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="al" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <div class="group new">
+    <h2>المقترح<small>زي ما فهمت منك</small></h2>
+    <div class="pair">
+      <div class="card">
+        <div class="name">قهوة لاتيه</div>
+        <div class="mid">
+          <span class="flip">↺</span>
+          <div class="ring hl"><span>18</span></div>
+          <div class="sizes hl"><span class="size">S</span><span class="size on">M<b>2</b></span><span class="size">L</span></div>
+          <div class="arrows">
+            <div class="arrow inc hl"><span class="btn"><svg><use href="#ar"/></svg></span><small>+</small></div>
+            <span class="qty">2</span>
+            <div class="arrow dec hl"><span class="btn"><svg><use href="#al"/></svg></span><small>−</small></div>
+          </div>
+        </div>
+        <div class="price">SAR 14.00</div>
+      </div>
+      <div class="card">
+        <div class="name">كرواسون</div>
+        <div class="mid">
+          <span class="flip">↺</span>
+          <div class="ring"><span>6</span></div>
+          <div class="arrows">
+            <div class="arrow inc"><span class="btn"><svg><use href="#ar"/></svg></span><small>+</small></div>
+            <span class="qty">1</span>
+            <div class="arrow dec"><span class="btn"><svg><use href="#al"/></svg></span><small>−</small></div>
+          </div>
+        </div>
+        <div class="price">SAR 9.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group cur">
+    <h2>الحالي<small>ضهر الكارت دلوقتي</small></h2>
+    <div class="pair">
+      <div class="card">
+        <div class="name">قهوة لاتيه</div>
+        <div class="mid">
+          <span class="flip">↺</span>
+          <div class="ring"><span>18</span></div>
+          <div class="sizes"><span class="size">S</span><span class="size on">M<b>2</b></span><span class="size">L</span></div>
+          <div class="stepper"><i class="plus">+</i><span>2</span><i>−</i></div>
+        </div>
+        <div class="price">SAR 14.00</div>
+      </div>
+      <div class="card">
+        <div class="name">كرواسون</div>
+        <div class="mid">
+          <span class="flip">↺</span>
+          <div class="ring"><span>6</span></div>
+          <div class="stepper"><i class="plus">+</i><span>1</span><i>−</i></div>
+        </div>
+        <div class="price">SAR 9.00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note"><b>1</b> دايرة المخزون فوق في أقصى اليمين بدل النص.</div>
+  <div class="note"><b>2</b> أزرار الأحجام (S / M / L) تحت الدايرة على طول، من اليمين.</div>
+  <div class="note"><b>3</b> بدل + و −: سهم يمين بيزوّد وتحته علامة +، وسهم شمال قصاده بينقّص وتحته علامة −، والعدد في النص بينهم.</div>
+  <div class="note">زرار قلب الكارت (↺) فاضل مكانه فوق على الشمال، والمنتج اللي من غير أحجام بيبقى فيه الدايرة والأسهم بس.</div>
+</div>
+</body>
+</html>

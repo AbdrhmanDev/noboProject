@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ChevronsLeft, FilePlus2, Menu, X } from "lucide-react";
+import { ChevronDown, ChevronsLeft, FilePlus2, Menu, X } from "lucide-react";
 import NoboLogo from "./NoboLogo";
 import logoDark from "../assets/nobo-logo-dark.png";
 import logoLight from "../assets/nobo-logo-light.png";
@@ -28,8 +28,10 @@ import { RestaurantNavGroup } from "../features/restaurant/components/Restaurant
 import { ProcurementNavGroup } from "../features/procurement/components/ProcurementNavGroup";
 import { DevicesNavGroup } from "../features/devices/components/DevicesNavGroup";
 import { PlatformNavGroup } from "../features/platform/components/PlatformNavGroup";
+import { CrmNavGroup } from "../features/crm/components/CrmNavGroup";
 import { PermissionNavItem } from "./PermissionNavItem";
 import { ComingSoonNavItem } from "./ComingSoonNavItem";
+import { SupportNavItems } from "./SupportNavItems";
 
 const NAV_GROUPS = {
   inventory: InventoryNavGroup,
@@ -38,6 +40,7 @@ const NAV_GROUPS = {
   procurement: ProcurementNavGroup,
   devices: DevicesNavGroup,
   platform: PlatformNavGroup,
+  crm: CrmNavGroup,
 };
 
 // Design-only grouping of the existing NAV_ITEMS into titled sections. Each section takes one of the
@@ -50,11 +53,13 @@ const SIDEBAR_SECTIONS = [
 ];
 const SIDEBAR_ADMIN_SECTION = { id: "admin", titleKey: "nav.section.admin", accent: "pink" };
 const SIDEBAR_SOON_SECTION = { id: "soon", titleKey: "nav.comingSoon", accent: "muted" };
+// Last section: the CRM group plus the support items of SupportNavItems (tickets, shortcuts).
+const SUPPORT_SECTION = { id: "support", titleKey: "nav.section.support", accent: "blue", labelKeys: ["nav.crm"] };
 
 function buildSidebarSections(items) {
   const soonItems = items.filter((item) => item.comingSoon);
   const liveItems = items.filter((item) => !item.comingSoon);
-  const assigned = new Set(SIDEBAR_SECTIONS.flatMap((section) => section.labelKeys));
+  const assigned = new Set([...SIDEBAR_SECTIONS, SUPPORT_SECTION].flatMap((section) => section.labelKeys));
   const sections = SIDEBAR_SECTIONS.map((section) => ({
     ...section,
     items: liveItems.filter((item) => section.labelKeys.includes(item.labelKey)),
@@ -64,12 +69,24 @@ function buildSidebarSections(items) {
     ...sections,
     ...(soonItems.length ? [{ ...SIDEBAR_SOON_SECTION, items: soonItems }] : []),
     ...(adminItems.length ? [{ ...SIDEBAR_ADMIN_SECTION, items: adminItems }] : []),
+    { ...SUPPORT_SECTION, items: liveItems.filter((item) => SUPPORT_SECTION.labelKeys.includes(item.labelKey)) },
   ];
 }
 
 const NAV_SECTIONS = buildSidebarSections(NAV_ITEMS.slice(1));
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = "nobo-sidebar-collapsed";
+// Which titled sections the user folded (each title is a dropdown). All open by default.
+const SIDEBAR_FOLDED_STORAGE_KEY = "nobo-sidebar-folded-sections";
+
+function readFoldedSections() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SIDEBAR_FOLDED_STORAGE_KEY) || "[]");
+    return new Set(Array.isArray(stored) ? stored : []);
+  } catch {
+    return new Set();
+  }
+}
 
 // Pages drawn flat, without borders or box backgrounds (see styles/borderless.css): kitchen,
 // restaurant, purchases, suppliers, inventory (+ admin), sales and the catalog / pricing / tax /
@@ -108,6 +125,20 @@ export default function AppLayout({ children, onLogout }) {
     }
     return activePath === ROUTES.POS;
   });
+  const [foldedSections, setFoldedSections] = useState(readFoldedSections);
+  const toggleSection = (id) => {
+    setFoldedSections((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(SIDEBAR_FOLDED_STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        // localStorage unavailable — the choice just won't persist
+      }
+      return next;
+    });
+  };
   const toggleCollapsed = () => {
     setCollapsed((current) => {
       const next = !current;
@@ -270,33 +301,55 @@ export default function AppLayout({ children, onLogout }) {
             )}
           </div>
         </div>
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.id} className="nobo-sb-section" data-accent={section.accent}>
-            <div className="nobo-sb-title">{t(section.titleKey)}</div>
-            <div className="nobo-sb-items">{section.items.map((item) => renderNavItem(item, isCollapsed, go))}</div>
-          </div>
-        ))}
+        {NAV_SECTIONS.map((section) => {
+          const open = !foldedSections.has(section.id);
+          const itemsId = `nobo-sb-items-${section.id}`;
+          return (
+            <div key={section.id} className="nobo-sb-section" data-accent={section.accent} data-open={open}>
+              {/* Each title folds its section. In the icon-only sidebar titles are hidden and every
+                  section stays open (see sidebar.css). */}
+              <button
+                type="button"
+                className="nobo-sb-title"
+                onClick={() => toggleSection(section.id)}
+                aria-expanded={open}
+                aria-controls={itemsId}
+              >
+                <span className="nobo-sb-title-text">{t(section.titleKey)}</span>
+                <span className="nobo-sb-title-rule" aria-hidden="true" />
+                <ChevronDown size={12} className="nobo-sb-title-chevron" aria-hidden="true" />
+              </button>
+              <div id={itemsId} className="nobo-sb-items">
+                {section.items.map((item) => renderNavItem(item, isCollapsed, go))}
+                {section.id === SUPPORT_SECTION.id && (
+                  <SupportNavItems activePath={activePath} navigate={go} collapsed={isCollapsed} />
+                )}
+              </div>
+            </div>
+          );
+        })}
       </nav>
 
       <div className="nobo-sb-footer">
         <button
           type="button"
           onClick={() => go(ROUTES.PROFILE)}
-          aria-label={displayName}
+          aria-label={session?.email || displayName}
           className="nobo-sb-profile"
         >
           {/* Real identity only -- no fake seeded avatar image (Cashier Real Identity task).
-              A plain initials circle needs no backend "avatar" concept that doesn't exist. */}
+              A plain initials circle needs no backend "avatar" concept that doesn't exist.
+              Only the email is shown here: account names are often logins like
+              "first.middle.last", which read badly in the sidebar (the dashboard greets by name). */}
           <span className="nobo-sb-avatar">{initial}</span>
           {isCollapsed ? (
-            <span className="nobo-sb-tip">{displayName}</span>
+            session?.email && <span className="nobo-sb-tip">{session.email}</span>
           ) : (
-            <span className="nobo-sb-who">
-              <div className="nobo-sb-who-name">{displayName}</div>
-              {session?.email && session.email !== displayName && (
+            session?.email && (
+              <span className="nobo-sb-who">
                 <div className="nobo-sb-who-mail">{session.email}</div>
-              )}
-            </span>
+              </span>
+            )
           )}
         </button>
         {!isCollapsed && (
@@ -417,16 +470,7 @@ export default function AppLayout({ children, onLogout }) {
           </button>
           <NoboLogo className="h-7 w-auto" />
         </div>
-        {/* On the POS route the clock/theme/logout/shortcuts controls move down into PosStatusBar's
-            own fixed bottom bar (POSPage.jsx) instead of taking a row of their own at the top --
-            that row is prime real estate for the actual workspace (product grid / basket /
-            payment) on a screen where every pixel of vertical space matters for how fast the
-            cashier can work. (Previously this route also rendered a second, normal-flow copy of
-            those controls here via Footer's `children` -- that copy and PosStatusBar's own fixed
-            bar both ended up claiming the same strip at the bottom of the screen, and the fixed
-            one simply covered the other, hiding logout/theme entirely. Dropped here now that
-            PosStatusBar renders them for real.) Every other route keeps this row at the top, in
-            its own full row, exactly as before. */}
+      
         {!isPos && (
           <Header
             onLogout={handleLogout}

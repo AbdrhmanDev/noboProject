@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileClock, FilePenLine, History, Package, ShieldCheck } from "lucide-react";
 import AppLayout from "../../../components/AppLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, PageLoader } from "../../../shared/components/ui";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useResolvedImageSrc } from "../../../shared/hooks/useResolvedImageSrc";
 import { useCompany } from "../../companies/context/CompanyContext";
@@ -351,7 +351,7 @@ export function CompanyProfilePage() {
         {!currentCompanyId ? (
           <EmptyState title="Company required" message="Select a company to see its profile." />
         ) : viewPermissionQuery.isLoading ? (
-          <LoadingState label="Checking permissions..." />
+          <PageLoader label="Checking permissions..." />
         ) : !canView ? (
           <ErrorState title="Permission required" message="CompanyProfile.View permission is required to see the company profile." />
         ) : (
