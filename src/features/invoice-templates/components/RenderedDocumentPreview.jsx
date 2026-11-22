@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Image, QrCode } from "lucide-react";
 
 // Renders the backend's OWN RenderedDocument tree (see the type's comment for why this contract,
@@ -118,26 +120,67 @@ function RenderedImageNode() {
   );
 }
 
-function RenderedQrNode({ node }) {
+// Placeholders follow the DOCUMENT's language (the template locale), not the admin UI's.
+const PLACEHOLDERS = {
+  ar: { qr: "رمز QR غير متاح", barcode: "الباركود غير متاح" },
+  en: { qr: "QR not available", barcode: "Barcode not available" },
+};
+
+function placeholder(language, key) {
+  return (PLACEHOLDERS[language] ?? PLACEHOLDERS.en)[key];
+}
+
+// The server-resolved QR payload drawn as an image (error correction M, like the thermal printers). The payload is used exactly as given.
+// With no QR: exactly one line. When the server sends the reason right after it (a "qrUnavailable" text node), that reason IS the line;
+// otherwise a placeholder in the document's language.
+function RenderedQrNode({ node, language, next }) {
+  const available = node.state === "available" && Boolean(node.payload);
+  // The drawn image is kept with the payload it was drawn from, so a stale image is never shown for a different payload.
+  const [drawn, setDrawn] = useState({ payload: null, src: "" });
+
+  useEffect(() => {
+    if (!available) return undefined;
+    let cancelled = false;
+    QRCode.toDataURL(node.payload, { errorCorrectionLevel: "M", margin: 4, width: 512 })
+      .then((url) => {
+        if (!cancelled) setDrawn({ payload: node.payload, src: url });
+      })
+      .catch(() => {
+        if (!cancelled) setDrawn({ payload: node.payload, src: "" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [available, node.payload]);
+
+  const src = available && drawn.payload === node.payload ? drawn.src : "";
+
+  if (available && src) {
+    const size = Math.max(64, Math.round(((node.sizePercent ?? 40) / 100) * 320));
+    return (
+      <div className="flex justify-center p-2">
+        <img src={src} alt="QR" width={size} height={size} style={{ imageRendering: "pixelated" }} />
+      </div>
+    );
+  }
+
+  if (!available && next?.kind === "text" && next.role === "qrUnavailable") return null;
+
   return (
-    <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line p-3 text-xs text-muted">
+    <div className="flex items-center justify-center gap-1 rounded-lg border border-dashed border-line p-3 text-xs text-muted">
       <QrCode size={18} />
-      {node.state === "available" && node.payload ? (
-        <span className="break-all font-mono text-xs text-muted">{node.payload}</span>
-      ) : (
-        <span>QR not available</span>
-      )}
+      <span>{placeholder(language, "qr")}</span>
     </div>
   );
 }
 
-function RenderedBarcodeNode({ node }) {
+function RenderedBarcodeNode({ node, language }) {
   return (
     <div className="rounded-lg border border-dashed border-line p-2 text-center text-xs text-muted">
       {node.state === "available" && node.value ? (
         <span className="font-mono text-ink">{node.value}</span>
       ) : (
-        <span>Barcode not available</span>
+        <span>{placeholder(language, "barcode")}</span>
       )}
     </div>
   );
@@ -175,7 +218,9 @@ export function RenderedDocumentPreview({ document }) {
     >
       {document.nodes.map((node, index) => {
         const Renderer = NODE_RENDERERS[node.kind];
-        return Renderer ? <Renderer key={index} node={node} /> : null;
+        return Renderer ? (
+          <Renderer key={index} node={node} language={document.language} next={document.nodes[index + 1]} />
+        ) : null;
       })}
     </div>
   );

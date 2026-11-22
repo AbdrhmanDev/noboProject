@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../../../shared/compone
 import { PriceListOnboarding } from "../../../pricing/components/PriceListOnboarding";
 import { FirstProductOnboarding } from "../../../catalog/components/FirstProductOnboarding";
 import { TaxSettingsOnboarding } from "../../../tax/components/TaxSettingsOnboarding";
+import { VatNumberMissingBanner } from "../../../tax/components/VatNumberMissingBanner";
 import { CategorySidebar } from "./CategorySidebar";
 import { CategoryRail } from "./CategoryRail";
 import { PosProductCard } from "./PosProductCard";
@@ -128,6 +129,8 @@ export function CatalogPanel({
           </div>
         </div>
       )}
+
+      {!taxSetupRequired && <VatNumberMissingBanner settings={taxSettingsQuery.data} showTaxLink={false} compact />}
 
       {/* The fixed bottom strip (PosStatusBar) sits BEHIND this box on screen whenever this section's own
           xl:h-[calc(100dvh-var(--pos-chrome))] places its bottom edge at the viewport's bottom edge
