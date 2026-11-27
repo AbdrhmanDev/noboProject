@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, FileText, Pencil, Plus, RefreshCw } from "lucide-react";
 import AppLayout from "../../../components/AppLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
 import {
@@ -241,7 +241,7 @@ export function InvoiceTemplatesListPage() {
         {!currentCompanyId ? (
           <EmptyState title="Company required" message="Select a company to manage invoice templates." />
         ) : viewPermissionQuery.isLoading ? (
-          <LoadingState label="Checking permissions..." />
+          <PageLoader label="Checking permissions..." />
         ) : !canView ? (
           <ErrorState
             title="Permission required"

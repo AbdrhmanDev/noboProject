@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Keyboard, LogOut, Moon, Sun, CalendarDays, Clock } from "lucide-react";
+import { Keyboard, LogOut, CalendarDays, Clock } from "lucide-react";
 import { useI18n } from "../i18n/I18nContext";
 import { useShortcutContext } from "../features/shortcuts/useShortcuts";
 
 // Small live analog clock face (hour / minute / second hands on the current time), drawn in
-// currentColor so it takes the chip's tint in both themes.
+// currentColor so it takes the chip's tint.
 function AnalogClock({ date, size }) {
   const seconds = date.getSeconds();
   const minutes = date.getMinutes() + seconds / 60;
@@ -53,14 +53,7 @@ function AnalogClock({ date, size }) {
 export default function Header({ onLogout, compact = false, bare = false }) {
   const { t, lang, dir } = useI18n();
   const { openHelp } = useShortcutContext();
-  const [isDark, setIsDark] = useState(() => typeof window !== "undefined" ? localStorage.getItem("nobo-theme") !== "light" : true);
   const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const theme = isDark ? "dark" : "light";
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("nobo-theme", theme);
-  }, [isDark]);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 1000);
@@ -91,15 +84,6 @@ export default function Header({ onLogout, compact = false, bare = false }) {
         </span>
         <button
           type="button"
-          onClick={() => setIsDark((prev) => !prev)}
-          aria-label={isDark ? t("header.lightMode") : t("header.darkMode")}
-          title={isDark ? t("header.lightMode") : t("header.darkMode")}
-          className="flex items-center transition hover:text-gray-300"
-        >
-          {isDark ? <Moon size={12} /> : <Sun size={12} />}
-        </button>
-        <button
-          type="button"
           onClick={openHelp}
           aria-label={t("header.shortcuts")}
           title={t("header.shortcuts")}
@@ -122,30 +106,23 @@ export default function Header({ onLogout, compact = false, bare = false }) {
 
   return (
     <div className={compact ? "mb-2 flex items-center justify-between gap-2" : "mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between"}>
-      <div
-        className={`flex items-center ${compact ? "gap-2.5 py-0.5" : "w-full gap-4 py-3 sm:w-auto"} ${
-          isDark ? "text-white" : "text-slate-900"
-        }`}
-      >
-        <div className={`grid shrink-0 place-items-center ${compact ? "h-8 w-8" : "h-12 w-12"} ${isDark ? "text-blue-300" : "text-blue-600"}`}>
+      <div className={`flex items-center text-slate-900 ${compact ? "gap-2.5 py-0.5" : "w-full gap-4 py-3 sm:w-auto"}`}>
+        <div className={`grid shrink-0 place-items-center text-blue-600 ${compact ? "h-8 w-8" : "h-12 w-12"}`}>
           <AnalogClock date={now} size={compact ? 24 : 38} />
         </div>
         <div className={compact ? "flex min-w-0 items-center gap-3" : "min-w-0"} dir="ltr">
           <div className="flex items-baseline gap-1.5 leading-none">
             <span className={`font-black tabular-nums tracking-tight ${compact ? "text-xl" : "text-3xl"}`}>{time.hm}</span>
-            <span className={`text-base font-bold tabular-nums ${isDark ? "text-blue-300" : "text-blue-600"}`}>{time.ss}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? "text-slate-400" : "text-slate-500"}`}>{time.period}</span>
+            <span className="text-base font-bold tabular-nums text-blue-600">{time.ss}</span>
+            <span className="text-xs font-bold uppercase text-slate-500">{time.period}</span>
           </div>
-          <div className={`flex items-center gap-1.5 text-xs font-semibold ${compact ? "" : "mt-1.5"} ${isDark ? "text-slate-300" : "text-slate-600"}`} dir={dir}>
+          <div className={`flex items-center gap-1.5 text-xs font-semibold text-slate-600 ${compact ? "" : "mt-1.5"}`} dir={dir}>
             <CalendarDays size={13} className="shrink-0" />
             {formattedDate}
           </div>
         </div>
       </div>
       <div className="flex items-center justify-end gap-3">
-        <button type="button" onClick={() => setIsDark((prev) => !prev)} className={`rounded-2xl border border-white/10 bg-white/5 ${compact ? "p-1.5" : "p-2"} text-slate-200 transition hover:border-blue-400/50 hover:bg-blue-500/10`}>
-          {isDark ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
         <button
           type="button"
           onClick={onLogout}

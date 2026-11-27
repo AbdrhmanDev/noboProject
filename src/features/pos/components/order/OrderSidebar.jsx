@@ -95,10 +95,11 @@ export function OrderSidebar({
 }) {
   const { t } = useI18n();
   return (
-    // Touch-first redesign: this now renders as the body of OrderBottomSheet instead of a
-    // permanent viewport-height column, so it sizes to its own content (the sheet itself caps and
-    // scrolls the overall height) rather than forcing a definite 100dvh-minus-chrome box.
-    <div className="flex flex-col gap-0 p-3">
+    // Body of OrderBottomSheet. Below md: one column that the sheet scrolls. From md up: two
+    // columns filling the dialog -- the order (type, table, lines with their sizes and add-ons) on
+    // one side with only the lines scrolling, and totals + actions + Pay on the other.
+    <div className="flex flex-col p-3 md:grid md:h-full md:grid-cols-[minmax(0,1fr)_340px] md:p-0">
+      <div className="flex min-h-0 flex-col md:px-5 md:pb-4 md:pt-5">
       <OrderHeader
         navigate={navigate}
         draftLines={draftLines}
@@ -146,7 +147,9 @@ export function OrderSidebar({
         onChangeLineVariant={onChangeLineVariant}
         onAddLineInSize={onAddLineInSize}
       />
+      </div>
 
+      <div className="flex min-h-0 flex-col scrollbar-none md:overflow-y-auto md:border-s md:border-pos-border md:bg-pos-bg/50 md:p-5 md:pt-20">
       <OrderSummary
         draftOrder={draftOrder}
         subtotal={subtotal}
@@ -190,7 +193,7 @@ export function OrderSidebar({
         onKitchenNoteChange={onKitchenNoteChange}
       />
 
-      <div className="mt-1 flex shrink-0 items-end gap-1.5">
+      <div className="mt-3 flex shrink-0 items-end gap-2 md:mt-auto md:pt-4">
         <div className="min-w-0 flex-1">
           <OrderPrimaryAction
             isClosedOrder={isClosedOrder}
@@ -225,11 +228,12 @@ export function OrderSidebar({
             onClick={onOpenShiftReport}
             aria-label={t("pos.quick.zReport")}
             title={t("pos.quick.zReport")}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-pos border border-pos-border bg-pos-card text-pos-text transition"
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-pos-border bg-pos-card text-pos-muted transition"
           >
-            <ReceiptText size={18} />
+            <ReceiptText size={20} />
           </button>
         )}
+      </div>
       </div>
     </div>
   );

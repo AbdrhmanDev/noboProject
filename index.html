@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -14,13 +14,6 @@
       href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..900&family=Tajawal:wght@300;400;500;700;800;900&family=Noto+Kufi+Arabic:wght@300;400;500;600;700;800&family=Roboto:wght@400;500;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <script>
-      // Apply the saved theme before first paint so every page (not just the app shell) matches it.
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("nobo-theme") === "light" ? "light" : "dark";
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>

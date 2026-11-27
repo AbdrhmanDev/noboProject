@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>الصفقات</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.board { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; align-items:start; }
+.col { background:color-mix(in srgb,var(--text) 5%,transparent); border-radius:16px; padding:8px; display:flex; flex-direction:column; gap:8px; }
+.col h3 { font-size:14px; font-weight:800; padding:6px; display:grid; gap:2px; }
+.col h3 small { font-size:11px; font-weight:600; color:var(--muted); }
+.r { padding:11px; display:grid; gap:5px; min-height:48px; }
+.r b { font-size:14px; }
+.v { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+.r .st { font-size:12px; }
+.r .st i { width:18px; height:18px; flex:none; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="board" id="board"></div>
+</main>
+<script>
+shell("06-deals.html", "الصفقات");
+const COLS = [["call","مكالمة"],["demo","ديمو"],["quote","عرض سعر"],["nego","تفاوض"],["won","كسبناه"],["lost","خسرناه"]];
+// value: expected ر.س per month. late: days past the next step.
+const DEALS = {
+  call:[{ shop:"مطعم الحارة", meta:"مطاعم · 4 فروع", value:1996, who:"سارة", next:"مكالمة الأحد", late:0 },{ shop:"صيدلية الأمل", meta:"صيدليات · 6 فروع", value:2994, who:"خالد", next:"مكالمة متابعة", late:3 }],
+  demo:[{ shop:"بوتيك سدن", meta:"ملابس · 3 فروع", value:1047, who:"سارة", next:"ديمو الثلاثاء", late:0 },{ shop:"ماركت الفرات", meta:"سوبرماركت · 2 فرع", value:698, who:"خالد", next:"ديمو الأربعاء", late:0 }],
+  quote:[{ shop:"كافيه الفنار", meta:"كافيهات · 1 فرع", value:349, who:"خالد", next:"مستني رد العرض", late:6 }],
+  nego:[{ shop:"مطعم التنور", meta:"مطاعم · 2 فرع", value:998, who:"خالد", next:"مراجعة السعر", late:0 },{ shop:"محمصة هيل", meta:"كافيهات · 2 فرع", value:698, who:"سارة", next:"إرسال العقد", late:0 }],
+  won:[{ shop:"مطعم النخلة", meta:"REG-1037", value:698, who:"خالد", next:"راح للتسجيل", late:0 },{ shop:"ماركت السلام", meta:"REG-1029", value:998, who:"سارة", next:"راح للتسجيل", late:0 },{ shop:"مكتبة القلم", meta:"REG-1033", value:199, who:"خالد", next:"راح للتسجيل", late:0 }],
+  lost:[{ shop:"كافيه رحيق", meta:"كافيهات · 1 فرع", value:349, who:"سارة", next:"السبب: السعر", late:0 },{ shop:"ماركت النجمة", meta:"سوبرماركت · 3 فروع", value:1497, who:"خالد", next:"السبب: اختار منافس", late:0 }],
+};
+const sum = (l) => l.reduce((n, d) => n + d.value, 0);
+const openDeals = ["call","demo","quote","nego"].flatMap((k) => DEALS[k]);
+const lateN = openDeals.filter((d) => d.late > 0).length;
+const wonN = DEALS.won.length, lostN = DEALS.lost.length;
+document.getElementById("kpis").innerHTML = [
+  ["صفقات مفتوحة", openDeals.length, "لسه في المسار"],
+  ["قيمتها المتوقعة", num(sum(openDeals)), "ر.س في الشهر"],
+  ["متأخرة", lateN, "فات ميعاد الخطوة الجاية"],
+  ["نسبة الكسب", Math.round(wonN / (wonN + lostN) * 100) + "%", `${wonN} كسبناه · ${lostN} خسرناه`],
+].map(([l, v, d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+document.getElementById("board").innerHTML = COLS.map(([k, t]) => `<section class="col"><h3><span>${t} (${DEALS[k].length})</span><small>${num(sum(DEALS[k]))} ر.س / شهر</small></h3>${DEALS[k].map((d) => `<article class="card r"><b>${d.shop}</b><span class="sub">${d.meta}</span><span class="v">${num(d.value)} ر.س</span><span class="sub">المسؤول: ${d.who}</span>${d.late ? pill("risk","!",`متأخر ${days(d.late)}`) : `<span class="sub">${d.next}</span>`}</article>`).join("")}</section>`).join("");
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { SCOPE_PRIORITY, SHORTCUT_SCOPES } from "../../shortcuts/registry";
 import { useShortcutScope } from "../../shortcuts/useShortcuts";
 
-export function PosModal({ title, children, onClose, size = "md" }) {
+export function PosModal({ title, subtitle, children, onClose, size = "md" }) {
   const sizes = {
     md: "max-w-md",
     lg: "max-w-2xl",
@@ -54,12 +54,15 @@ export function PosModal({ title, children, onClose, size = "md" }) {
         aria-modal="true"
         className={`flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-pos-lg border border-pos-border bg-pos-card p-5 text-pos-text shadow-2xl ${sizes[size]}`}
       >
-        <div className="mb-4 flex shrink-0 items-center justify-between">
-          <h2 className="pos-fs-base font-bold text-pos-text">{title}</h2>
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className={subtitle ? "text-xl font-black text-pos-text" : "pos-fs-base font-bold text-pos-text"}>{title}</h2>
+            {subtitle && <p className="mt-0.5 text-sm text-pos-muted">{subtitle}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-pos p-1.5 text-pos-muted"
+            className={`shrink-0 rounded-pos text-pos-muted ${subtitle ? "grid h-10 w-10 place-items-center border border-pos-border" : "p-1.5"}`}
           >
             <X size={18} />
           </button>

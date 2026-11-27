@@ -3,7 +3,7 @@ import { LockKeyhole, MapPin, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { ApiError } from "../../../shared/api/apiError";
-import { LoadingState } from "../../../shared/components/ui";
+import { PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
 import { useCreateBranch } from "../hooks/useBranches";
@@ -115,11 +115,11 @@ export function BranchOnboarding() {
   };
 
   if (created) {
-    return <LoadingState label="Setting up your branch..." />;
+    return <PageLoader label="Setting up your branch..." />;
   }
 
   if (permissionQuery.isLoading) {
-    return <LoadingState label="Checking permissions..." />;
+    return <PageLoader label="Checking permissions..." />;
   }
 
   if (!permissionQuery.hasPermission) {

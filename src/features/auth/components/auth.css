@@ -49,19 +49,3 @@
     opacity: 1;
   }
 }
-
-/* Earth drifts up and down on its own; the logo stays fixed. */
-.auth-float {
-  animation: auth-float 7s ease-in-out infinite;
-}
-
-@keyframes auth-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-18px);
-  }
-}
-

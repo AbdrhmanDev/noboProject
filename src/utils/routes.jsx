@@ -51,6 +51,14 @@ export const ROUTES = {
   PLATFORM_STAFF: "/platform/staff",
   PLATFORM_REGISTRATIONS: "/platform/registrations",
   PLATFORM_REGISTRATION_DETAILS: "/platform/registrations/:registrationId",
+  CRM_LEADS: "/platform/crm/leads",
+  CRM_DEALS: "/platform/crm/deals",
+  CRM_REGISTRATION_PIPELINE: "/platform/crm/registration-pipeline",
+  CRM_ONBOARDING: "/platform/crm/onboarding",
+  CRM_HEALTH: "/platform/crm/customer-health",
+  CRM_SUBSCRIPTIONS: "/platform/crm/subscriptions",
+  CRM_UPSELL: "/platform/crm/upsell",
+  CRM_SUPPORT: "/platform/crm/support",
   ACCOUNTING: "/accounting",
   REPORTS: "/reports",
   PROJECTS: "/projects",
@@ -61,6 +69,7 @@ export const ROUTES = {
   APPROVALS: "/settings/approvals",
   MORE: "/more",
   PROFILE: "/profile",
+  SUPPORT_ASSISTANT: "/support/assistant",
   NOT_FOUND: "*",
 };
 

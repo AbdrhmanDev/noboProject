@@ -314,6 +314,8 @@ const GlobalStyle = () => (
     [data-theme="light"] .text-pink-100 { color: #be185d !important; }
     [data-theme="light"] .text-amber-100 { color: #b45309 !important; }
     [data-theme="light"] button, [data-theme="light"] input, [data-theme="light"] select, [data-theme="light"] textarea { color: #111827; }
+    [data-theme="light"] .primary-btn { color: #fff; }
+    [data-theme="light"] .glow-badge { background: #fff; border-color: rgba(15,23,42,.12); }
     /* ---- light theme: systematic fixes ---- */
     [data-theme="light"] body { background: var(--nobo-canvas); color: var(--nobo-text); }
     /* dark navy card / panel backgrounds hard-coded as arbitrary hex (bg-[#0c1424] ...) */

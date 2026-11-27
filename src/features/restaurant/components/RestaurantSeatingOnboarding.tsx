@@ -3,7 +3,7 @@ import { Armchair, Layers3, LockKeyhole, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { ApiError } from "../../../shared/api/apiError";
-import { LoadingState } from "../../../shared/components/ui";
+import { LoadingState, PageLoader } from "../../../shared/components/ui";
 import { useBranch } from "../../branches/context/BranchContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
@@ -273,11 +273,11 @@ export function RestaurantSeatingOnboarding({ onCompleted }: RestaurantSeatingOn
   const [created, setCreated] = useState(false);
 
   if (created) {
-    return <LoadingState label="Setting up seating..." />;
+    return <PageLoader label="Setting up seating..." />;
   }
 
   if (permissionQuery.isLoading) {
-    return <LoadingState label="Checking permissions..." />;
+    return <PageLoader label="Checking permissions..." />;
   }
 
   if (!permissionQuery.hasPermission) {

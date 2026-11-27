@@ -62,12 +62,12 @@ function QuickAction({ icon: Icon, label, active = false, onClick, disabled = fa
       disabled={disabled}
       data-active={active}
       style={{ "--pos-accent": accent }}
-      className="pos-quick pos-fs-name flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-pos border border-pos-border bg-pos-card px-2 py-1 text-pos-text transition disabled:cursor-not-allowed disabled:opacity-45"
+      className="pos-quick pos-fs-name flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-pos-border bg-pos-card px-1.5 py-1.5 font-bold text-pos-text transition disabled:cursor-not-allowed disabled:opacity-45"
     >
-      <span className="pos-chip grid h-6 w-6 place-items-center rounded-full">
-        <Icon size={14} />
+      <span className="pos-chip grid h-7 w-7 place-items-center rounded-full">
+        <Icon size={15} />
       </span>
-      <span className="max-w-full truncate">{label}</span>
+      <span className="max-w-full text-center text-[13px] leading-tight">{label}</span>
     </button>
   );
 }
@@ -144,7 +144,7 @@ export function OrderSecondaryActions({
   const canVoidLine = Boolean(selectedLineId) && canEditDraftLines && !isDraftMutationPending;
 
   return (
-    <div className="mt-2 shrink-0 space-y-1.5">
+    <div className="mt-3 shrink-0 space-y-2 md:mt-4">
       <div className="flex items-stretch gap-1.5">
         {showShiftActions && (
           <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5">
@@ -183,7 +183,7 @@ export function OrderSecondaryActions({
             aria-label={t("pos.quick.moreActions")}
             title={t("pos.quick.moreActions")}
             aria-expanded={expanded}
-            className={`relative grid w-12 shrink-0 place-items-center rounded-pos border transition ${
+            className={`relative grid w-12 shrink-0 place-items-center rounded-xl border transition ${
               expanded
                 ? "border-pos-primary bg-pos-tint text-pos-primary-text"
                 : "border-pos-border bg-pos-card text-pos-muted"
@@ -203,19 +203,19 @@ export function OrderSecondaryActions({
             type="button"
             onClick={() => removeDraftLine(selectedLineId)}
             disabled={!canVoidLine}
-            className="pos-control pos-fs-name flex !min-h-10 items-center justify-center gap-1.5 border border-pos-danger/50 bg-pos-card text-pos-danger-text transition disabled:cursor-not-allowed disabled:opacity-45"
+            className="pos-control pos-fs-name flex !min-h-11 items-center justify-center gap-1.5 rounded-xl border border-pos-danger/40 bg-pos-card font-bold !text-pos-danger-text transition disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Trash2 size={14} />
-            Void line
+            <Trash2 size={15} />
+            {t("pos.cart.voidLine")}
           </button>
           <button
             type="button"
             onClick={() => openLifecycleModal(voidAllAction)}
             disabled={!canVoidAll}
-            className="pos-control pos-fs-name flex !min-h-10 items-center justify-center gap-1.5 border border-pos-danger/50 bg-pos-card text-pos-danger-text transition disabled:cursor-not-allowed disabled:opacity-45"
+            className="pos-control pos-fs-name flex !min-h-11 items-center justify-center gap-1.5 rounded-xl border border-pos-danger/40 bg-pos-card font-bold !text-pos-danger-text transition disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Ban size={14} />
-            Void all
+            <Ban size={15} />
+            {t("pos.cart.voidAll")}
           </button>
         </div>
       )}
@@ -223,14 +223,14 @@ export function OrderSecondaryActions({
       {expanded && hasMoreSection && (
         <div className="mt-2 max-h-[22vh] min-h-0 space-y-3 overflow-y-auto pe-1 scrollbar-none">
           {showLifecycle && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+            <div className="rounded-xl border border-pos-border bg-pos-card p-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-100">Lifecycle</div>
-                  <div className="mt-1 text-[10px] text-slate-500">
+                  <div className="text-sm font-bold text-pos-text">{t("pos.cart.lifecycle")}</div>
+                  <div className="mt-1 text-xs text-pos-muted">
                     {preparationStarted
-                      ? "Preparation has started"
-                      : "Preparation has not started"}
+                      ? t("pos.cart.prepStarted")
+                      : t("pos.cart.prepNotStarted")}
                   </div>
                 </div>
                 {preparationStarted ? (
@@ -238,69 +238,69 @@ export function OrderSecondaryActions({
                     type="button"
                     disabled={!canRequestPreparedVoid}
                     onClick={() => openLifecycleModal("preparedVoid")}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-[10px] font-bold text-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs font-bold !text-warning disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <AlertTriangle size={13} />
-                    Prepared Void
+                    {t("pos.cart.preparedVoid")}
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={!canRequestCancel}
                     onClick={() => openLifecycleModal("cancel")}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-[10px] font-bold text-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-bold !text-danger disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Ban size={13} />
-                    Cancel
+                    {t("pos.cart.cancelOrder")}
                   </button>
                 )}
               </div>
               {lifecycleBlocker && (
-                <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[10px] text-amber-100">
+                <div className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">
                   {lifecycleBlocker}
                 </div>
               )}
               {!preparationStarted && !cancelPermissionQuery.hasPermission && (
-                <div className="mt-2 text-[10px] text-slate-500">
-                  SalesOrders.Cancel permission is required.
+                <div className="mt-2 text-xs text-pos-muted">
+                  {t("pos.cart.cancelPermission")}
                 </div>
               )}
               {preparationStarted && !voidPreparedPermissionQuery.hasPermission && (
-                <div className="mt-2 text-[10px] text-slate-500">
-                  SalesOrders.VoidPrepared permission is required.
+                <div className="mt-2 text-xs text-pos-muted">
+                  {t("pos.cart.voidPermission")}
                 </div>
               )}
             </div>
           )}
 
           {showPayments && (
-            <div className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase text-slate-500">
+            <div className="space-y-2 rounded-xl border border-pos-border bg-pos-card p-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-pos-muted">
                 <ReceiptText size={13} />
-                Payments
+                {t("pos.cart.payments")}
               </div>
               {(draftOrder?.payments || []).map((payment) => (
                 <div
                   key={payment.salesOrderPaymentId}
-                  className="rounded-lg border border-white/10 bg-white/[0.025] p-2"
+                  className="rounded-lg border border-pos-border bg-pos-bg p-2"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-slate-100">
+                      <div className="truncate text-sm font-bold text-pos-text">
                         {payment.paymentMethod.name}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-slate-500">
+                      <div className="mt-0.5 text-[11px] text-pos-muted">
                         {payment.paymentMethod.code} · {payment.paymentMethod.kind} ·{" "}
                         {formatPaymentDate(payment.receivedAtUtc)}
                       </div>
                     </div>
-                    <div className="text-end text-xs font-black text-emerald-300">
+                    <div className="pos-num text-end text-sm font-black text-success">
                       {formatMoney(payment.amount, payment.currencyCode, payment.currencyMinorUnitDigits)}
                     </div>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-pos-muted">
                     <span>
-                      Refunded{" "}
+                      {t("pos.cart.refunded")}{" "}
                       {formatMoney(
                         payment.refundedAmount,
                         payment.currencyCode,
@@ -311,9 +311,9 @@ export function OrderSecondaryActions({
                       type="button"
                       disabled={payment.refundableAmount <= 0 || !canRefundPayments}
                       onClick={() => openRefundModal(payment)}
-                      className="rounded-lg border border-rose-400/25 px-2 py-1 font-bold text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-lg border border-pos-danger/40 px-2.5 py-1 font-bold !text-pos-danger-text disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      Refund
+                      {t("pos.cart.refund")}
                     </button>
                   </div>
                 </div>

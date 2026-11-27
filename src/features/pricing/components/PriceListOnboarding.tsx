@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import type { ApiError } from "../../../shared/api/apiError";
-import { LoadingState } from "../../../shared/components/ui";
+import { LoadingState, PageLoader } from "../../../shared/components/ui";
 import { ROUTES } from "../../../utils/routes";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
@@ -103,7 +103,7 @@ export function PriceListOnboarding({ onCreated }: PriceListOnboardingProps) {
   }
 
   if (permissionQuery.isLoading) {
-    return <LoadingState label="Checking permissions..." />;
+    return <PageLoader label="Checking permissions..." />;
   }
 
   if (!permissionQuery.hasPermission) {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { ErrorState, LoadingState } from "../../../shared/components/ui";
+import { ErrorState, PageLoader } from "../../../shared/components/ui";
 import { ROUTES } from "../../../utils/routes";
 import { useCurrentPlatformAccess } from "../../platform/hooks/usePlatform";
 import {
@@ -44,7 +44,7 @@ export function CompanyGate({ children }: CompanyGateProps) {
   if (companiesLoading || !isCompanyContextReady) {
     return (
       <CompanyGateShell>
-        <LoadingState label="Preparing company context..." />
+        <PageLoader label="Preparing company context..." />
       </CompanyGateShell>
     );
   }
@@ -72,7 +72,7 @@ export function CompanyGate({ children }: CompanyGateProps) {
     if (platformAccessQuery.isLoading) {
       return (
         <CompanyGateShell>
-          <LoadingState label="Preparing company context..." />
+          <PageLoader label="Preparing company context..." />
         </CompanyGateShell>
       );
     }
@@ -103,7 +103,7 @@ export function CompanyGate({ children }: CompanyGateProps) {
   if (permissionsQuery.isLoading) {
     return (
       <CompanyGateShell>
-        <LoadingState label="Loading company profile..." />
+        <PageLoader label="Loading company profile..." />
       </CompanyGateShell>
     );
   }

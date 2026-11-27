@@ -1,5 +1,5 @@
 import { useI18n } from "../../../i18n/I18nContext";
-import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, PageLoader } from "../../../shared/components/ui";
 import { useCurrentPlatformAccess } from "../hooks/usePlatform";
 import { ComplianceKeyHealthBanner } from "./ComplianceKeyHealthBanner";
 
@@ -14,7 +14,7 @@ export function PlatformAccessGate({ children, requiredPermission }) {
   const accessQuery = useCurrentPlatformAccess();
 
   if (accessQuery.isLoading) {
-    return <LoadingState label={t("platform.checkingAccess")} />;
+    return <PageLoader label={t("platform.checkingAccess")} />;
   }
 
   if (accessQuery.isError) {

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sidebar Proposal</title>
+<style>
+  :root {
+    --canvas: #f3f5f9; --sb: #ffffff; --text: #161a22; --muted: #4a5261; --title: #6b7280; --faint: #a3aab6;
+    --hover: rgb(14 15 19 / 0.05); --line: rgb(14 15 19 / 0.1);
+    --blue: #1b5bc7; --yellow: #7a5300; --green: #12733a; --pink: #c41a4d; --mark: #fff3a8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: var(--text); }
+  .wrap { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; padding: 24px 16px; }
+  .col { display: grid; gap: 10px; justify-items: center; }
+  .col h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .col h2 small { display: block; font-size: 13px; font-weight: 600; color: var(--title); text-align: center; }
+  .sb { width: 260px; background: var(--sb); border-radius: 16px; padding: 10px 8px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 0 0 1px var(--line); }
+  .title { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--title); border-radius: 8px; margin-top: 12px; }
+  .title:first-child { margin-top: 0; }
+  .item { position: relative; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 10px; font-size: 15px; color: var(--muted); }
+  .item .ico { width: 20px; height: 20px; flex-shrink: 0; }
+  .item .lbl { flex: 1; }
+  .chev { width: 16px; height: 16px; color: var(--title); }
+  .acc-blue .ico { color: var(--blue); } .acc-yellow .ico { color: var(--yellow); } .acc-green .ico { color: var(--green); } .acc-pink .ico { color: var(--pink); }
+
+  /* proposed title: small faint chevron, title text slightly bolder, divider line fills the gap */
+  .new .title { gap: 8px; }
+  .new .title .rule { flex: 1; height: 1px; background: var(--line); }
+  .new .title .chev { width: 12px; height: 12px; color: var(--faint); }
+
+  .foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 8px 4px; border-top: 1px solid var(--line); }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #e8f1fe; color: var(--blue); font-weight: 800; }
+  .who b { display: block; font-size: 14px; }
+  .who span { font-size: 12px; color: var(--title); direction: ltr; unicode-bidi: isolate; }
+
+  .hl { position: absolute; inset: -3px -4px; border: 2px dashed #e5484d; border-radius: 12px; pointer-events: none; }
+  .num { position: absolute; inset-inline-end: -14px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; background: #e5484d; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+  .rel { position: relative; }
+
+  .notes { max-width: 860px; margin: 0 auto 32px; padding: 0 16px; display: grid; gap: 10px; }
+  .note { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 0 0 1px var(--line); font-size: 15px; line-height: 1.7; }
+  .note b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e5484d; color: #fff; font-size: 12px; margin-inline-end: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="truck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></g></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8M16 17H8M16 13h-2"/></g></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></g></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="headset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></g></symbol>
+    <symbol id="ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></g></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></g></symbol>
+    <symbol id="kbd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <!-- proposed -->
+  <div class="col">
+    <h2>المقترح<small>بعد التعديلات التلاتة</small></h2>
+    <div class="sb new">
+      <div class="item acc-green"><svg class="ico"><use href="#truck"/></svg><span class="lbl">المشتريات</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="title rel"><span>الإدارة</span><span class="rule"></span><svg class="chev"><use href="#chev"/></svg><span class="hl"></span><span class="num">1</span></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#file"/></svg><span class="lbl">قوالب الفواتير</span></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#building"/></svg><span class="lbl">الفروع</span></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#shield"/></svg><span class="lbl">منصة NOBO</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#headset"/></svg><span class="lbl">CRM</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#users"/></svg><span class="lbl">المستخدمون والصلاحيات</span></div>
+      <div class="title"><span>الدعم</span><span class="rule"></span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-blue rel"><svg class="ico"><use href="#ticket"/></svg><span class="lbl">تذاكر الدعم</span><span class="hl"></span><span class="num">3</span></div>
+      <div class="item acc-blue"><svg class="ico"><use href="#kbd"/></svg><span class="lbl">اختصارات لوحة المفاتيح</span></div>
+      <div class="foot rel">
+        <span class="av">ع</span>
+        <span class="who"><b>عبدالرحمن أنور جلال</b><span>abdulrahman.anwar.glal@gmail.com</span></span>
+        <span class="hl"></span><span class="num">2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- current -->
+  <div class="col">
+    <h2>الحالي<small>زي ما في صورتك</small></h2>
+    <div class="sb">
+      <div class="item acc-green"><svg class="ico"><use href="#truck"/></svg><span class="lbl">المشتريات</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="title"><span>الإدارة</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#file"/></svg><span class="lbl">قوالب الفواتير</span></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#building"/></svg><span class="lbl">الفروع</span></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#shield"/></svg><span class="lbl">منصة NOBO</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#headset"/></svg><span class="lbl">CRM</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-pink"><svg class="ico"><use href="#users"/></svg><span class="lbl">المستخدمون والصلاحيات</span></div>
+      <div class="title"><span>الدعم</span><svg class="chev"><use href="#chev"/></svg></div>
+      <div class="item acc-blue"><svg class="ico"><use href="#headset"/></svg><span class="lbl">تذاكر الدعم</span></div>
+      <div class="item acc-blue"><svg class="ico"><use href="#kbd"/></svg><span class="lbl">اختصارات لوحة المفاتيح</span></div>
+      <div class="foot">
+        <span class="av">A</span>
+        <span class="who"><b>abdulrahman.anwar.glal</b><span>abdulrahman.anwar.glal@gmail.com</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note"><b>1</b>عنوان القسم بقى مختلف عن المجموعات: سهم أصغر وأفتح، وخط رفيع بين الكلمة والسهم. كده واضح إن ده عنوان بيقفل القسم كله، مش مجموعة زي "المشتريات" أو "CRM" اللي سهمها بلون وحجم عادي.</div>
+  <div class="note"><b>2</b>الاسم تحت بقى "عبدالرحمن أنور جلال"، والحرف في الدايرة "ع". الإيميل تحته زي ما هو. في الواجهة الإنجليزي هيبقى "Abdulrahman Anwar Glal".</div>
+  <div class="note"><b>3</b>تذاكر الدعم بقت بأيقونة تذكرة، والسماعة فضلت لـ CRM بس.</div>
+</div>
+</body>
+</html>

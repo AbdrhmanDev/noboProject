@@ -1,5 +1,5 @@
 import { useI18n } from "../../../i18n/I18nContext";
-import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
+import { EmptyState, ErrorState, PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../context/CompanyContext";
 import {
   hasEffectivePermission,
@@ -34,7 +34,7 @@ export function RouteAccessGate({ permission, permissions, matchMode = "any", en
   const entitlementErrored = Boolean(entitlement) && entitlementsQuery.isError;
 
   if (permissionQuery.isLoading || entitlementLoading) {
-    return <LoadingState label={t("entitlements.checking")} />;
+    return <PageLoader label={t("entitlements.checking")} />;
   }
 
   if (permissionQuery.isError || entitlementErrored) {

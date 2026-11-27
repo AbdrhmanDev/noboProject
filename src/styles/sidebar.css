@@ -326,17 +326,74 @@
 .nobo-sidebar .nobo-sb-section:has(> .nobo-sb-items:empty) {
   display: none;
 }
+/* Section titles are dropdown buttons that fold the items under them. */
 .nobo-sidebar .nobo-sb-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
   margin: 0 0 4px;
   padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
-  color: var(--sb-title);
+  color: var(--sb-title) !important;
+  text-align: start;
   text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.nobo-sidebar .nobo-sb-title:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text) !important;
+}
+.nobo-sidebar .nobo-sb-title:focus-visible {
+  outline: 2px solid var(--sb-accent, var(--sb-blue));
+  outline-offset: 1px;
+}
+.nobo-sidebar .nobo-sb-title-text {
+  flex-shrink: 0;
+  max-width: 80%;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A thin rule and a small faint chevron set section titles apart from groups (Kitchen, CRM...),
+   whose chevrons are full size. */
+.nobo-sidebar .nobo-sb-title-rule {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: var(--sb-line);
+}
+.nobo-sidebar .nobo-sb-title-chevron {
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: transform 150ms ease, opacity 120ms ease;
+}
+.nobo-sidebar .nobo-sb-title:hover .nobo-sb-title-chevron {
+  opacity: 1;
+}
+.nobo-sidebar .nobo-sb-section[data-open="false"] .nobo-sb-title-chevron {
+  transform: rotate(-90deg);
+}
+html[dir="rtl"] .nobo-sidebar .nobo-sb-section[data-open="false"] .nobo-sb-title-chevron {
+  transform: rotate(90deg);
+}
+/* Folded: the items stay in the DOM (so the "all hidden by permissions" rule above still works),
+   just not shown. */
+.nobo-sidebar .nobo-sb-section[data-open="false"] > .nobo-sb-items {
+  display: none;
+}
+.nobo-sidebar[data-collapsed="true"] .nobo-sb-section[data-open="false"] > .nobo-sb-items {
+  display: flex;
 }
 /* Letter-spacing breaks Arabic letter joining, so only Latin gets it. */
 html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {

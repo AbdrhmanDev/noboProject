@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><meta charset="utf-8"><title>فرص إضافية</title><link rel="stylesheet" href="crm.css"><script src="crm.js"></script>
+<style>
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.o { padding:16px; display:grid; gap:10px; align-content:start; }
+.w { display:grid; gap:3px; }
+.w b { font-size:14px; }
+.foot { display:flex; justify-content:space-between; align-items:center; }
+</style></head>
+<body>
+<main class="main">
+  <div class="head" id="head"></div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+shell("03-upsell.html", "فرص إضافية");
+const LABEL = { RESTAURANT:"تفعيل المطاعم", INVENTORY:"تفعيل المخزون", PROCUREMENT:"تفعيل المشتريات", "فرع جديد":"فتح فرع جديد" };
+const rows = COMPANIES.map((c) => [c, upsell(c)]).filter(([, u]) => u.length).sort((a, b) => b[0].sales - a[0].sales);
+const total = rows.reduce((n, [, u]) => n + u.length, 0);
+document.getElementById("filters").innerHTML = [`الكل (${total})`, "المطاعم", "المخزون", "المشتريات", "فروع جديدة"].map((f, i) => `<button class="chip ${i ? "" : "on"}">${f}</button>`).join("");
+document.getElementById("grid").innerHTML = rows.map(([c, u]) => `<article class="card o"><div><div class="name" style="font-size:17px">${c.name}</div><div class="sub">${c.sector} · ${num(c.sales)} ر.س آخر 30 يوم</div></div><div>${c.apps.map((a) => `<span class="app">${a}</span>`).join("")}</div>${u.map((x) => `<div class="w"><b>${LABEL[x.app]}</b><span class="sub">${x.why}</span></div>`).join("")}<div class="foot"><span class="sub">${c.active} من ${c.users} مستخدمين نشطين</span><button class="btn">افتح الملف</button></div></article>`).join("");
+</script>
+</body>
+</html>

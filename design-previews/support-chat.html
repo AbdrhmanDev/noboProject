@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Support Chat</title>
+<style>
+  :root {
+    --canvas: #f3f5f9; --surface: #fff; --inset: #f1f4f8; --line: #e4e8ef;
+    --ink: #111827; --muted: #4b5563; --subtle: #6b7280;
+    --accent: #2f7df6; --accent-soft: #e8f1fe; --accent-ink: #1b5bc7;
+    --good: #12733a; --good-soft: #e6f6ec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 20px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; height: 100vh; }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+
+  .chat { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .head .mark { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); display: grid; place-items: center; color: var(--accent-ink); font-weight: 800; }
+  .head h1 { margin: 0; font-size: 17px; font-weight: 800; }
+  .head p { margin: 0; font-size: 13px; color: var(--subtle); }
+  .head .new { margin-inline-start: auto; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); }
+
+  .log { flex: 1; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 78%; font-size: 15px; line-height: 1.75; }
+  .msg.user { align-self: flex-start; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 16px 16px 16px 4px; }
+  .msg.bot { align-self: flex-end; }
+  .msg.bot .bubble { background: var(--inset); padding: 12px 16px; border-radius: 16px 16px 4px 16px; }
+  .msg.bot ol { margin: 6px 0 0; padding-inline-start: 20px; }
+  .msg.bot li { margin: 2px 0; }
+  .msg .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .link { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
+  .fb { font-size: 13px; color: var(--subtle); display: inline-flex; align-items: center; gap: 4px; }
+  .fb button { height: 30px; min-width: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 13px; color: var(--muted); }
+  .src { font-size: 12px; color: var(--subtle); margin-top: 6px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 12px; }
+  .chips button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); }
+
+  .composer { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); padding: 0 16px; font: inherit; font-size: 16px; }
+  .composer button { height: 50px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 800; }
+
+  .side { display: grid; gap: 14px; align-content: start; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+  .topics { display: grid; gap: 4px; }
+  .topics a { display: flex; justify-content: space-between; align-items: center; min-height: 42px; padding: 0 10px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .topics a:hover { background: var(--inset); }
+  .topics small { color: var(--subtle); font-weight: 600; }
+  .human p { margin: 0 0 10px; font-size: 13px; color: var(--subtle); line-height: 1.6; }
+  .human button { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--inset); font: inherit; font-size: 14px; font-weight: 700; color: var(--subtle); }
+
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; height: auto; } .chat { height: 80vh; } .msg { max-width: 92%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="chat">
+    <div class="head">
+      <span class="mark">؟</span>
+      <div>
+        <h1>مساعد NOBO</h1>
+        <p>بيرد من دليل استخدام NOBO</p>
+      </div>
+      <button class="new" type="button">محادثة جديدة</button>
+    </div>
+
+    <div class="log">
+      <div class="msg bot"><div class="bubble">أهلًا، أنا مساعد NOBO. اسألني عن أي حاجة في البرنامج، زي الوردية أو المرتجعات أو الطابعة، وأنا أوصلك للخطوات والصفحة.</div></div>
+
+      <div class="msg user">إزاي أعمل مرتجع لطلب اتدفع؟</div>
+
+      <div class="msg bot">
+        <div class="bubble">
+          المرتجع بيتعمل من نقطة البيع:
+          <ol>
+            <li>اضغط <b class="ltr">F6</b> عشان تفتح الطلبات، ودوّر على رقم الطلب.</li>
+            <li>افتح الطلب واضغط «مرتجع».</li>
+            <li>اختار الأصناف والكمية وسبب المرتجع.</li>
+            <li>لو الطلب ليه فاتورة، البرنامج بيعمل إشعار دائن الأول وبعدين يرجّع المبلغ.</li>
+          </ol>
+          المرتجع محتاج موافقة مدير بالـ PIN لو مش عندك صلاحية المرتجعات.
+        </div>
+        <div class="actions">
+          <a class="link" href="#">افتح نقطة البيع ←</a>
+          <span class="fb">الإجابة دي مفيدة؟ <button type="button">نعم</button><button type="button">لا</button></span>
+        </div>
+        <div class="src">من: دليل نقطة البيع · المرتجعات</div>
+      </div>
+    </div>
+
+    <div class="chips">
+      <button type="button">الطابعة مش بتطبع</button>
+      <button type="button">إزاي أقفل الوردية؟</button>
+      <button type="button">إضافة صنف جديد</button>
+      <button type="button">تغيير سعر صنف</button>
+    </div>
+
+    <form class="composer" onsubmit="return false">
+      <input placeholder="اكتب سؤالك..." />
+      <button type="submit">إرسال</button>
+    </form>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>مواضيع شائعة</h2>
+      <div class="topics">
+        <a href="#">نقطة البيع والوردية <small>6</small></a>
+        <a href="#">المرتجعات والخصومات <small>4</small></a>
+        <a href="#">الأصناف والأسعار <small>5</small></a>
+        <a href="#">الطابعات والأجهزة <small>4</small></a>
+        <a href="#">المخزون <small>3</small></a>
+        <a href="#">المستخدمين والصلاحيات <small>3</small></a>
+      </div>
+    </section>
+    <section class="card human">
+      <h2>كلّم حد من الدعم</h2>
+      <p>لو الإجابة ما حلّتش المشكلة، تقدر تتواصل مع فريق الدعم.</p>
+      <button type="button" disabled>قريبًا</button>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

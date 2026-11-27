@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ErrorState, LoadingState } from "../../../shared/components/ui";
+import { ErrorState, PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../context/BranchContext";
 import { isBranchEnterable, useMyBranches } from "../hooks/useBranches";
@@ -40,7 +40,7 @@ export function BranchGate({ children }: BranchGateProps) {
   if (!isBranchContextReady) {
     return (
       <BranchGateShell>
-        <LoadingState label="Preparing branch context..." />
+        <PageLoader label="Preparing branch context..." />
         <pre style={{ color: "white", fontSize: 11, marginTop: 12, direction: "ltr", textAlign: "left" }}>
           {JSON.stringify(
             {
@@ -66,7 +66,7 @@ export function BranchGate({ children }: BranchGateProps) {
   if (branchesLoading) {
     return (
       <BranchGateShell>
-        <LoadingState label="Loading branches..." />
+        <PageLoader label="Loading branches..." />
       </BranchGateShell>
     );
   }

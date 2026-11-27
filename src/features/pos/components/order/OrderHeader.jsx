@@ -65,10 +65,12 @@ export function OrderHeader({
 
   return (
     <>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ShoppingCart size={16} className="shrink-0 text-pos-primary-text" />
-          <h2 className="pos-fs-base shrink-0 font-bold text-pos-text">
+      {/* pe-12: room for the sheet close button (below md it sits in this row; from md up it sits
+          above the totals column instead, see OrderSidebar). */}
+      <div className="mb-3 flex items-center justify-between gap-2 pe-12 md:pe-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <ShoppingCart size={18} className="shrink-0 text-pos-primary-text md:hidden" />
+          <h2 className="shrink-0 text-base font-bold text-pos-text md:text-[21px] md:font-black">
             {draftOrder?.orderNumberFormatted ? (
               <>
                 {t("pos.cart.orderNo", { number: "" })}
@@ -94,15 +96,17 @@ export function OrderHeader({
               <Loader2 size={11} className="animate-spin" />
             </span>
           )}
-          <span className="truncate text-[11px] text-pos-muted">
-            · {t("pos.cart.itemsCount", { count: getCartItemCount(draftLines) })}
+          <span className="truncate rounded-full bg-pos-bg px-2.5 py-0.5 text-xs font-bold text-pos-muted">
+            {t("pos.cart.itemsCount", { count: getCartItemCount(draftLines) })}
           </span>
         </div>
         <button
           type="button"
           onClick={onOpenCustomer}
           disabled={!canEditDraft || !canViewCustomers}
-          className="pos-control pos-fs-secondary shrink-0 border border-pos-border bg-pos-card px-3 font-medium !text-pos-primary-text transition disabled:cursor-not-allowed disabled:opacity-50"
+          className={`pos-control pos-fs-secondary shrink-0 rounded-xl px-3.5 font-bold !text-pos-primary-text transition disabled:cursor-not-allowed disabled:opacity-50 md:h-11 ${
+            customer ? "border border-pos-border bg-pos-card" : "border border-dashed border-pos-primary/40 bg-pos-card"
+          }`}
         >
           {customer ? customer.name : t("pos.cart.selectCustomer")}
         </button>
@@ -119,17 +123,18 @@ export function OrderHeader({
           </button>
         </div>
       )}
-      <div className="mb-1.5 space-y-2">
-        <div className="grid grid-cols-3 gap-1 rounded-pos bg-pos-bg p-0.5">
+      <div className="mb-3 space-y-2">
+        <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-pos-bg p-1">
           {ORDER_TYPES.map((type) => (
             <button
               key={type}
               type="button"
               disabled={!canEditDraft || isDraftMutationPending}
               onClick={() => handleOrderTypeChange(type)}
-              className={`pos-fs-name flex min-h-11 items-center justify-center gap-1 rounded-pos px-2 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+              aria-pressed={orderType === type}
+              className={`pos-fs-name flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] px-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 orderType === type
-                  ? "bg-pos-primary-strong text-white"
+                  ? "bg-pos-card !text-pos-primary-text shadow-sm ring-1 ring-pos-border"
                   : "text-pos-text"
               }`}
             >

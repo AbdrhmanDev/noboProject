@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { ROUTES } from "../../../../utils/routes";
 import { EmptyState, ErrorState, LoadingState } from "../../../../shared/components/ui";
@@ -14,7 +14,6 @@ import { brandAccentStyle } from "../../utils/brandAccents";
 
 const hashIndex = (id) => Array.from(String(id)).reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 
-export const ALL_CATEGORY_ID = "__all__";
 export const UNCATEGORIZED_CATEGORY_ID = "__uncategorized__";
 
 export function CatalogPanel({
@@ -44,8 +43,49 @@ export function CatalogPanel({
   onDecrementProductLine,
   // Stock shown on a flipped card's back: { enabled, companyId, stockByItemId, isLoading, isError }.
   inventory,
+  // Pages instead of scrolling: this panel measures how many cards fit (onPageSizeChange) and
+  // shows only page `page`. The arrows live in the POS toolbar (CatalogPager).
+  page = 0,
+  pageSize = 0,
+  onPageSizeChange,
 }) {
   const handleProductGridKeyDown = useGridArrowNav(productGridRef, ROVING_ITEM_SELECTOR);
+  const scrollerRef = useRef(null);
+  const showGrid =
+    Boolean(sellableCatalogQuery.data) && filteredProducts.length > 0 && !taxSettingsQuery.isLoading && !taxSetupRequired;
+  const pageProducts = pageSize ? filteredProducts.slice(page * pageSize, (page + 1) * pageSize) : filteredProducts;
+
+  // Cards per page = grid columns x rows that fit the box. Columns come from the grid itself
+  // (auto-fill keeps empty tracks, so the count doesn't depend on how many cards are rendered);
+  // rows from the free height and the fixed card height. Runs before paint, so the full list
+  // never flashes.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const grid = productGridRef.current;
+    if (!showGrid || !scroller || !grid || !onPageSizeChange) return undefined;
+    const measure = () => {
+      const gridStyle = getComputedStyle(grid);
+      const columns = Math.max(1, gridStyle.gridTemplateColumns.split(" ").filter(Boolean).length);
+      const gap = parseFloat(gridStyle.rowGap) || 0;
+      const cardHeight = parseFloat(gridStyle.getPropertyValue("--pos-card-h")) || 340;
+      const scrollerStyle = getComputedStyle(scroller);
+      const padding = parseFloat(scrollerStyle.paddingTop) + parseFloat(scrollerStyle.paddingBottom);
+      // From md up the box has a fixed height; below md the page itself is the box.
+      const boxHeight = window.matchMedia("(min-width: 768px)").matches
+        ? scroller.clientHeight
+        : window.innerHeight - scroller.getBoundingClientRect().top;
+      const rows = Math.max(1, Math.floor((boxHeight - padding + gap) / (cardHeight + gap)));
+      onPageSizeChange(columns * rows);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [showGrid, onPageSizeChange, productGridRef]);
   // The one product card currently turned to its back face (sizes / stepper / stock). Tapping
   // another card turns that one over instead; tapping the same card (or its back button) turns it
   // back. Pure view state.
@@ -90,12 +130,15 @@ export function CatalogPanel({
         </div>
       )}
 
+      {!taxSetupRequired && <VatNumberMissingBanner settings={taxSettingsQuery.data} showTaxLink={false} compact />}
+
       {/* The fixed bottom strip (PosStatusBar) sits BEHIND this box on screen whenever this section's own
           xl:h-[calc(100dvh-var(--pos-chrome))] places its bottom edge at the viewport's bottom edge
           -- so the clearance has to live on THIS internal scroller's own content, not as padding on
           some ancestor outside it (that would only add blank space at the very end of the page,
           never change where this box's OWN last row lands once scrolled all the way down). */}
       <div
+        ref={scrollerRef}
         className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-1 scrollbar-none"
         style={{
           paddingBottom:
@@ -134,7 +177,7 @@ export function CatalogPanel({
         {sellableCatalogQuery.data &&
           !sellableCatalogQuery.isLoading &&
           !filteredProducts.length &&
-          (query || category !== ALL_CATEGORY_ID ? (
+          (query ? (
             <EmptyState
               title="No sellable products are available for this branch"
               message="Try another category or search term."
@@ -157,17 +200,13 @@ export function CatalogPanel({
           taxSetupRequired && (
             <TaxSettingsOnboarding onCompleted={() => taxSettingsQuery.refetch()} />
           )}
-        {!taxSetupRequired && <VatNumberMissingBanner settings={taxSettingsQuery.data} showTaxLink={false} compact />}
-        {sellableCatalogQuery.data &&
-          filteredProducts.length > 0 &&
-          !taxSettingsQuery.isLoading &&
-          !taxSetupRequired && (
+        {showGrid && (
             <div
               ref={productGridRef}
               onKeyDown={handleProductGridKeyDown}
               className="grid grid-cols-[repeat(auto-fill,minmax(var(--pos-card-min-w),1fr))] gap-[var(--pos-gap)]"
             >
-              {filteredProducts.map((product) => {
+              {pageProducts.map((product) => {
                 const accentStyle = brandAccentStyle(hashIndex(product.productId));
                 const cartInfo = draftLinesByProductId?.get(product.productId);
                 const isActive = activeProductId === product.productId;

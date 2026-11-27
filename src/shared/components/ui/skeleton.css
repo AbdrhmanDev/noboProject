@@ -1,0 +1,22 @@
+/* Skeleton placeholders (LoadingState): a soft highlight sweeps across grey blocks. */
+.nobo-skeleton {
+  background: linear-gradient(90deg, var(--color-inset) 25%, var(--color-hover) 37%, var(--color-inset) 63%);
+  background-size: 400% 100%;
+  animation: nobo-skeleton 1.4s ease-in-out infinite;
+}
+
+/* GlobalStyle collapses every animation under reduced-motion with !important; keep the shimmer so
+   placeholders still read as "loading" on terminals with Windows' animation effects off. */
+.nobo-skeleton.nobo-skeleton {
+  animation-duration: 1.4s !important;
+  animation-iteration-count: infinite !important;
+}
+
+@keyframes nobo-skeleton {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}

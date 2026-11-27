@@ -11,7 +11,11 @@ export default function NotFound() {
     <div dir={dir} className="bg-space min-h-screen w-full text-white flex items-center justify-center relative overflow-hidden">
       <div className="bg-stars absolute inset-0 pointer-events-none" />
       <div className="relative z-10 text-center px-6">
-        <div className="text-8xl font-black brand-text">404</div>
+        <div className="text-8xl font-black" dir="ltr">
+          <span style={{ color: "#ef4444" }}>4</span>
+          <span style={{ color: "var(--brand-yellow)" }}>0</span>
+          <span style={{ color: "var(--brand-blue)" }}>4</span>
+        </div>
         <h1 className="mt-4 text-3xl font-black">{t("nf.title")}</h1>
         <p className="mt-3 text-gray-400 text-sm max-w-md mx-auto">
           {t("nf.message")}

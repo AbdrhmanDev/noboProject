@@ -2,7 +2,7 @@ import {
   Home, ScanLine, ChefHat, ShoppingBag, ShoppingCart, Boxes,
   Package,
   Coins, ReceiptText, WalletCards, Armchair, Printer, ShieldCheck, ShieldAlert, UsersRound, FileText,
-  Building2, Cpu, ShieldHalf, Shield,
+  Building2, Cpu, ShieldHalf, Shield, Headset,
 } from "lucide-react";
 import { ROUTES } from "./routes";
 import { ENTITLEMENT_POS } from "../features/companies/constants/entitlementCodes";
@@ -38,6 +38,8 @@ export const NAV_ITEMS = [
   // NOBO-internal Control Plane -- NOT a Commercial App and NOT gated by company
   // entitlement/permission at all (see PlatformNavGroup); visible only to platform staff.
   { icon: ShieldCheck, labelKey: "nav.platform", kind: "group", module: "platform" },
+  // NOBO's own CRM -- same staff-only rule as the Control Plane above (see CrmNavGroup).
+  { icon: Headset, labelKey: "nav.crm", kind: "group", module: "crm" },
   { icon: UsersRound, labelKey: "nav.usersAccess", to: ROUTES.USERS_ACCESS, permissions: ["Users.View", "Roles.View"] },
   { icon: ShieldCheck, labelKey: "nav.approvalPolicies", to: ROUTES.APPROVAL_POLICIES, permission: "Company.Manage" },
   // Presentation-level only -- Payments.Refund + POS.REFUNDS just controls whether this nav entry
