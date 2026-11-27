@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // design-previews/: static HTML/JS design mockups, not application code.
+  globalIgnores(['dist', 'design-previews']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
