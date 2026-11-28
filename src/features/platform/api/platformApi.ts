@@ -27,6 +27,12 @@ function compactParams(filters: object) {
   );
 }
 
+// Phase 2a: "NotInUse" | "Available" | "KeyMissing" | "KeyMismatch" -- never key material.
+export async function getComplianceKeyHealth() {
+  const response = await httpClient.get<{ status: string; requiresAttention: boolean }>("/api/platform/compliance/key-health");
+  return response.data;
+}
+
 export async function getCurrentPlatformAccess() {
   const response = await httpClient.get<CurrentPlatformAccess>("/api/platform/me/access");
   return response.data;

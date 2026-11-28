@@ -1,5 +1,6 @@
 import { httpClient } from "../../../shared/api/httpClient";
 import type {
+  DocumentCompliance,
   ActivePaymentMethod,
   ChangePaymentMethodStatusRequest,
   CreatePaymentMethodRequest,
@@ -147,6 +148,15 @@ export async function receiveSalesOrderPayment(
         "Idempotency-Key": createPaymentIdempotencyKey("payment"),
       },
     },
+  );
+
+  return response.data;
+}
+
+// Phase 2a: re-prepare a ZATCA (KSA Phase 2) document whose preparation failed. Idempotent; never prints.
+export async function rePrepareInvoiceCompliance(companyId: string, branchId: string, invoiceId: string) {
+  const response = await httpClient.post<DocumentCompliance>(
+    `${salesOrdersUrl(companyId, branchId)}/invoices/${invoiceId}/compliance/prepare`,
   );
 
   return response.data;

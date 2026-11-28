@@ -75,6 +75,16 @@ export type SalesOrderPaymentResponse = {
   remainingAmount: number;
   isFullyPaid: boolean;
   wasAlreadyProcessed: boolean;
+  // Phase 2a (KSA Phase 2): present when this payment completed a ZATCA sale. receiptPrintRequested false = nothing was printed.
+  compliance?: DocumentCompliance | null;
+};
+
+export type DocumentCompliance = {
+  invoiceId: string;
+  status: string;
+  receiptPrintRequested: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
 };
 
 export type RefundSalesOrderPaymentRequest = {
@@ -90,6 +100,9 @@ export type CreditNoteResponse = {
   invoiceNumber: string;
   grossAmount: number;
   wasAlreadyIssued: boolean;
+  // Phase 2a: the BR-CO-17 rounding residue of a credit that completes earlier partial credits (positive = credited a little more than was
+  // charged; the refund stays capped at what remains paid). 0 almost always.
+  roundingDifference?: number;
 };
 
 export type SalesOrderPaymentRefundResponse = {

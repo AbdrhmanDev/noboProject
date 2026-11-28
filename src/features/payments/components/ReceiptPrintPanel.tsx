@@ -75,7 +75,9 @@ export function ReceiptPrintPanel({
       toast.success(t(latestJob ? "pos.receipt.reprint.success" : "pos.receipt.print.success"));
       jobsQuery.refetch();
     } catch (printError) {
-      setError((printError as { message?: string })?.message || t("pos.receipt.print.error.generic"));
+      const failure = printError as { code?: string; message?: string };
+      // Phase 2a: a ZATCA document is never printed before it is prepared (re-prepare it first).
+      setError(failure?.code === "Compliance.DocumentNotPrepared" ? t("pos.compliance.notPrepared") : failure?.message || t("pos.receipt.print.error.generic"));
     }
   };
 
