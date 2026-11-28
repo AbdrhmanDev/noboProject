@@ -44,6 +44,8 @@ export type OnboardingCredentialView = {
   isExpired: boolean;
   daysLeft: number | null;
   alert: ProductionCsidAlert;
+  // What a person sees. A certificate replaced by a renewal is "Replaced" (never "Revoked").
+  status: "Active" | "Expired" | "Replaced" | string;
 };
 
 export type OnboardingCheckMessage = { type: string; code: string | null; message: string | null };
@@ -83,6 +85,8 @@ export type OnboardingBranchRow = {
   isReady: boolean;
   readinessIssues: ComplianceIssue[];
   nextStep: OnboardingNextStep;
+  // The Production CSID the current one replaced, while unexpired: invoices it signed are still sent with it.
+  replacedProductionCsid?: OnboardingCredentialView | null;
 };
 
 export type OnboardingOverview = {

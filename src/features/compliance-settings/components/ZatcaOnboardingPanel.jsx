@@ -36,11 +36,18 @@ function useErrorText() {
   };
 }
 
+// Arabic-Indic and Persian digits typed on an Arabic keyboard become their ASCII digit (a character mapping, not a number conversion).
+function toAsciiDigits(text) {
+  return text
+    .replace(/[٠-٩]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48))
+    .replace(/[۰-۹]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x06f0 + 48));
+}
+
+// The OTP stays TEXT end to end: exactly six digits, leading zeros allowed (e.g. 012345). Never converted to a number.
 function parseOtp(text) {
-  const value = text.trim();
-  if (!/^\d{6}$/.test(value)) return { error: "compliance.onboarding.otp.invalid" };
-  if (value.startsWith("0")) return { error: "compliance.onboarding.otp.leadingZero" };
-  return { otp: Number(value) };
+  const value = toAsciiDigits(text).trim();
+  if (!/^[0-9]{6}$/.test(value)) return { error: "compliance.onboarding.otp.invalid" };
+  return { otp: value };
 }
 
 function OtpForm({ busy, onSubmit, submitLabel }) {
@@ -64,7 +71,7 @@ function OtpForm({ busy, onSubmit, submitLabel }) {
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={text}
-          onChange={(event) => setText(event.target.value.replace(/\D/g, "").slice(0, 6))}
+          onChange={(event) => setText(toAsciiDigits(event.target.value).replace(/[^0-9]/g, "").slice(0, 6))}
           inputMode="numeric"
           autoComplete="one-time-code"
           placeholder="000000"
@@ -269,6 +276,12 @@ function BranchWizard({ companyId, overview, row, onClose }) {
           <div className="text-xs text-ink">
             {t("compliance.onboarding.productionValidUntil")}: <span className="font-bold">{row.productionCsid.expiresAtUtc ? formatDateTime(row.productionCsid.expiresAtUtc) : "—"}</span>
           </div>
+          {row.replacedProductionCsid && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
+              <StatusBadge tone="neutral">{t(`compliance.onboarding.credentialStatus.${row.replacedProductionCsid.status}`)}</StatusBadge>
+              {t("compliance.onboarding.replacedHelp", { date: row.replacedProductionCsid.expiresAtUtc ? formatDateTime(row.replacedProductionCsid.expiresAtUtc) : "—" })}
+            </div>
+          )}
           {row.unit.environment === "Simulation" ? (
             <>
               <p className="text-xs leading-5 text-subtle">{t("compliance.onboarding.renewHelp")}</p>
@@ -364,6 +377,7 @@ export function ZatcaOnboardingPanel({ companyId, overviewQuery }) {
                     <span className="flex flex-wrap items-center gap-1">
                       {formatDateTime(row.productionCsid.expiresAtUtc)}
                       {row.productionCsid.alert !== "None" && <StatusBadge tone={ALERT_TONE[row.productionCsid.alert]}>{t(`compliance.onboarding.alertShort.${row.productionCsid.alert}`)}</StatusBadge>}
+                      {row.replacedProductionCsid && <StatusBadge tone="neutral">{t("compliance.onboarding.credentialStatus.Replaced")}</StatusBadge>}
                     </span>
                   ) : "—"}
                 </td>

@@ -62,8 +62,8 @@ export async function createBranchUnit(companyId: string, branchId: string, name
   return unit.data;
 }
 
-// The OTP travels once, as a number, and is never stored by the page.
-export async function submitOnboardingOtp(companyId: string, unitId: string, otp: number) {
+// The OTP travels once, as a 6-digit STRING (leading zeros kept, never converted to a number), and is never stored by the page.
+export async function submitOnboardingOtp(companyId: string, unitId: string, otp: string) {
   const response = await httpClient.post<SubmitOnboardingOtpResult>(`${unitOnboardingUrl(companyId, unitId)}/otp`, { otp }, { timeout: ZATCA_STEP_TIMEOUT });
   return response.data;
 }
@@ -83,7 +83,7 @@ export async function issueOnboardingProductionCsid(companyId: string, unitId: s
   return response.data;
 }
 
-export async function renewProductionCsid(companyId: string, unitId: string, otp: number) {
+export async function renewProductionCsid(companyId: string, unitId: string, otp: string) {
   const response = await httpClient.post<RenewProductionCsidResult>(`${unitOnboardingUrl(companyId, unitId)}/renewal`, { otp }, { timeout: ZATCA_STEP_TIMEOUT });
   return response.data;
 }

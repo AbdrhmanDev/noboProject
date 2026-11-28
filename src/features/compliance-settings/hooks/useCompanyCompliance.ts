@@ -95,7 +95,7 @@ export function useCreateBranchUnit(companyId: string | null | undefined) {
 }
 
 export function useSubmitOnboardingOtp(companyId: string | null | undefined) {
-  return useOnboardingStep(companyId, (v: { unitId: string; otp: number }) => submitOnboardingOtp(companyId as string, v.unitId, v.otp));
+  return useOnboardingStep(companyId, (v: { unitId: string; otp: string }) => submitOnboardingOtp(companyId as string, v.unitId, v.otp));
 }
 
 export function useRestartOnboarding(companyId: string | null | undefined) {
@@ -111,5 +111,5 @@ export function useIssueOnboardingProductionCsid(companyId: string | null | unde
 }
 
 export function useRenewProductionCsid(companyId: string | null | undefined) {
-  return useOnboardingStep(companyId, (v: { unitId: string; otp: number }) => renewProductionCsid(companyId as string, v.unitId, v.otp));
+  return useOnboardingStep(companyId, (v: { unitId: string; otp: string }) => renewProductionCsid(companyId as string, v.unitId, v.otp));
 }
