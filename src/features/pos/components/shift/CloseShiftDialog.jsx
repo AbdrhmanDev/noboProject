@@ -1,5 +1,10 @@
+import { Printer } from "lucide-react";
 import { useI18n } from "../../../../i18n/I18nContext";
 import { formatMoney } from "../../../../shared/utils/formatters";
+import { useBranch } from "../../../branches/context/BranchContext";
+import { useMyBranches } from "../../../branches/hooks/useBranches";
+import { useCompany } from "../../../companies/context/CompanyContext";
+import { printCloseShiftReport } from "../../utils/printCloseShiftReport";
 import { shiftOpenDuration, shiftOpenedAt } from "../../utils/shiftTime";
 import { PosModal } from "../PosModal";
 
@@ -25,8 +30,13 @@ export function CloseShiftDialog({
   onConfirm,
   canConfirm,
   isClosing,
+  cashierName,
 }) {
   const { t, lang } = useI18n();
+  const { currentCompanyId } = useCompany();
+  const { currentBranchId } = useBranch();
+  const { data: branches = [] } = useMyBranches(currentCompanyId);
+  const branchName = branches.find((branch) => branch.branchId === currentBranchId)?.name;
   const amount = (value) => (Number(value) || 0).toFixed(minorUnitDigits);
   const money = (value) => formatMoney(Number(value) || 0, currencyCode, minorUnitDigits);
   const hasCount = countedCashInput.trim() !== "" && countedCash.amount !== null;
@@ -59,6 +69,45 @@ export function CloseShiftDialog({
       })}
     </>
   ) : null;
+
+  // Prints what the dialog shows right now; it never closes the shift. Before the cashier types a
+  // count, the counted and difference lines print as "—".
+  const handlePrint = () => {
+    const dateTime = (value) => {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime())
+        ? "—"
+        : new Intl.DateTimeFormat(`${lang}-u-ca-gregory-nu-latn`, { dateStyle: "short", timeStyle: "short" }).format(date);
+    };
+    printCloseShiftReport({
+      dir: lang === "ar" ? "rtl" : "ltr",
+      title: t("pos.closeShift.reportTitle"),
+      heading: branchName,
+      meta: [
+        [t("pos.closeShift.device"), shift?.terminalName || shift?.terminalCode || "—"],
+        [t("pos.closeShift.cashier"), cashierName || "—"],
+        [t("pos.closeShift.openedAt"), dateTime(shift?.openedAtUtc)],
+        [t("pos.closeShift.printedAt"), dateTime],
+      ],
+      ledgerTitle: t("pos.closeShift.expectedTitle"),
+      ledger: lines.map((line) => [`${line.sign ? `${line.sign} ` : ""}${line.label}`, amount(line.value)]),
+      expected: [t("pos.closeShift.expected"), money(expectedCashAmount)],
+      counted: [t("pos.closeShift.counted"), hasCount ? money(countedCash.amount) : "—"],
+      result: result ? [result.label, result.value] : [t("pos.closeShift.variance"), "—"],
+      methods: {
+        title: t("pos.closeShift.methods"),
+        head: [t("pos.closeShift.method"), t("pos.closeShift.paid"), t("pos.closeShift.refunded"), t("pos.closeShift.net")],
+        rows: (shift?.paymentMethods || []).map((method) => [
+          method.name,
+          amount(method.grossPaidAmount),
+          amount(method.refundedAmount),
+          amount(method.netPaidAmount),
+        ]),
+      },
+      note: [t("pos.closeShift.noteTitle"), closingNoteInput.trim()],
+      signatures: [t("pos.closeShift.signCashier"), t("pos.closeShift.signManager")],
+    });
+  };
 
   const blockers = [
     !hasOpenShift && t("pos.closeShift.noShift"),
@@ -160,9 +209,18 @@ export function CloseShiftDialog({
         <button
           type="button"
           onClick={onClose}
-          className="h-[54px] w-32 shrink-0 rounded-xl border border-pos-border text-base font-extrabold text-pos-text transition hover:bg-pos-bg sm:w-36"
+          className="h-[54px] w-24 shrink-0 rounded-xl border border-pos-border text-base font-extrabold text-pos-text transition hover:bg-pos-bg sm:w-32"
         >
           {t("pos.closeShift.back")}
+        </button>
+        <button
+          type="button"
+          onClick={handlePrint}
+          disabled={!shift}
+          className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-xl border-[1.5px] border-pos-primary px-4 text-base font-black !text-pos-primary transition hover:bg-pos-primary/5 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45 sm:px-5"
+        >
+          <Printer size={19} strokeWidth={2.2} />
+          {t("pos.closeShift.print")}
         </button>
         <button
           type="button"

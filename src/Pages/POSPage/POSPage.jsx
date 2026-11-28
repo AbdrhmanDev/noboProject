@@ -3040,6 +3040,7 @@ export default function POSPage() {
           closeCurrentShift={closeCurrentShift}
           canCloseShift={canCloseShift}
           closeShiftMutation={closeShiftMutation}
+          cashierName={currentCashierName}
         />
 
         <PosMiscDialogs
