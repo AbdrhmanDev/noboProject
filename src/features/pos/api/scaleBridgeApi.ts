@@ -10,7 +10,7 @@ import type { ScaleReading, ScaleReadingStatus } from "../types/scaleReading.typ
 const REQUEST_TIMEOUT_MS = 1500;
 
 export type ScaleBridgeFailureReason =
-  // The bridge integration itself is off (env.features.scaleBridgeEnabled is false, or this
+  // The bridge integration itself is off (the pos.scaleBridge feature flag is false, or this
   // isn't a SelfHosted deployment) -- not a runtime failure, just "not applicable here".
   | "disabled"
   // Could not reach the bridge at all (not running, CORS rejection, DNS/connection failure).
@@ -65,7 +65,8 @@ function parseScaleReading(raw: unknown): ScaleReading | null {
 }
 
 async function fetchJson(path: string): Promise<ScaleBridgeResult<unknown>> {
-  if (!env.features.scaleBridgeEnabled) return { ok: false, reason: "disabled" };
+  // Only a self-hosted install has a local Edge Agent to reach: a cloud build never talks to localhost, whatever the flag says.
+  if (env.deploymentMode !== "SelfHosted") return { ok: false, reason: "disabled" };
 
   const controller = new AbortController();
   const timeoutHandle = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

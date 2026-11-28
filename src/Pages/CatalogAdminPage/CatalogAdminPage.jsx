@@ -23,9 +23,11 @@ import {
 import AppLayout from "../../components/AppLayout";
 import { ProductsListView } from "../../features/catalog/components/ProductsListView";
 import { ScaleLabelSettingsPanel } from "../../features/catalog/components/ScaleLabelSettingsPanel";
+import { FeatureGate } from "../../features/feature-flags/components/FeatureGate";
+import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
+import { FEATURE_PRODUCT_IMAGE_UPLOAD, FEATURE_SCALE_LABELS } from "../../features/feature-flags/constants/featureCodes";
 import { scaleLabelErrorMessage } from "../../features/pos/utils/scaleLabelMessages";
 import { useI18n } from "../../i18n/I18nContext";
-import { env } from "../../app/config/env";
 import {
   EmptyState,
   ErrorState,
@@ -281,7 +283,8 @@ function ProductForm({
 }) {
   const { t } = useI18n();
   const nextStatus = selectedProduct?.status === "Active" ? "Suspended" : "Active";
-  const canUploadImage = env.features.productImageUpload;
+  // Runtime flag, evaluated on the server together with this host's image store (was the build-time VITE_PRODUCT_IMAGE_UPLOAD).
+  const canUploadImage = useFeature(FEATURE_PRODUCT_IMAGE_UPLOAD).enabled;
   const fileInputRef = useRef(null);
   const { src: imagePreviewSrc, failed: imagePreviewFailed } = useResolvedImageSrc(
     canUploadImage ? selectedProduct?.imageUrl : form.imageUrl,
@@ -1548,6 +1551,7 @@ function NumberField({ label, value, onChange, min = "0" }) {
 const CATALOG_ADMIN_TABS = ["categories", "products", "modifiers", "scaleLabels"];
 
 export default function CatalogAdminPage() {
+  const productImageUpload = useFeature(FEATURE_PRODUCT_IMAGE_UPLOAD).enabled;
   const { t } = useI18n();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
@@ -1842,7 +1846,7 @@ export default function CatalogAdminPage() {
     if (sortOrder === null) return showNotice(t("catalogAdmin.notice.sortOrderInvalid"));
 
     try {
-      // Upload mode (SelfHosted, or Cloud with VITE_PRODUCT_IMAGE_UPLOAD): the image is managed entirely by the separate upload/remove endpoints, and
+      // Upload mode (the catalog.productImageUpload feature flag): the image is managed entirely by the separate upload/remove endpoints, and
       // productForm.imageUrl is never kept in sync with them (there's no text field writing to it
       // in that mode) -- sending it here would silently overwrite a just-uploaded image back to
       // whatever stale value was loaded when the product was selected. Pass through the server's
@@ -1853,7 +1857,7 @@ export default function CatalogAdminPage() {
         categoryId: productForm.categoryId || null,
         sortOrder,
         imageUrl:
-          env.features.productImageUpload
+          productImageUpload
             ? (selectedProduct?.imageUrl ?? null)
             : productForm.imageUrl.trim() || null,
       };
@@ -2075,7 +2079,9 @@ export default function CatalogAdminPage() {
         ) : !viewPermissionQuery.hasPermission ? (
           <ErrorState title={t("catalogAdmin.gate.permissionRequired.title")} message={t("catalogAdmin.gate.permissionRequired.message")} />
         ) : tab === "scaleLabels" ? (
-          <ScaleLabelSettingsPanel companyId={currentCompanyId} canManage={canManage} />
+          <FeatureGate code={FEATURE_SCALE_LABELS}>
+            <ScaleLabelSettingsPanel companyId={currentCompanyId} canManage={canManage} />
+          </FeatureGate>
         ) : tab === "categories" ? (
           <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
             <section className="rounded-xl border border-line bg-surface p-3">

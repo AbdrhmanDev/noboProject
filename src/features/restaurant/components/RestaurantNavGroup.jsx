@@ -1,3 +1,5 @@
+import { useFeature } from "../../feature-flags/hooks/useFeatures";
+import { FEATURE_RESTAURANT_RESERVATIONS } from "../../feature-flags/constants/featureCodes";
 import { Armchair, CalendarClock, LayoutGrid, Settings } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
@@ -21,6 +23,7 @@ export function RestaurantNavGroup({ activePath, navigate, variant = "desktop", 
   const { hasApp } = useEntitlements(currentCompanyId);
   const companyOwnsRestaurant = hasApp(ENTITLEMENT_RESTAURANT);
 
+  const reservations = useFeature(FEATURE_RESTAURANT_RESERVATIONS);
   const canViewOperations =
     Boolean(currentCompanyId) && companyOwnsRestaurant && viewPermissionQuery.hasPermission;
   const canViewConfiguration =
@@ -37,7 +40,7 @@ export function RestaurantNavGroup({ activePath, navigate, variant = "desktop", 
       to: ROUTES.RESTAURANT_RESERVATIONS,
       labelKey: "nav.restaurantReservations",
       icon: CalendarClock,
-      visible: canViewOperations,
+      visible: canViewOperations && reservations.enabled && !reservations.isLoading,
     },
     {
       to: ROUTES.RESTAURANT_ADMIN,

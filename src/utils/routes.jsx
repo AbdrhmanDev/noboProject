@@ -49,6 +49,8 @@ export const ROUTES = {
   PLATFORM_COMPANIES: "/platform/companies",
   PLATFORM_COMPANY_DETAILS: "/platform/companies/:companyId",
   PLATFORM_COMPANY_ENTITLEMENTS: "/platform/companies/:companyId/entitlements",
+  PLATFORM_COMPANY_MODULES: "/platform/companies/:companyId/modules",
+  PLATFORM_FEATURES: "/platform/features",
   PLATFORM_STAFF: "/platform/staff",
   PLATFORM_REGISTRATIONS: "/platform/registrations",
   PLATFORM_REGISTRATION_DETAILS: "/platform/registrations/:registrationId",
@@ -109,6 +111,10 @@ export function edgeAgentDetailsPath(edgeAgentId) {
 
 export function platformCompanyDetailsPath(companyId) {
   return `/platform/companies/${companyId}`;
+}
+
+export function platformCompanyModulesPath(companyId) {
+  return `/platform/companies/${companyId}/modules`;
 }
 
 export function platformCompanyEntitlementsPath(companyId) {

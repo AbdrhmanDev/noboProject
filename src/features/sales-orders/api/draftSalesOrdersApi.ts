@@ -108,7 +108,7 @@ export async function confirmSalesOrder(
 
 // Merges `sourceSalesOrderId` (another table's open DineIn order) INTO `targetSalesOrderId`, server
 // side in one transaction. Contract per the table transfer/merge API spec -- NOT available on the
-// backend yet; only called when env.features.tableMerge is on.
+// backend yet; only called when the pos.tableMerge feature flag is on.
 export async function mergeSalesOrders(
   companyId: string,
   branchId: string,

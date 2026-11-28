@@ -224,6 +224,7 @@ export default function AppLayout({ children, onLogout }) {
           permission={item.permission}
           permissions={item.permissions}
           entitlement={item.entitlement}
+          feature={item.feature}
           hideWhenOwnSalesScope={item.hideWhenOwnSalesScope}
           activePath={activePath}
           navigate={go}

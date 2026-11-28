@@ -2,6 +2,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { useCompany } from "../features/companies/context/CompanyContext";
 import { hasEffectivePermission, useCompanyPermissions, useHasEntitlement } from "../features/companies/hooks/useCompanies";
 import { ShortcutHint } from "../features/shortcuts/components/ShortcutHint";
+import { useFeature } from "../features/feature-flags/hooks/useFeatures";
 
 export function PermissionNavItem({
   icon: Icon,
@@ -14,6 +15,8 @@ export function PermissionNavItem({
   // commercial apps are gated by it. When present, visibility is Company-has-App AND User-has-
   // permission (section 14); omitting it leaves existing permission-only items unchanged.
   entitlement,
+  // Optional: a feature flag code (Platform -> Features). Visible = flag AND entitlement AND permission.
+  feature,
   // Optional: hides this item for a member whose OWN CompanyMembership.SalesOrderVisibilityScope is
   // "Own" (see Sales nav item) -- their SalesOrders.View already self-restricts to their own orders
   // server-side (ISalesOrderVisibilityScopeService), so the broader all-orders admin page is hidden
@@ -38,7 +41,8 @@ export function PermissionNavItem({
     );
   const hiddenForOwnScope =
     hideWhenOwnSalesScope && permissionQuery.data?.salesOrderVisibilityScope === "Own";
-  const visible = Boolean(currentCompanyId) && hasPermission && hasEntitlement && !hiddenForOwnScope;
+  const featureState = useFeature(feature);
+  const visible = Boolean(currentCompanyId) && hasPermission && hasEntitlement && !hiddenForOwnScope && featureState.enabled && !featureState.isLoading;
 
   if (!visible) {
     return null;

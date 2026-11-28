@@ -50,7 +50,8 @@ import {
   getRetrievableSalesOrders,
   getSalesOrderDetails,
 } from "../../features/sales-orders/api/draftSalesOrdersApi";
-import { env } from "../../app/config/env";
+import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
+import { FEATURE_SCALE_BRIDGE, FEATURE_SCALE_SIMULATOR, FEATURE_TABLE_MERGE } from "../../features/feature-flags/constants/featureCodes";
 import { useDraftLineEditor } from "../../features/pos/hooks/useDraftLineEditor";
 import {
   useActivePaymentMethods,
@@ -142,6 +143,11 @@ const DISCOUNT_ERROR_KEYS = {
 
 export default function POSPage() {
   const navigate = useNavigate();
+  // Runtime feature flags (Platform -> Features), formerly build-time VITE_* variables. The scale bridge is also limited to self-hosted
+  // installs by the server (host requirement) and by scaleBridgeApi itself.
+  const tableMergeEnabled = useFeature(FEATURE_TABLE_MERGE).enabled;
+  const scaleBridgeEnabled = useFeature(FEATURE_SCALE_BRIDGE).enabled;
+  const scaleSimulatorEnabled = useFeature(FEATURE_SCALE_SIMULATOR).enabled;
   const queryClient = useQueryClient();
   const { t } = useI18n();
   const { status, session, logout } = useAuth();
@@ -475,13 +481,13 @@ export default function POSPage() {
   const [modifierQuantities, setModifierQuantities] = useState({});
   // Variable-Weight Products Phase F.2: development-only scale-reading simulator state. Always
   // constructed (cheap plain React state, no side effects) -- only ever RENDERED when
-  // env.features.scaleSimulatorEnabled, in the weightEntry modal below.
+  // the pos.scaleSimulator feature flag, in the weightEntry modal below.
   const scaleSimulator = useScaleReadingSimulator();
   // Variable-Weight Products Phase F.4: polls the real Edge Agent scale bridge ONLY while the
   // weightEntry modal is actually open -- useScaleBridgeReading itself also no-ops entirely
-  // unless env.features.scaleBridgeEnabled is on, so this line has zero effect in every
+  // unless the pos.scaleBridge feature flag is on, so this line has zero effect in every
   // deployment that hasn't explicitly turned the bridge integration on.
-  const scaleBridgeState = useScaleBridgeReading(modal === "weightEntry");
+  const scaleBridgeState = useScaleBridgeReading(modal === "weightEntry", scaleBridgeEnabled);
   const [countedCashInput, setCountedCashInput] = useState("");
   const [closingNoteInput, setClosingNoteInput] = useState("");
   const [lastClosedShift, setLastClosedShift] = useState(null);
@@ -1074,7 +1080,7 @@ export default function POSPage() {
   };
   // Cart "merge tables": pulls the open DineIn order(s) of another (occupied) table INTO the current
   // order, via the backend merge endpoint -- one server-side transaction per source order, nothing
-  // is stitched together client-side. Gated by env.features.tableMerge until that endpoint ships.
+  // is stitched together client-side. Gated by the pos.tableMerge feature flag until that endpoint ships.
   const MERGE_ERROR_MESSAGE_KEYS = {
     "SalesOrder.InvalidStatusForMerge": "pos.merge.error.invalidStatus",
     "SalesOrder.MergeSourceHasPayments": "pos.merge.error.sourceHasPayments",
@@ -1083,7 +1089,7 @@ export default function POSPage() {
     "SalesOrder.VersionConflict": "pos.merge.error.conflict",
   };
   const canMergeTables =
-    env.features.tableMerge &&
+    tableMergeEnabled &&
     Boolean(draftSalesOrderId) &&
     orderType === "DineIn" &&
     Boolean(effectiveRestaurantTableId) &&
@@ -2734,7 +2740,7 @@ export default function POSPage() {
               seatingQuery={seatingQuery}
               effectiveRestaurantTableId={effectiveRestaurantTableId}
               handleTableSelect={handleTableSelect}
-              mergeFeatureEnabled={env.features.tableMerge}
+              mergeFeatureEnabled={tableMergeEnabled}
               canMergeTables={canMergeTables}
               isMergePending={mergeSalesOrdersMutation.isPending}
               onMergeTable={mergeWithTable}
@@ -3102,7 +3108,7 @@ export default function POSPage() {
                 {/* Phase F.4: the real Edge Agent bridge and the Phase F.2 development
                     simulator are deliberately independent -- each is gated by its own env flag
                     and renders its own panel; neither affects the other's state or configuration. */}
-                {env.features.scaleBridgeEnabled && (
+                {scaleBridgeEnabled && (
                   <ScaleBridgePanel
                     bridgeState={scaleBridgeState}
                     targetUnit={weightEntryVariant.salesUnitOfMeasure?.code}
@@ -3114,7 +3120,7 @@ export default function POSPage() {
                     }}
                   />
                 )}
-                {env.features.scaleSimulatorEnabled && (
+                {scaleSimulatorEnabled && (
                   <ScaleSimulatorPanel
                     simulator={scaleSimulator}
                     // .code ("KG"/"G"), not .symbol ("kg") -- matches the catalog's own unit

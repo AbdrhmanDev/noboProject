@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "./routes";
 import { ENTITLEMENT_POS } from "../features/companies/constants/entitlementCodes";
+import { FEATURE_ZATCA_PHASE2 } from "../features/feature-flags/constants/featureCodes";
 import {
   PAYMENTS_REFUND_PERMISSION,
   POS_VIEW_PERMISSION,
@@ -23,8 +24,9 @@ export const NAV_ITEMS = [
   { icon: WalletCards, labelKey: "nav.payments", to: ROUTES.PAYMENT_METHODS_ADMIN, permission: "Payments.Configure", shortcutAction: "navigation.payments" },
   { icon: FileText, labelKey: "nav.invoiceTemplates", to: ROUTES.INVOICE_TEMPLATES_ADMIN, permission: "InvoiceTemplates.View" },
   { icon: Building2, labelKey: "nav.branches", to: ROUTES.BRANCHES_ADMIN, permission: "Branches.View" },
-  { icon: Cpu, labelKey: "nav.generationUnits", to: ROUTES.GENERATION_UNITS_ADMIN, permission: "Compliance.Manage" },
-  { icon: Shield, labelKey: "nav.companyComplianceSettings", to: ROUTES.COMPANY_COMPLIANCE_SETTINGS, permission: "Compliance.Manage" },
+  // `feature`: also needs this feature flag (Platform -> Features); flags never grant, they only gate.
+  { icon: Cpu, labelKey: "nav.generationUnits", to: ROUTES.GENERATION_UNITS_ADMIN, permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 },
+  { icon: Shield, labelKey: "nav.companyComplianceSettings", to: ROUTES.COMPANY_COMPLIANCE_SETTINGS, permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 },
   { icon: ShieldHalf, labelKey: "nav.companyProfile", to: ROUTES.COMPANY_PROFILE, permission: "CompanyProfile.View" },
   { icon: Printer, labelKey: "nav.devices", kind: "group", module: "devices" },
   { icon: Armchair, labelKey: "nav.restaurant", kind: "group", module: "restaurant" },

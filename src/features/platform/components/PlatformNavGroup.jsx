@@ -1,7 +1,7 @@
-import { ClipboardList, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { ClipboardList, Flag, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCurrentPlatformAccess } from "../hooks/usePlatform";
-import { PLATFORM_REGISTRATIONS_VIEW, PLATFORM_STAFF_VIEW } from "../constants/platformPermissions";
+import { PLATFORM_FEATURES_MANAGE, PLATFORM_REGISTRATIONS_VIEW, PLATFORM_STAFF_VIEW } from "../constants/platformPermissions";
 import { ROUTES } from "../../../utils/routes";
 import { NavGroup } from "../../../components/NavGroup";
 
@@ -15,6 +15,7 @@ export function PlatformNavGroup({ activePath, navigate, variant = "desktop", co
   const isPlatformStaff = Boolean(accessQuery.data?.isPlatformStaff);
   const canViewStaff = (accessQuery.data?.permissions || []).includes(PLATFORM_STAFF_VIEW);
   const canViewRegistrations = (accessQuery.data?.permissions || []).includes(PLATFORM_REGISTRATIONS_VIEW);
+  const canManageFeatures = (accessQuery.data?.permissions || []).includes(PLATFORM_FEATURES_MANAGE);
 
   // Overview uses the same PLATFORM_COMPANIES_VIEW-backed data as before (Customers moved to CrmNavGroup) -- gated on bare
   // platform staff status, same as the pre-existing Companies item was, not a new permission.
@@ -36,6 +37,12 @@ export function PlatformNavGroup({ activePath, navigate, variant = "desktop", co
       labelKey: "nav.platformRegistrations",
       icon: ClipboardList,
       visible: canViewRegistrations,
+    },
+    {
+      to: ROUTES.PLATFORM_FEATURES,
+      labelKey: "nav.platformFeatures",
+      icon: Flag,
+      visible: canManageFeatures,
     },
   ];
 

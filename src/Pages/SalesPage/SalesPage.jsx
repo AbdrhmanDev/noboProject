@@ -9,6 +9,8 @@ import { useHasPermission, useMyCompanies } from "../../features/companies/hooks
 import { SalesOverviewView } from "../../features/sales/components/overview/SalesOverviewView";
 import { SalesOrdersListView } from "../../features/sales/components/orders/SalesOrdersListView";
 import { OpportunitiesView } from "../../features/sales/opportunities/components/OpportunitiesView";
+import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
+import { FEATURE_SALES_OPPORTUNITIES } from "../../features/feature-flags/constants/featureCodes";
 import { ROUTES, salesOrderDetailsPath } from "../../utils/routes";
 import { SALES_ORDERS_VIEW_PERMISSION } from "../../features/authorization/constants/applicationPermissions";
 
@@ -21,8 +23,11 @@ export default function SalesPage() {
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
 
+  // The opportunities tab works on sample data: it exists only while its feature flag is on.
+  const opportunities = useFeature(FEATURE_SALES_OPPORTUNITIES);
+  const tabs = opportunities.enabled && !opportunities.isLoading ? TABS : TABS.filter((tab) => tab !== "opportunities");
   const requestedTab = searchParams.get("tab");
-  const activeTab = TABS.includes(requestedTab) ? requestedTab : "overview";
+  const activeTab = tabs.includes(requestedTab) ? requestedTab : "overview";
   const setActiveTab = (tab) => {
     const next = new URLSearchParams(searchParams);
     if (tab === "overview") next.delete("tab");
@@ -51,7 +56,7 @@ export default function SalesPage() {
             {t("nav.sales")}
           </div>
           <nav className="flex gap-1" aria-label={t("nav.sales")}>
-            {TABS.map((tab) => (
+            {tabs.map((tab) => (
               <button
                 key={tab}
                 type="button"

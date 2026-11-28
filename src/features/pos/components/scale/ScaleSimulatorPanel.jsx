@@ -2,7 +2,7 @@ import { isFreshScaleReading, isUsableScaleReading, convertScaleReadingValue } f
 import { formatQuantity } from "../../utils/posFormatters";
 
 // Variable-Weight Products Phase F.2: development-only panel rendered inside the weight-entry
-// keypad modal when env.features.scaleSimulatorEnabled is on. Lets a developer script a
+// keypad modal when the pos.scaleSimulator feature flag is on. Lets a developer script a
 // ScaleReading (see useScaleReadingSimulator) and explicitly copy it into the keypad -- it never
 // adds a sale line itself, never auto-applies a reading, and never touches the DOM/keyboard in
 // any way (pure React state + button clicks), so it cannot interact with the real keyboard-wedge

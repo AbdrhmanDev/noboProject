@@ -4,6 +4,8 @@
 export const PLATFORM_COMPANIES_VIEW = "Platform.Companies.View";
 // NOBO support creates customer companies (PLATFORM_OWNER only today).
 export const PLATFORM_COMPANIES_CREATE = "Platform.Companies.Create";
+// Feature flags (Platform -> Features, per-company overrides). PLATFORM_OWNER only.
+export const PLATFORM_FEATURES_MANAGE = "Platform.Features.Manage";
 export const PLATFORM_ENTITLEMENTS_VIEW = "Platform.Entitlements.View";
 export const PLATFORM_ENTITLEMENTS_MANAGE = "Platform.Entitlements.Manage";
 export const PLATFORM_STAFF_VIEW = "Platform.Staff.View";

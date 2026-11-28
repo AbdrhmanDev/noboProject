@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 // dialog. This is pure React state -- it never attaches a keyboard/DOM listener and never
 // dispatches a synthetic keyboard event, so it cannot interact with (or be mistaken for)
 // useKeyboardWedgeScanner's real burst-detection listener in any way. Callers must gate rendering
-// of any UI built on this hook behind env.features.scaleSimulatorEnabled themselves -- this hook
+// of any UI built on this hook behind the pos.scaleSimulator feature flag themselves -- this hook
 // has no opinion of its own about whether the simulator should be visible.
 //
 // "Simulated source labels and behaviors only" -- this never claims to exercise a real device

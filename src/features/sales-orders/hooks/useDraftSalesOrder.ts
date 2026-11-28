@@ -278,7 +278,7 @@ export function useRequestSalesOrderDiscount(
 }
 
 // POS "merge tables": merges another table's order into the current one (server side, one
-// transaction). Endpoint not on the backend yet -- callers gate it behind env.features.tableMerge.
+// transaction). Endpoint not on the backend yet -- callers gate it behind the pos.tableMerge feature flag.
 export function useMergeSalesOrders(
   companyId: string | null | undefined,
   branchId: string | null | undefined,

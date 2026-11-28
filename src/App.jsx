@@ -1,3 +1,8 @@
+import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
+import {
+  FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
+  FEATURE_RESTAURANT_RESERVATIONS, FEATURE_ZATCA_PHASE2,
+} from "./features/feature-flags/constants/featureCodes";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import GlobalStyle from "./styles/GlobalStyle";
 import { AppProviders } from "./app/providers/AppProviders";
@@ -62,6 +67,8 @@ import PlatformOverviewPage from "./Pages/PlatformOverviewPage/PlatformOverviewP
 import PlatformCompaniesPage from "./Pages/PlatformCompaniesPage/PlatformCompaniesPage";
 import PlatformCompanyDetailsPage from "./Pages/PlatformCompanyDetailsPage/PlatformCompanyDetailsPage";
 import PlatformCompanyEntitlementsPage from "./Pages/PlatformCompanyEntitlementsPage/PlatformCompanyEntitlementsPage";
+import PlatformCompanyModulesPage from "./Pages/PlatformCompanyModulesPage/PlatformCompanyModulesPage";
+import PlatformFeaturesPage from "./Pages/PlatformFeaturesPage/PlatformFeaturesPage";
 import PlatformStaffPage from "./Pages/PlatformStaffPage/PlatformStaffPage";
 import RegistrationsListPage from "./Pages/RegistrationsListPage/RegistrationsListPage";
 import CrmLeadsPage from "./features/crm/pages/CrmLeadsPage";
@@ -103,8 +110,10 @@ export default function App() {
   // hides it. Backend remains the real security boundary regardless of this gate -- this is UX
   // only. `permission`/`permissions` follow RouteAccessGate/PermissionNavItem's any-of semantics
   // by default (`matchMode: "all"` for the one route that needs every listed permission).
-  const accessGatedPage = (page, access) =>
-    protectedPage(<RouteAccessGate {...access}>{page}</RouteAccessGate>);
+  // `feature`: a feature flag (Platform -> Features) the route also needs; a disabled feature looks like a page that does not exist.
+  const accessGatedPage = (page, { feature, ...access }) =>
+    protectedPage(<RouteAccessGate {...access}>{feature ? <FeatureRoute code={feature}>{page}</FeatureRoute> : page}</RouteAccessGate>);
+  const featurePage = (page, feature) => protectedPage(<FeatureRoute code={feature}>{page}</FeatureRoute>);
 
   return (
     <AppProviders>
@@ -138,14 +147,14 @@ export default function App() {
               <Route path={ROUTES.INVOICE_TEMPLATES_ADMIN} element={accessGatedPage(<InvoiceTemplatesAdminPage />, { permission: "InvoiceTemplates.View" })} />
               <Route path={ROUTES.INVOICE_TEMPLATE_DETAILS} element={accessGatedPage(<InvoiceTemplateEditorPage />, { permission: "InvoiceTemplates.View" })} />
               <Route path={ROUTES.BRANCHES_ADMIN} element={accessGatedPage(<BranchesAdminPage />, { permission: "Branches.View" })} />
-              <Route path={ROUTES.GENERATION_UNITS_ADMIN} element={accessGatedPage(<GenerationUnitsAdminPage />, { permission: "Compliance.Manage" })} />
-              <Route path={ROUTES.COMPANY_COMPLIANCE_SETTINGS} element={accessGatedPage(<CompanyComplianceSettingsPage />, { permission: "Compliance.Manage" })} />
+              <Route path={ROUTES.GENERATION_UNITS_ADMIN} element={accessGatedPage(<GenerationUnitsAdminPage />, { permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 })} />
+              <Route path={ROUTES.COMPANY_COMPLIANCE_SETTINGS} element={accessGatedPage(<CompanyComplianceSettingsPage />, { permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 })} />
               <Route path={ROUTES.COMPANY_PROFILE} element={accessGatedPage(<CompanyProfilePage />, { permission: "CompanyProfile.View" })} />
               <Route path={ROUTES.COMPANY_PROFILE_AMENDMENTS} element={protectedPage(<CompanyProfileAmendmentsPage />)} />
               <Route path={ROUTES.COMPANY_PROFILE_AMENDMENT_DETAILS} element={protectedPage(<CompanyProfileAmendmentDetailsPage />)} />
               <Route path={ROUTES.RESTAURANT_ADMIN} element={accessGatedPage(<RestaurantAdminPage />, { permission: "Restaurant.Manage", entitlement: ENTITLEMENT_RESTAURANT })} />
               <Route path={ROUTES.RESTAURANT_FLOOR} element={accessGatedPage(<RestaurantFloorPage />, { permission: RESTAURANT_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT })} />
-              <Route path={ROUTES.RESTAURANT_RESERVATIONS} element={accessGatedPage(<RestaurantReservationsPage />, { permission: RESTAURANT_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT })} />
+              <Route path={ROUTES.RESTAURANT_RESERVATIONS} element={accessGatedPage(<RestaurantReservationsPage />, { feature: FEATURE_RESTAURANT_RESERVATIONS, permission: RESTAURANT_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT })} />
               <Route path={ROUTES.KITCHEN} element={accessGatedPage(<KitchenPage />, { permission: KITCHEN_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.KITCHEN_ADMIN} element={accessGatedPage(<KitchenAdminPage />, { permission: "Kitchen.Manage", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.SALES} element={accessGatedPage(<SalesPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
@@ -159,7 +168,7 @@ export default function App() {
               <Route path={ROUTES.DEVICE_DETAILS} element={accessGatedPage(<DeviceDetailsPage />, { permission: "Devices.View" })} />
               <Route path={ROUTES.EDGE_AGENTS} element={accessGatedPage(<EdgeAgentsListPage />, { permission: "EdgeAgents.View" })} />
               <Route path={ROUTES.EDGE_AGENT_DETAILS} element={accessGatedPage(<EdgeAgentDetailsPage />, { permission: "EdgeAgents.View" })} />
-              <Route path={ROUTES.DEVICE_DISCOVERY} element={accessGatedPage(<DeviceDiscoveryPage />, { permissions: ["Devices.View", "EdgeAgents.View"], matchMode: "all" })} />
+              <Route path={ROUTES.DEVICE_DISCOVERY} element={accessGatedPage(<DeviceDiscoveryPage />, { feature: FEATURE_DEVICE_DISCOVERY, permissions: ["Devices.View", "EdgeAgents.View"], matchMode: "all" })} />
               <Route path={ROUTES.DEVICE_PRINTING} element={accessGatedPage(<DevicePrintingPage />, { permission: "Devices.View" })} />
               {/* NOBO Control Plane -- auth-only at the router level; PlatformAccessGate inside
                   each page independently checks platform staff status (section 14). */}
@@ -167,6 +176,8 @@ export default function App() {
               <Route path={ROUTES.PLATFORM_COMPANIES} element={protectedPage(<PlatformCompaniesPage />)} />
               <Route path={ROUTES.PLATFORM_COMPANY_DETAILS} element={protectedPage(<PlatformCompanyDetailsPage />)} />
               <Route path={ROUTES.PLATFORM_COMPANY_ENTITLEMENTS} element={protectedPage(<PlatformCompanyEntitlementsPage />)} />
+              <Route path={ROUTES.PLATFORM_COMPANY_MODULES} element={protectedPage(<PlatformCompanyModulesPage />)} />
+              <Route path={ROUTES.PLATFORM_FEATURES} element={protectedPage(<PlatformFeaturesPage />)} />
               <Route path={ROUTES.PLATFORM_STAFF} element={protectedPage(<PlatformStaffPage />)} />
               <Route path={ROUTES.PLATFORM_REGISTRATIONS} element={protectedPage(<RegistrationsListPage />)} />
               <Route path={ROUTES.CRM_LEADS} element={protectedPage(<CrmLeadsPage />)} />
@@ -182,10 +193,10 @@ export default function App() {
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.CUSTOMERS} element={accessGatedPage(<CustomersPage />, { permission: CUSTOMERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SUPPLIERS} element={accessGatedPage(<SuppliersPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />
-              <Route path={ROUTES.ACCOUNTING} element={protectedPage(<AccountingPage />)} />
-              <Route path={ROUTES.REPORTS} element={protectedPage(<ReportsPage />)} />
-              <Route path={ROUTES.PROJECTS} element={protectedPage(<ProjectsPage />)} />
-              <Route path={ROUTES.HR} element={protectedPage(<HRPage />)} />
+              <Route path={ROUTES.ACCOUNTING} element={featurePage(<AccountingPage />, FEATURE_ACCOUNTING)} />
+              <Route path={ROUTES.REPORTS} element={featurePage(<ReportsPage />, FEATURE_REPORTS)} />
+              <Route path={ROUTES.PROJECTS} element={featurePage(<ProjectsPage />, FEATURE_PROJECTS)} />
+              <Route path={ROUTES.HR} element={featurePage(<HRPage />, FEATURE_HR)} />
               <Route path={ROUTES.SETTINGS} element={protectedPage(<SettingsPage />)} />
               <Route path={ROUTES.USERS_ACCESS} element={accessGatedPage(<UsersAccessPage />, { permissions: ["Users.View", "Roles.View"] })} />
               <Route path={ROUTES.APPROVAL_POLICIES} element={accessGatedPage(<ApprovalPoliciesPage />, { permission: "Company.Manage" })} />

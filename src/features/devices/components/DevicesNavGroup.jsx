@@ -4,6 +4,8 @@ import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
 import { ROUTES } from "../../../utils/routes";
 import { NavGroup } from "../../../components/NavGroup";
+import { useFeature } from "../../feature-flags/hooks/useFeatures";
+import { FEATURE_DEVICE_DISCOVERY } from "../../feature-flags/constants/featureCodes";
 
 const DEVICES_VIEW_PERMISSION = "Devices.View";
 const EDGE_AGENTS_VIEW_PERMISSION = "EdgeAgents.View";
@@ -15,6 +17,7 @@ export function DevicesNavGroup({ activePath, navigate, variant = "desktop", col
   const edgeAgentsViewQuery = useHasPermission(currentCompanyId, EDGE_AGENTS_VIEW_PERMISSION);
   const canViewDevices = Boolean(currentCompanyId) && devicesViewQuery.hasPermission;
   const canViewEdgeAgents = Boolean(currentCompanyId) && edgeAgentsViewQuery.hasPermission;
+  const discovery = useFeature(FEATURE_DEVICE_DISCOVERY);
 
   const items = [
     {
@@ -39,7 +42,7 @@ export function DevicesNavGroup({ activePath, navigate, variant = "desktop", col
       to: ROUTES.DEVICE_DISCOVERY,
       labelKey: "nav.deviceDiscovery",
       icon: Radar,
-      visible: canViewDevices && canViewEdgeAgents,
+      visible: canViewDevices && canViewEdgeAgents && discovery.enabled && !discovery.isLoading,
     },
     {
       to: ROUTES.DEVICE_PRINTING,

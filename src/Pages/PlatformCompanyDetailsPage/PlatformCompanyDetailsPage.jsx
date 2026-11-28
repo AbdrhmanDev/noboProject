@@ -9,12 +9,12 @@ import { PlatformAccessGate } from "../../features/platform/components/PlatformA
 import { PlatformDateRangeSelector } from "../../features/platform/components/PlatformDateRangeSelector";
 import { PlatformEnabledAppsBadges } from "../../features/platform/components/PlatformEnabledAppsBadges";
 import { useCurrentPlatformAccess, usePlatformCompanyDetails } from "../../features/platform/hooks/usePlatform";
-import { PLATFORM_COMPANIES_CREATE, PLATFORM_ENTITLEMENTS_MANAGE, PLATFORM_ENTITLEMENTS_VIEW } from "../../features/platform/constants/platformPermissions";
+import { PLATFORM_COMPANIES_CREATE, PLATFORM_ENTITLEMENTS_MANAGE, PLATFORM_ENTITLEMENTS_VIEW, PLATFORM_FEATURES_MANAGE } from "../../features/platform/constants/platformPermissions";
 import { PlatformBillingRegimePanel } from "../../features/platform/components/PlatformBillingRegimePanel";
 import { PlatformCoreOnboardingPanel } from "../../features/platform/components/PlatformCoreOnboardingPanel";
 import { PlatformOwnerInvitationPanel } from "../../features/platform/components/PlatformOwnerInvitationPanel";
 import { presetDateRange } from "../../features/platform/utils/dateRangePresets";
-import { platformCompanyEntitlementsPath, ROUTES } from "../../utils/routes";
+import { platformCompanyEntitlementsPath, platformCompanyModulesPath, ROUTES } from "../../utils/routes";
 
 function CompanyStatusBadge({ status }) {
   const { t } = useI18n();
@@ -75,6 +75,15 @@ function PlatformCompanyDetailsContent({ companyId }) {
             </div>
             {company.tradeName && <div className="text-xs text-subtle">{company.tradeName}</div>}
           </div>
+          {(accessQuery.data?.permissions || []).includes(PLATFORM_FEATURES_MANAGE) && (
+            <button
+              type="button"
+              onClick={() => navigate(platformCompanyModulesPath(companyId))}
+              className="rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-accent-strong/20"
+            >
+              {t("modules.open")}
+            </button>
+          )}
           {canManageEntitlements && (
             <button
               type="button"
