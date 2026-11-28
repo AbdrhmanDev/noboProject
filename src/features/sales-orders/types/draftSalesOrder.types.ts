@@ -189,6 +189,17 @@ export type DraftSalesOrder = {
   lines: DraftSalesOrderLine[];
   payments?: SalesOrderPaymentHistoryItem[];
   kitchenTickets?: DraftSalesOrderKitchenTicket[];
+  // The issued tax invoice (null until issued) and its credit/debit notes (order details only).
+  invoice?: SalesOrderInvoiceSummary | null;
+  notes?: SalesOrderInvoiceSummary[] | null;
+};
+
+export type SalesOrderInvoiceSummary = {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceType: "SimplifiedTaxInvoice" | "StandardTaxInvoice" | "CreditNote" | "DebitNote" | string;
+  legalSubtype: string;
+  issuedAtUtc: string;
 };
 
 export type ConfirmSalesOrderKitchenTicketItemModifier = {

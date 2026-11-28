@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createCustomerCompany,
+  getCompanyOwnerInvitation,
+  resendCompanyOwnerInvitation,
   assignPlatformStaffRole,
   getCurrentPlatformAccess,
   getPlatformCompanies,
@@ -114,6 +117,36 @@ export function useRevokePlatformStaffRole() {
       revokePlatformStaffRole(userId, roleCode),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: platformQueryKeys.staff });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- customer company creation (NOBO support) and the owner invitation
+
+export function useCreateCustomerCompany() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: import("../api/platformApi").CreateCustomerCompanyRequest) => createCustomerCompany(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["platform", "companies"] });
+    },
+  });
+}
+
+export function useCompanyOwnerInvitation(companyId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["platform", "companies", companyId || "", "owner-invitation"],
+    queryFn: () => getCompanyOwnerInvitation(companyId as string),
+    enabled: Boolean(companyId),
+  });
+}
+
+export function useResendCompanyOwnerInvitation(companyId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => resendCompanyOwnerInvitation(companyId as string),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["platform", "companies", companyId || "", "owner-invitation"], data);
     },
   });
 }

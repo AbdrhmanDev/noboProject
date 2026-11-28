@@ -91,3 +91,71 @@ export async function revokePlatformStaffRole(userId: string, roleCode: string) 
   );
   return response.data;
 }
+
+// ---------------------------------------------------------------- NOBO support creates customer companies (customers do not self-register)
+
+export type CustomerCompanyAddressInput = {
+  countryCode?: string | null;
+  city: string;
+  district?: string | null;
+  street?: string | null;
+  buildingNumber?: string | null;
+  additionalNumber?: string | null;
+  postalCode?: string | null;
+  shortAddress?: string | null;
+};
+
+export type CreateCustomerCompanyRequest = {
+  legalName: string;
+  tradeName: string;
+  taxNumber?: string | null;
+  commercialRegistrationNumber: string;
+  businessSectorId: string;
+  billingRegime: "NotVatRegistered" | "KsaPhase1";
+  pricesIncludeVat?: boolean | null;
+  registeredAddress: CustomerCompanyAddressInput;
+  firstBranch: { name: string; code: string; phone?: string | null; address: CustomerCompanyAddressInput };
+  ownerName: string;
+  ownerEmail: string;
+  primaryPhone?: string | null;
+};
+
+export type CompanyOwnerInvitation = {
+  invitationId: string;
+  companyId: string;
+  ownerEmail: string;
+  kind: "SetPassword" | "ExistingAccount";
+  status: "Pending" | "Accepted" | "Expired";
+  createdAtUtc: string;
+  expiresAtUtc: string | null;
+  lastSentAtUtc: string | null;
+  sendCount: number;
+  lastDeliveryFailed: boolean;
+  acceptedAtUtc: string | null;
+};
+
+export type CreateCustomerCompanyResult = {
+  companyId: string;
+  registrationId: string;
+  profileVersionNumber: number;
+  branchId: string;
+  ownerUserId: string;
+  ownerAccountCreated: boolean;
+  invitation: CompanyOwnerInvitation;
+};
+
+export async function createCustomerCompany(payload: CreateCustomerCompanyRequest) {
+  const response = await httpClient.post<CreateCustomerCompanyResult>("/api/platform/companies", payload);
+  return response.data;
+}
+
+// null when the company has no owner invitation (204: created before this flow existed).
+export async function getCompanyOwnerInvitation(companyId: string) {
+  const response = await httpClient.get<CompanyOwnerInvitation | "">(`/api/platform/companies/${companyId}/owner-invitation`);
+  return response.status === 204 || !response.data ? null : (response.data as CompanyOwnerInvitation);
+}
+
+export async function resendCompanyOwnerInvitation(companyId: string) {
+  const response = await httpClient.post<CompanyOwnerInvitation>(`/api/platform/companies/${companyId}/owner-invitation/resend`, {});
+  return response.data;
+}

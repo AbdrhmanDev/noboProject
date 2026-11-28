@@ -10,6 +10,7 @@ import { useBranch } from "../../features/branches/context/BranchContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
 import { useDraftSalesOrderDetails } from "../../features/sales-orders/hooks/useDraftSalesOrder";
 import { useSalesOrderPayments } from "../../features/payments/hooks/usePayments";
+import { OrderInvoicePanel } from "./OrderInvoicePanel";
 import { ReceiptPrintPanel } from "../../features/payments/components/ReceiptPrintPanel";
 import { ListView } from "../../shared/components/odoo/ListView";
 import { StatusBar, StatusPill } from "../../shared/components/odoo/StatusBar";
@@ -224,6 +225,10 @@ export default function SalesOrderDetailsPage() {
 
               {order.status !== "Draft" && (
                 <ReceiptPrintPanel companyId={currentCompanyId} branchId={currentBranchId} salesOrderId={orderId} />
+              )}
+
+              {(order.invoice || order.notes?.length > 0) && (
+                <OrderInvoicePanel companyId={currentCompanyId} branchId={currentBranchId} invoice={order.invoice} notes={order.notes} />
               )}
 
               {/* Notebook */}

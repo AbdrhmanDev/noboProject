@@ -3,6 +3,7 @@ import {
   cancelRegistration,
   createRegistrationDraft,
   getMyLatestRegistration,
+  getRegistrationAvailability,
   listMyRegistrationDocuments,
   reopenRegistration,
   respondToInformationRequest,
@@ -13,9 +14,22 @@ import {
 import type { CancelRegistrationRequest, RespondToInformationRequestRequest, SaveDraftRequest } from "../types/registration.types";
 
 export const myRegistrationQueryKeys = {
+  availability: ["myRegistration", "availability"] as const,
   mine: ["myRegistration", "mine"] as const,
   documents: (registrationId: string) => ["myRegistration", registrationId, "documents"] as const,
 };
+
+export function useRegistrationAvailability(enabled = true) {
+  return useQuery({
+    queryKey: myRegistrationQueryKeys.availability,
+    queryFn: getRegistrationAvailability,
+    enabled,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+// Pending = a registration the user can still complete or that is being reviewed.
+export const PENDING_REGISTRATION_STATUSES = new Set(["Draft", "Submitted", "UnderReview", "NeedsMoreInformation"]);
 
 // GET /api/registrations/mine -- the applicant's most recent request. A "no registration yet" answer
 // comes back as a FAILED query with error.code === "Registration.NotFound" (verified in

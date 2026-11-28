@@ -10,7 +10,7 @@ import {
 import { useCompany } from "../context/CompanyContext";
 import { useCompanyPermissions, useMyCompanies } from "../hooks/useCompanies";
 import { hasAnyUsableAccess } from "../hooks/useLandingRoute";
-import { CompanyOnboarding } from "./CompanyOnboarding";
+import { NoCompanyLinkedState } from "./NoCompanyLinkedState";
 import { CompanySelector } from "./CompanySelector";
 import { NoAccessState } from "./NoAccessState";
 
@@ -87,7 +87,9 @@ export function CompanyGate({ children }: CompanyGateProps) {
 
     return (
       <CompanyGateShell>
-        <CompanyOnboarding />
+        <div className="grid place-items-center">
+          <NoCompanyLinkedState />
+        </div>
       </CompanyGateShell>
     );
   }

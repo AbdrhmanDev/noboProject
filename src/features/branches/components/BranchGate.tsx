@@ -3,7 +3,7 @@ import { ErrorState, PageLoader } from "../../../shared/components/ui";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../context/BranchContext";
 import { isBranchEnterable, useMyBranches } from "../hooks/useBranches";
-import { BranchOnboarding } from "./BranchOnboarding";
+import { NoBranchYetState } from "../../companies/components/NoCompanyLinkedState";
 import { BranchSelector } from "./BranchSelector";
 
 type BranchGateProps = {
@@ -85,7 +85,9 @@ export function BranchGate({ children }: BranchGateProps) {
   if (!branches?.length) {
     return (
       <BranchGateShell>
-        <BranchOnboarding />
+        <div className="grid place-items-center">
+          <NoBranchYetState />
+        </div>
       </BranchGateShell>
     );
   }

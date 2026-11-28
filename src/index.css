@@ -84,3 +84,11 @@ select {
   font-family: inherit;
 }
 
+
+/* Order details -> "View / Print A4": while the A4 invoice sheet is open, printing shows only that sheet, on A4. */
+@media print {
+  body:has(.invoice-a4-print-area) * { visibility: hidden; }
+  body:has(.invoice-a4-print-area) .invoice-a4-print-area,
+  body:has(.invoice-a4-print-area) .invoice-a4-print-area * { visibility: visible; }
+  body:has(.invoice-a4-print-area) .invoice-a4-print-area { position: absolute; inset: 0 auto auto 0; width: 100%; }
+}

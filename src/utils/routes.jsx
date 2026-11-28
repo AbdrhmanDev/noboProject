@@ -5,6 +5,7 @@ export const ROUTES = {
   CONFIRM_EMAIL: "/confirm-email",
   FORGOT_PASSWORD: "/forgot-password",
   INVITE_ACCEPT: "/invite/:token",
+  SET_PASSWORD: "/set-password/:token",
   DASHBOARD: "/dashboard",
   REGISTRATION_NEW: "/registration/new",
   POS: "/POSPage",

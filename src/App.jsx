@@ -74,6 +74,7 @@ import CrmUpsellPage from "./features/crm/pages/CrmUpsellPage";
 import CrmSupportPage from "./features/crm/pages/CrmSupportPage";
 import RegistrationDetailsPage from "./Pages/RegistrationDetailsPage/RegistrationDetailsPage";
 import NewRegistrationPage from "./Pages/NewRegistrationPage/NewRegistrationPage";
+import SetPasswordPage from "./Pages/SetPasswordPage/SetPasswordPage";
 import { AuthenticatedOnlyRoute } from "./features/auth/components/AuthenticatedOnlyRoute";
 import InventoryPage from "./Pages/InventoryPage/InventoryPage";
 import InventoryAdminPage from "./Pages/InventoryAdminPage/InventoryAdminPage";
@@ -121,6 +122,8 @@ export default function App() {
               <Route path={ROUTES.REGISTRATION_NEW} element={<AuthenticatedOnlyRoute><NewRegistrationPage /></AuthenticatedOnlyRoute>} />
               <Route path={ROUTES.FORGOT_PASSWORD} element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} />
               <Route path={ROUTES.INVITE_ACCEPT} element={<InviteAcceptPage />} />
+              {/* The owner of a support-created company sets their own password (public: the link is the credential). */}
+              <Route path={ROUTES.SET_PASSWORD} element={<SetPasswordPage />} />
               <Route
                 path={ROUTES.DASHBOARD}
                 element={protectedPage(<LandingRouteResolver><Dashboard /></LandingRouteResolver>)}

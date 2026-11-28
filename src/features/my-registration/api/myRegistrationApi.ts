@@ -13,6 +13,13 @@ import type {
 // "/api/companies/{companyId}/profile/amendments" (company-owner amendments): no cross-persona reuse.
 const BASE = "/api/registrations";
 
+// Whether public self-registration is on (Features:PublicRegistration:Enabled, default OFF). Customers normally do not register
+// themselves: NOBO support creates the company.
+export async function getRegistrationAvailability() {
+  const response = await httpClient.get<{ publicRegistrationEnabled: boolean }>(`${BASE}/availability`);
+  return response.data;
+}
+
 export async function createRegistrationDraft(payload: SaveDraftRequest = {}) {
   const response = await httpClient.post<RegistrationView>(`${BASE}/`, payload);
   return response.data;

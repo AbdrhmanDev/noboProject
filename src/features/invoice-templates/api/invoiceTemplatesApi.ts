@@ -98,3 +98,13 @@ export async function renderInvoiceTemplatePreview(
   );
   return response.data;
 }
+
+// The ISSUED invoice, rendered from its own snapshot. paperWidth "a4" presents the same invoice (lines, totals, QR, number) on A4 for
+// viewing/printing from the order details page; without it the invoice renders on its own paper width.
+export async function getIssuedInvoiceRenderedDocument(companyId: string, branchId: string, invoiceId: string, paperWidth?: "a4") {
+  const response = await httpClient.get<RenderedDocument>(
+    `${branchUrl(companyId, branchId)}/invoices/${invoiceId}/rendered-document`,
+    { params: paperWidth ? { paperWidth } : undefined },
+  );
+  return response.data;
+}

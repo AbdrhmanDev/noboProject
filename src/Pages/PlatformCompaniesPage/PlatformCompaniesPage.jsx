@@ -8,7 +8,9 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PlatformAccessGate } from "../../features/platform/components/PlatformAccessGate";
 import { PlatformDateRangeSelector } from "../../features/platform/components/PlatformDateRangeSelector";
 import { PlatformEnabledAppsBadges } from "../../features/platform/components/PlatformEnabledAppsBadges";
-import { usePlatformCompanies } from "../../features/platform/hooks/usePlatform";
+import { useCurrentPlatformAccess, usePlatformCompanies } from "../../features/platform/hooks/usePlatform";
+import { CreateCustomerCompanyDialog } from "../../features/platform/components/CreateCustomerCompanyDialog";
+import { PLATFORM_COMPANIES_CREATE } from "../../features/platform/constants/platformPermissions";
 import { presetDateRange } from "../../features/platform/utils/dateRangePresets";
 import { platformCompanyDetailsPath, ROUTES } from "../../utils/routes";
 
@@ -99,6 +101,9 @@ function PlatformCompaniesContent() {
   );
   const companiesQuery = usePlatformCompanies(filters);
   const companies = companiesQuery.data?.items || [];
+  const accessQuery = useCurrentPlatformAccess();
+  const canCreate = (accessQuery.data?.permissions || []).includes(PLATFORM_COMPANIES_CREATE);
+  const [creating, setCreating] = useState(false);
 
   return (
     <main className="odoo-root space-y-3" dir="rtl">
@@ -107,9 +112,25 @@ function PlatformCompaniesContent() {
           <ShieldCheck size={16} className="text-accent" />
           {t("nav.platform")}
         </div>
-        <h1 className="mt-1 text-2xl font-black text-ink">{t("platform.companies.title")}</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-black text-ink">{t("platform.companies.title")}</h1>
+          {canCreate && (
+            <button type="button" onClick={() => setCreating(true)} className="h-10 rounded-xl bg-accent px-4 text-sm font-black text-white">
+              {t("platform.createCompany.open")}
+            </button>
+          )}
+        </div>
         <p className="mt-0.5 text-xs text-subtle">{t("platform.companies.subtitle")}</p>
       </header>
+      {creating && (
+        <CreateCustomerCompanyDialog
+          onClose={() => setCreating(false)}
+          onCreated={(result) => {
+            setCreating(false);
+            navigate(platformCompanyDetailsPath(result.companyId));
+          }}
+        />
+      )}
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">

@@ -10,11 +10,13 @@ import { MyRegistrationDocumentsPanel } from "../components/MyRegistrationDocume
 import { ProposedBranchesEditor } from "../components/ProposedBranchesEditor";
 import { GROUP_LABEL, fieldLabel, groupFields } from "../utils/fieldLabels";
 import { PROPOSED_BRANCH_FIELDS, isFilled } from "../utils/proposedBranchFields";
+import { useBusinessSectors } from "../../companies/hooks/useCompanies";
 import "../registration.css";
 import {
   useCancelRegistration,
   useCreateRegistrationDraft,
   useMyLatestRegistration,
+  useRegistrationAvailability,
   useReopenRegistration,
   useRespondToInformationRequest,
   useSubmitRegistration,
@@ -209,6 +211,7 @@ const ghostButtonClass =
 
 function DraftForm({ registration }) {
   const updateMutation = useUpdateRegistrationDraft(registration.id);
+  const sectorsQuery = useBusinessSectors();
   const submitMutation = useSubmitRegistration(registration.id);
   const cancelMutation = useCancelRegistration(registration.id);
 
@@ -269,20 +272,20 @@ function DraftForm({ registration }) {
   const current = steps[step];
   const isLast = step === steps.length - 1;
 
-  // Every input of a step must be filled before moving past it. Field steps: all their fields.
-  // Branches are optional (none is fine), but every field of each branch that was added must be
-  // filled. The documents step has no inputs. Saving a draft is always allowed.
+  // Only REQUIRED inputs (marked *) block moving past a step: the fields the backend requires for approval, and for each branch that
+  // was added its required fields (name, country, city). Optional fields never block. The documents step has no inputs. Saving a
+  // draft is always allowed.
   const missingIn = (index) => {
     const target = steps[index];
     if (target.id === "branches") {
       return branches.reduce(
-        (count, branch) => count + PROPOSED_BRANCH_FIELDS.filter(([key]) => !isFilled(branch[key])).length,
+        (count, branch) => count + PROPOSED_BRANCH_FIELDS.filter(([key, , required]) => required && !isFilled(branch[key])).length,
         0,
       );
     }
     if (target.id === "documents") return 0;
     return target.sections.reduce(
-      (count, section) => count + section.fields.filter((field) => !isFilled(values[field.key])).length,
+      (count, section) => count + section.fields.filter((field) => field.requiredForApproval && !isFilled(values[field.key])).length,
       0,
     );
   };
@@ -294,7 +297,7 @@ function DraftForm({ registration }) {
     setStep(index);
     setShowMissing(true);
     setNotice("");
-    setError(`Fill in every field in this step to continue (${missing} empty).`);
+    setError(`Fill in the required fields (*) in this step to continue (${missing} empty).`);
   };
   const goTo = (index) => {
     // Going back is always allowed; going forward only past complete steps.
@@ -313,19 +316,41 @@ function DraftForm({ registration }) {
     setConfirmSubmit(true);
   };
 
-  const renderField = (field) => (
-    <label key={field.key} className="text-xs font-bold text-ink/80">
-      {fieldLabel(field.key)}
-      {field.requiredForApproval && <span className="text-warning"> *</span>}
-      <input
-        value={values[field.key] ?? ""}
-        onChange={(event) => setValues((currentValues) => ({ ...currentValues, [field.key]: event.target.value }))}
-        disabled={updateMutation.isPending}
-        aria-invalid={showMissing && !isFilled(values[field.key])}
-        className={`${fieldInputClass} ${showMissing && !isFilled(values[field.key]) ? "!ring-2 !ring-danger" : ""}`}
-      />
-    </label>
-  );
+  const renderField = (field) => {
+    const invalid = showMissing && field.requiredForApproval && !isFilled(values[field.key]);
+    const change = (event) => setValues((currentValues) => ({ ...currentValues, [field.key]: event.target.value }));
+    return (
+      <label key={field.key} className="text-xs font-bold text-ink/80">
+        {fieldLabel(field.key)}
+        {field.requiredForApproval && <span className="text-warning"> *</span>}
+        {field.key === "legal_identity.business_sector" ? (
+          // The sector is chosen from the list (the backend stores its id), never typed.
+          <select
+            value={values[field.key] ?? ""}
+            onChange={change}
+            disabled={updateMutation.isPending}
+            aria-invalid={invalid}
+            className={`${fieldInputClass} ${invalid ? "!ring-2 !ring-danger" : ""}`}
+          >
+            <option value="">—</option>
+            {(sectorsQuery.data ?? []).map((sector) => (
+              <option key={sector.id} value={sector.id}>{sector.name}</option>
+            ))}
+          </select>
+        ) : (
+          <input
+            value={values[field.key] ?? ""}
+            onChange={change}
+            type={field.key.endsWith(".email") || field.key.endsWith("_email") ? "text" : undefined}
+            inputMode={field.key.endsWith(".email") || field.key.endsWith("_email") ? "email" : undefined}
+            disabled={updateMutation.isPending}
+            aria-invalid={invalid}
+            className={`${fieldInputClass} ${invalid ? "!ring-2 !ring-danger" : ""}`}
+          />
+        )}
+      </label>
+    );
+  };
 
   const footer = (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -586,6 +611,7 @@ function ReadOnlyView({ registration }) {
 
 export function NewRegistrationPage() {
   const latestQuery = useMyLatestRegistration();
+  const availabilityQuery = useRegistrationAvailability();
   const createMutation = useCreateRegistrationDraft();
   const [createError, setCreateError] = useState("");
 
@@ -609,7 +635,14 @@ export function NewRegistrationPage() {
         ) : latestQuery.isError ? (
           latestQuery.error?.code === "Registration.NotFound" ? (
             <div className="grid flex-1 place-items-center">
-              <StartScreen onCreate={create} isPending={createMutation.isPending} error={createError} />
+              {availabilityQuery.data?.publicRegistrationEnabled ? (
+                <StartScreen onCreate={create} isPending={createMutation.isPending} error={createError} />
+              ) : (
+                <EmptyState
+                  title="Self-registration is not available"
+                  message="NOBO support creates your company for you. Contact NOBO support to get started."
+                />
+              )}
             </div>
           ) : (
             <ErrorState title="Unable to load your registration" message={getErrorMessage(latestQuery.error)} />

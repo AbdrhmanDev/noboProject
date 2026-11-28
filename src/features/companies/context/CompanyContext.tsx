@@ -72,9 +72,13 @@ export function CompanyProvider({ children }: CompanyProviderProps) {
   }, []);
 
   const selectCompany = useCallback((companyId: string) => {
-    setCurrentCompanyId(companyId);
+    setCurrentCompanyId((previous) => {
+      // Switching company: nothing cached for the previous company (its permissions, entitlements, details...) is kept around.
+      if (previous && previous !== companyId) queryClient.removeQueries({ queryKey: ["companies", previous] });
+      return companyId;
+    });
     persistCompanyId(companyId);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     if (status === "checking") {

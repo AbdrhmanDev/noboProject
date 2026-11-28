@@ -3,9 +3,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { loginApi, logoutApi, refreshApi } from "../api/authApi";
 import {
   clearAuthSession,
@@ -66,14 +68,27 @@ type AuthProviderProps = {
 };
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<AuthStatus>("checking");
   const [session, setSession] = useState<AuthSession | null>(() => getAuthSession());
+  // The user whose data the query cache currently holds. Whenever the signed-in identity changes (logout, login as somebody else,
+  // an expired session) EVERY cached query is dropped before the new identity renders: permissions, entitlements, the profile,
+  // platform access, companies, branches, POS... -- nothing of the previous user can ever be shown to the next one.
+  const cacheOwnerRef = useRef<string | null>(getAuthSession()?.userId ?? null);
+
+  const resetUserScopedCache = useCallback((nextUserId: string | null) => {
+    if (cacheOwnerRef.current === nextUserId) return;
+    cacheOwnerRef.current = nextUserId;
+    queryClient.cancelQueries();
+    queryClient.clear();
+  }, [queryClient]);
 
   useEffect(() => {
     let active = true;
 
     const unsubscribe = subscribeAuthSession((nextSession) => {
       if (!active) return;
+      resetUserScopedCache(nextSession?.userId ?? null);
       setSession(nextSession);
       setStatus(nextSession ? "authenticated" : "anonymous");
     });
@@ -93,7 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [resetUserScopedCache]);
 
   const login = useCallback(async (payload: LoginRequest) => {
     const nextSession = await loginApi(payload);
@@ -105,9 +120,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await logoutApi();
     } finally {
       clearAuthSession();
+      resetUserScopedCache(null);
       setStatus("anonymous");
     }
-  }, []);
+  }, [resetUserScopedCache]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

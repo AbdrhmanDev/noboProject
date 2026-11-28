@@ -20,6 +20,7 @@ import {
   useCompany,
 } from "../features/companies/context/CompanyContext";
 import { useCompanyPermissions, useMyCompanies } from "../features/companies/hooks/useCompanies";
+import { useRegistrationAvailability } from "../features/my-registration/hooks/useMyRegistration";
 import { ROUTES } from "../utils/routes";
 import { NAV_ITEMS } from "../utils/navItems";
 import { InventoryNavGroup } from "../features/inventory/components/InventoryNavGroup";
@@ -161,6 +162,7 @@ export default function AppLayout({ children, onLogout }) {
   const { clearBranch } = useBranch();
   const { data: companies = [] } = useMyCompanies();
   const { data: currentCompanyPermissions } = useCompanyPermissions(currentCompanyId);
+  const registrationAvailability = useRegistrationAvailability(env.deploymentMode !== "SelfHosted");
   // Self-scoped (no Branches.View required) -- the top-bar branch switcher must work for a
   // cashier-only role too.
   const { data: branches = [] } = useMyBranches(currentCompanyId);
@@ -282,7 +284,9 @@ export default function AppLayout({ children, onLogout }) {
                 SelfHosted exception: a single-restaurant offline install has no "register a new
                 company with NOBO" use case at all, so this entry point is hidden there -- Cloud
                 (where this is a real new-customer signup flow) is unaffected. */}
-            {env.deploymentMode !== "SelfHosted" && (companies.length === 0 || currentCompanyPermissions?.isOwner) && (
+            {/* Customers do not self-register (NOBO support creates the company): the entry point exists only while public registration is
+                switched on for this environment (Features:PublicRegistration:Enabled, default off). */}
+            {env.deploymentMode !== "SelfHosted" && registrationAvailability.data?.publicRegistrationEnabled && (companies.length === 0 || currentCompanyPermissions?.isOwner) && (
               <button
                 type="button"
                 onClick={() => go(ROUTES.REGISTRATION_NEW)}
