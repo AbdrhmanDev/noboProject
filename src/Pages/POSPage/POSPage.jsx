@@ -14,6 +14,7 @@ import AppLayout from "../../components/AppLayout";
 import { useI18n } from "../../i18n/I18nContext";
 import { formatMoney } from "../../shared/utils/formatters";
 import { ComplianceIssueBanner } from "../../features/pos/components/payment/ComplianceIssueBanner";
+import { ClearanceBanner } from "../../features/pos/components/payment/ClearanceBanner";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useCurrentUserProfile } from "../../features/auth/hooks/useCurrentUserProfile";
 import { useBranch } from "../../features/branches/context/BranchContext";
@@ -450,6 +451,8 @@ export default function POSPage() {
   const [toast, setToast] = useState(null);
   // Phase 2a: the paid ZATCA sale whose document still needs "re-prepare" (nothing was printed for it).
   const [complianceIssue, setComplianceIssue] = useState(null);
+  // Phase 2b: the paid tax invoice (Standard / B2B) waiting for ZATCA clearance -- "sending to ZATCA..." until cleared.
+  const [clearanceIssue, setClearanceIssue] = useState(null);
   const [selectedVariantProduct, setSelectedVariantProduct] = useState(null);
   const [selectedModifierVariant, setSelectedModifierVariant] = useState(null);
   const [modifierSelections, setModifierSelections] = useState({});
@@ -1489,7 +1492,11 @@ export default function POSPage() {
       });
       setPaymentAmountInput("");
       // Phase 2a: a ZATCA sale whose document could not be prepared is paid but NOT printed -- the cashier must re-prepare it.
-      if (result.compliance && !result.compliance.receiptPrintRequested) {
+      // Phase 2b: a tax invoice is printed only once ZATCA cleared it -- the clearance banner requests it right away.
+      if (result.compliance?.clearanceRequired) {
+        setClearanceIssue(result.compliance);
+        notify(t("pos.clearance.sending"));
+      } else if (result.compliance && !result.compliance.receiptPrintRequested) {
         setComplianceIssue(result.compliance);
         notify(t("pos.compliance.preparationFailed.title"));
       } else {
@@ -1680,6 +1687,7 @@ export default function POSPage() {
   };
   const startNewOrder = () => {
     setComplianceIssue(null);
+    setClearanceIssue(null);
     setDraftSession({ scope: "", salesOrderId: null });
     setOrderType(DEFAULT_FULFILLMENT_TYPE);
     setSelectedRestaurantTableId(null);
@@ -2845,6 +2853,15 @@ export default function POSPage() {
             />
           )}
 
+          {phase === "complete" && draftOrder && clearanceIssue && (
+            <ClearanceBanner
+              key={clearanceIssue.invoiceId}
+              companyId={currentCompanyId}
+              branchId={currentBranchId}
+              issue={clearanceIssue}
+              onCleared={() => notify(t("pos.clearance.cleared"), "success")}
+            />
+          )}
           {phase === "complete" && draftOrder && complianceIssue && (
             <ComplianceIssueBanner
               key={complianceIssue.invoiceId}

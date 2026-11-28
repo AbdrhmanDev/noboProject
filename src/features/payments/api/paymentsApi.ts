@@ -1,6 +1,7 @@
 import { httpClient } from "../../../shared/api/httpClient";
 import type {
   DocumentCompliance,
+  InvoiceClearance,
   ActivePaymentMethod,
   ChangePaymentMethodStatusRequest,
   CreatePaymentMethodRequest,
@@ -157,6 +158,17 @@ export async function receiveSalesOrderPayment(
 export async function rePrepareInvoiceCompliance(companyId: string, branchId: string, invoiceId: string) {
   const response = await httpClient.post<DocumentCompliance>(
     `${salesOrdersUrl(companyId, branchId)}/invoices/${invoiceId}/compliance/prepare`,
+  );
+
+  return response.data;
+}
+
+// Phase 2b: ask ZATCA to clear a tax invoice now. The server waits up to its own 90 s client timeout, so this call allows 120 s.
+export async function requestInvoiceClearance(companyId: string, branchId: string, invoiceId: string) {
+  const response = await httpClient.post<InvoiceClearance>(
+    `${salesOrdersUrl(companyId, branchId)}/invoices/${invoiceId}/clearance`,
+    undefined,
+    { timeout: 120_000 },
   );
 
   return response.data;

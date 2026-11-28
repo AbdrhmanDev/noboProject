@@ -36,6 +36,8 @@ export function ReceiptPrintPanel({
 }) {
   const { t } = useI18n();
   const [error, setError] = useState("");
+  // Phase 2b: the tax invoice is not cleared by ZATCA yet -- only the "order summary, NOT a tax invoice" slip may print meanwhile.
+  const [awaitingClearance, setAwaitingClearance] = useState(false);
 
   const printPermissionQuery = useHasPermission(companyId, POS_PRINT_RECEIPT_PERMISSION);
 
@@ -64,19 +66,26 @@ export function ReceiptPrintPanel({
 
   const printMutation = usePrintCustomerReceipt(companyId, branchId);
 
-  const print = async () => {
+  const print = async (pendingClearanceSlip = false) => {
     if (!receipt || !resolvedDeviceId) return;
     setError("");
     try {
       await printMutation.mutateAsync({
         customerReceiptId: receipt.customerReceiptId,
-        payload: { deviceId: resolvedDeviceId },
+        payload: pendingClearanceSlip ? { deviceId: resolvedDeviceId, pendingClearanceSlip: true } : { deviceId: resolvedDeviceId },
       });
-      toast.success(t(latestJob ? "pos.receipt.reprint.success" : "pos.receipt.print.success"));
+      toast.success(t(pendingClearanceSlip ? "pos.clearance.slipPrinted" : latestJob ? "pos.receipt.reprint.success" : "pos.receipt.print.success"));
+      if (!pendingClearanceSlip) setAwaitingClearance(false);
       jobsQuery.refetch();
     } catch (printError) {
       const failure = printError as { code?: string; message?: string };
-      // Phase 2a: a ZATCA document is never printed before it is prepared (re-prepare it first).
+      // Phase 2a: a ZATCA document is never printed before it is prepared (re-prepare it first). Phase 2b: a tax invoice is printed only once
+      // ZATCA cleared it -- meanwhile the order-summary slip is offered.
+      if (failure?.code === "Compliance.DocumentNotCleared") {
+        setAwaitingClearance(true);
+        setError(t("pos.clearance.notClearedYet"));
+        return;
+      }
       setError(failure?.code === "Compliance.DocumentNotPrepared" ? t("pos.compliance.notPrepared") : failure?.message || t("pos.receipt.print.error.generic"));
     }
   };
@@ -109,7 +118,7 @@ export function ReceiptPrintPanel({
       <button
         type="button"
         disabled={!resolvedDeviceId || printMutation.isPending}
-        onClick={print}
+        onClick={() => print(false)}
         className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] text-xs font-bold text-slate-100 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {latestJob ? <RotateCcw size={14} /> : <Printer size={14} />}
@@ -119,6 +128,18 @@ export function ReceiptPrintPanel({
             ? t("pos.receipt.reprint.button")
             : t("pos.receipt.print.button")}
       </button>
+
+      {awaitingClearance && (
+        <button
+          type="button"
+          disabled={!resolvedDeviceId || printMutation.isPending}
+          onClick={() => print(true)}
+          className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 text-xs font-bold text-amber-100 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Printer size={14} />
+          {t("pos.clearance.printSlip")}
+        </button>
+      )}
     </div>
   );
 }

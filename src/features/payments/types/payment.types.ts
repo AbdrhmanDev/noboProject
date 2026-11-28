@@ -85,6 +85,20 @@ export type DocumentCompliance = {
   receiptPrintRequested: boolean;
   errorCode: string | null;
   errorMessage: string | null;
+  // Phase 2b: a tax invoice (Standard) waiting for ZATCA clearance -- the POS requests it right away ("sending to ZATCA...").
+  clearanceRequired?: boolean;
+};
+
+// Phase 2b: POST .../invoices/{id}/clearance. inProgress: another sender holds it right now; ask again shortly.
+export type InvoiceClearance = {
+  invoiceId: string;
+  status: string;
+  cleared: boolean;
+  inProgress: boolean;
+  receiptPrintRequested: boolean;
+  pendingClearanceSlipAllowed: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
 };
 
 export type RefundSalesOrderPaymentRequest = {
@@ -213,6 +227,8 @@ export type CustomerReceiptResponse = {
 // branch's single active ReceiptPrinter (see features/devices' branch-routing status).
 export type PrintCustomerReceiptRequest = {
   deviceId: string;
+  // Phase 2b: the "order summary - NOT a tax invoice - pending ZATCA clearance" slip (no QR) of a tax invoice not cleared yet.
+  pendingClearanceSlip?: boolean;
 };
 
 export type PrintCustomerReceiptResponse = {
