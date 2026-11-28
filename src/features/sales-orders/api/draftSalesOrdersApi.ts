@@ -249,6 +249,9 @@ function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrder {
       grossAmount: summary.grossAmount,
     })),
     payments: data.payments || [],
+    // The issued tax invoice and its credit/debit notes (order details page: invoice number + "View / Print A4").
+    invoice: data.invoice ?? null,
+    notes: data.notes ?? [],
     kitchenTickets: (data.kitchenTickets || []).map((ticket: Record<string, any>) => ({
       kitchenTicketId: ticket.kitchenTicketId,
       kitchenStationId: ticket.kitchenStationId,
