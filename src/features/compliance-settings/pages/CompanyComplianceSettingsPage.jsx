@@ -7,7 +7,8 @@ import { formatDateTime } from "../../../shared/utils/formatters";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useHasPermission } from "../../companies/hooks/useCompanies";
 import { COMPLIANCE_MANAGE_PERMISSION } from "../../authorization/constants/applicationPermissions";
-import { useCompanyComplianceStatus, useDisableCompanyCompliance, useEnableCompanyCompliance } from "../hooks/useCompanyCompliance";
+import { useCompanyComplianceStatus, useDisableCompanyCompliance, useEnableCompanyCompliance, useOnboardingOverview } from "../hooks/useCompanyCompliance";
+import { SwitchChecklist, ZatcaOnboardingPanel } from "../components/ZatcaOnboardingPanel";
 import { useCompanyTaxSettings } from "../../tax/hooks/useTax";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ROUTES } from "../../../utils/routes";
@@ -39,6 +40,9 @@ export function CompanyComplianceSettingsPage() {
   const canManage = permissionQuery.hasPermission;
 
   const statusQuery = useCompanyComplianceStatus(currentCompanyId, canManage);
+  // Phase 2c: the onboarding page (one row per active branch) and what the switch to KSA Phase 2 still needs.
+  const overviewQuery = useOnboardingOverview(currentCompanyId, canManage);
+  const overview = overviewQuery.data;
   const enableMutation = useEnableCompanyCompliance(currentCompanyId);
   const disableMutation = useDisableCompanyCompliance(currentCompanyId);
 
@@ -180,7 +184,8 @@ export function CompanyComplianceSettingsPage() {
                     <button
                       type="button"
                       onClick={handleEnable}
-                      disabled={isMutating}
+                      disabled={isMutating || (overview && !overview.allBranchesReady)}
+                      title={overview && !overview.allBranchesReady ? t("compliance.onboarding.checklist.title") : undefined}
                       className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {enableMutation.isPending ? "Enabling..." : "Enable"}
@@ -196,6 +201,8 @@ export function CompanyComplianceSettingsPage() {
                     setting enabled and its own readiness checked separately.
                   </div>
                 )}
+
+                {status.state === "Disabled" && overview && !(overview.allBranchesReady && overview.ownerMayEnable) && <SwitchChecklist overview={overview} />}
 
                 {status.state === "Disabled" && (
                   <div className="rounded-xl border border-line bg-raised p-3 text-xs leading-5 text-subtle">
@@ -223,6 +230,8 @@ export function CompanyComplianceSettingsPage() {
             )}
           </div>
         )}
+
+        {currentCompanyId && canManage && <ZatcaOnboardingPanel companyId={currentCompanyId} overviewQuery={overviewQuery} />}
 
         {confirmDisable && (
           <div className="space-y-2 rounded-xl border border-warning bg-warning-soft p-3">

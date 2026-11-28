@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   disableCompanyCompliance,
   enableCompanyCompliance,
+  createBranchUnit,
   getCompanyComplianceStatus,
+  getOnboardingOverview,
+  issueOnboardingProductionCsid,
+  renewProductionCsid,
+  restartOnboarding,
+  runOnboardingChecks,
+  submitOnboardingOtp,
 } from "../api/companyComplianceApi";
 import type { DisableCompanyComplianceRequest } from "../types/companyCompliance.types";
 
@@ -52,4 +59,57 @@ export function useDisableCompanyCompliance(companyId: string | null | undefined
       invalidate(queryClient, companyId);
     },
   });
+}
+
+// ---------------------------------------------------------------- Phase 2c: the onboarding page
+
+export const onboardingQueryKeys = {
+  overview: (companyId: string) => ["companyCompliance", "onboarding", companyId] as const,
+};
+
+export function useOnboardingOverview(companyId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: onboardingQueryKeys.overview(companyId || ""),
+    queryFn: () => getOnboardingOverview(companyId as string),
+    enabled: Boolean(companyId) && enabled,
+  });
+}
+
+// Every step refreshes the overview (and the company status, which the switch reads) whether it succeeded or not: a failed ZATCA step
+// still changes what the page must show (a rejected check, an unresolved attempt).
+function useOnboardingStep<TVariables, TResult>(companyId: string | null | undefined, step: (variables: TVariables) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: step,
+    onSettled: () => {
+      if (!companyId) return;
+      queryClient.invalidateQueries({ queryKey: onboardingQueryKeys.overview(companyId) });
+      invalidate(queryClient, companyId);
+    },
+  });
+}
+
+export function useCreateBranchUnit(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { branchId: string; name: string; environment: string }) =>
+    createBranchUnit(companyId as string, v.branchId, v.name, v.environment));
+}
+
+export function useSubmitOnboardingOtp(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { unitId: string; otp: number }) => submitOnboardingOtp(companyId as string, v.unitId, v.otp));
+}
+
+export function useRestartOnboarding(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { unitId: string }) => restartOnboarding(companyId as string, v.unitId));
+}
+
+export function useRunOnboardingChecks(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { unitId: string }) => runOnboardingChecks(companyId as string, v.unitId));
+}
+
+export function useIssueOnboardingProductionCsid(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { unitId: string }) => issueOnboardingProductionCsid(companyId as string, v.unitId));
+}
+
+export function useRenewProductionCsid(companyId: string | null | undefined) {
+  return useOnboardingStep(companyId, (v: { unitId: string; otp: number }) => renewProductionCsid(companyId as string, v.unitId, v.otp));
 }

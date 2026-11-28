@@ -11,6 +11,7 @@ import { PlatformEnabledAppsBadges } from "../../features/platform/components/Pl
 import { useCurrentPlatformAccess, usePlatformCompanyDetails } from "../../features/platform/hooks/usePlatform";
 import { PLATFORM_ENTITLEMENTS_MANAGE, PLATFORM_ENTITLEMENTS_VIEW } from "../../features/platform/constants/platformPermissions";
 import { PlatformBillingRegimePanel } from "../../features/platform/components/PlatformBillingRegimePanel";
+import { PlatformCoreOnboardingPanel } from "../../features/platform/components/PlatformCoreOnboardingPanel";
 import { presetDateRange } from "../../features/platform/utils/dateRangePresets";
 import { platformCompanyEntitlementsPath, ROUTES } from "../../utils/routes";
 
@@ -91,6 +92,7 @@ function PlatformCompanyDetailsContent({ companyId }) {
       </section>
 
       <PlatformBillingRegimePanel companyId={companyId} company={company} canManage={canChangeBillingRegime} />
+      <PlatformCoreOnboardingPanel companyId={companyId} canManage={canChangeBillingRegime} />
 
       <section className="rounded-xl border border-line bg-surface p-4">
         <div className="mb-3 text-sm font-black text-ink">{t("platform.details.section.usage")}</div>
