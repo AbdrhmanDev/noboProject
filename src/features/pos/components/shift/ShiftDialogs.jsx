@@ -40,6 +40,7 @@ export function ShiftDialogs({
   closeCurrentShift,
   canCloseShift,
   closeShiftMutation,
+  cashierName,
 }) {
   return (
     <>
@@ -189,6 +190,7 @@ export function ShiftDialogs({
           onConfirm={closeCurrentShift}
           canConfirm={canCloseShift}
           isClosing={closeShiftMutation.isPending}
+          cashierName={cashierName}
         />
       )}
     </>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Close Shift Print</title>
+<style>
+  :root { --bg: #dfe3ea; --card: #fff; --line: #e4e8ef; --ink: #111827; --muted: #6b7280; --subtle: #9aa3b2; --primary: #1f66dc; --green: #15803d; --green-soft: #e8f7ee; --red: #c62828; --red-soft: #fdecec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: var(--ink); padding: 24px; }
+  .row { display: flex; gap: 28px; justify-content: center; align-items: flex-start; }
+  .col { display: grid; gap: 8px; justify-items: center; }
+  .cap { font-size: 14px; font-weight: 800; color: #374151; }
+  .modal { width: 640px; background: var(--card); border-radius: 20px; box-shadow: 0 20px 50px rgb(16 24 40 / .18); overflow: hidden; }
+  .mh { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .mh h2 { margin: 0; font-size: 20px; font-weight: 900; }
+  .mh p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+  .mh p bdi { font-weight: 700; color: var(--ink); }
+  .x { margin-inline-start: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 18px; }
+  .body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 20px; }
+  h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--muted); }
+  .ledger { border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; }
+  .l { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; }
+  .l + .l { border-top: 1px dashed var(--line); }
+  .l span { color: #374151; }
+  .l b { direction: ltr; font-weight: 800; }
+  .l .s { display: inline-block; width: 18px; font-weight: 900; color: var(--subtle); font-style: normal; }
+  .l.total { border-top: 2px solid var(--ink) !important; margin-top: 2px; padding-top: 10px; }
+  .l.total span { font-weight: 900; color: var(--ink); }
+  .l.total b { font-size: 20px; font-weight: 900; }
+  .count { display: grid; gap: 10px; align-content: start; }
+  .inp { height: 64px; border: 2px solid var(--line); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 28px; font-weight: 900; direction: ltr; }
+  .inp small { font-size: 14px; color: var(--subtle); font-weight: 700; }
+  .res { border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; background: var(--red-soft); color: var(--red); }
+  .res b { direction: ltr; font-size: 17px; }
+  .note { border: 1px solid var(--line); border-radius: 12px; height: 64px; padding: 10px 12px; font-size: 14px; color: var(--ink); }
+  .mf { padding: 14px 20px 18px; display: flex; gap: 10px; border-top: 1px solid var(--line); }
+  .btn { height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; gap: 8px; }
+  .cancel { width: 120px; border: 1px solid var(--line); color: var(--ink); }
+  .print { width: 170px; border: 1.5px solid var(--primary); color: var(--primary); position: relative; }
+  .print::after { content: ""; position: absolute; inset: -7px; border: 2px dashed #e5484d; border-radius: 16px; }
+  .go { flex: 1; background: #dc2626; color: #fff; }
+
+  /* printed paper (80mm roll) */
+  .paper { width: 302px; background: #fff; padding: 18px 16px 26px; font-family: Tahoma, Arial, sans-serif; font-size: 12.5px; color: #111; box-shadow: 0 10px 30px rgb(16 24 40 / .18); -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, radial-gradient(circle at 6px 100%, transparent 6px, #000 6.5px) bottom / 12px 8px repeat-x; }
+  .paper .c { text-align: center; }
+  .paper .shop { font-size: 15px; font-weight: 700; }
+  .paper .tt { font-size: 14px; font-weight: 700; margin: 6px 0 2px; border: 1.5px solid #111; padding: 3px; }
+  .paper .meta div { display: flex; justify-content: space-between; padding: 1.5px 0; }
+  .paper .meta span:last-child, .paper .r span:last-child { direction: ltr; }
+  .paper hr { border: 0; border-top: 1px dashed #111; margin: 8px 0; }
+  .paper .sec { font-weight: 700; margin-bottom: 3px; }
+  .paper .r { display: flex; justify-content: space-between; padding: 2px 0; }
+  .paper .r.b { font-weight: 700; border-top: 1px solid #111; margin-top: 3px; padding-top: 4px; }
+  .paper .r.big { font-size: 14px; font-weight: 700; }
+  .paper table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .paper th { font-weight: 700; text-align: start; border-bottom: 1px solid #111; padding: 2px 0; }
+  .paper td { padding: 2px 0; }
+  .paper .n { text-align: end; direction: ltr; }
+  .paper .sign { display: flex; justify-content: space-between; gap: 14px; margin-top: 22px; font-size: 11px; }
+  .paper .sign div { flex: 1; border-top: 1px solid #111; padding-top: 3px; text-align: center; }
+
+  .notes { max-width: 1000px; margin: 22px auto 0; display: grid; gap: 8px; }
+  .nn { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 14px; line-height: 1.7; }
+  .nn b { color: #e5484d; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="col">
+    <span class="cap">المودل: زرار «طباعة التقرير» جنب الإنهاء</span>
+    <div class="modal">
+      <div class="mh">
+        <div><h2>إنهاء الوردية</h2><p><bdi>PIZZAB1</bdi> · مفتوحة من 3 ساعات (من 1:11 ص)</p></div>
+        <span class="x">✕</span>
+      </div>
+      <div class="body">
+        <div>
+          <h3>المفروض يكون في الدرج</h3>
+          <div class="ledger">
+            <div class="l"><span><i class="s"></i>رصيد البداية</span><b>1.00</b></div>
+            <div class="l"><span><i class="s">+</i>مبيعات كاش</span><b>240.00</b></div>
+            <div class="l"><span><i class="s">−</i>مرتجعات كاش</span><b>15.00</b></div>
+            <div class="l"><span><i class="s">+</i>إيداع في الدرج</span><b>50.00</b></div>
+            <div class="l"><span><i class="s">−</i>سحب من الدرج</span><b>0.00</b></div>
+            <div class="l total"><span>المتوقع</span><b>276.00 SAR</b></div>
+          </div>
+        </div>
+        <div class="count">
+          <h3 style="margin:0">عدّيت كام في الدرج؟</h3>
+          <div class="inp">270.00<small>SAR</small></div>
+          <div class="res"><span>ناقص</span><b>6.00 SAR</b></div>
+          <h3 style="margin:6px 0 0">ملاحظة (اختياري)</h3>
+          <div class="note">ورقة 5 ريال ناقصة</div>
+        </div>
+      </div>
+      <div class="mf">
+        <span class="btn cancel">رجوع</span>
+        <span class="btn print">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+          طباعة التقرير
+        </span>
+        <span class="btn go">إنهاء الوردية</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <span class="cap">الورقة اللي بتطلع (رول 80 مم)</span>
+    <div class="paper">
+      <div class="c shop">مطعم البيتزا — فرع العليا</div>
+      <div class="c tt">تقرير إنهاء الوردية</div>
+      <div class="meta" style="margin-top:6px">
+        <div><span>الجهاز</span><span>PIZZAB1</span></div>
+        <div><span>الكاشير</span><span>أحمد</span></div>
+        <div><span>فتح الوردية</span><span>28/11/2026 1:11 AM</span></div>
+        <div><span>وقت الطباعة</span><span>28/11/2026 4:20 AM</span></div>
+      </div>
+      <hr />
+      <div class="sec">حساب الدرج</div>
+      <div class="r"><span>رصيد البداية</span><span>1.00</span></div>
+      <div class="r"><span>+ مبيعات كاش</span><span>240.00</span></div>
+      <div class="r"><span>− مرتجعات كاش</span><span>15.00</span></div>
+      <div class="r"><span>+ إيداع في الدرج</span><span>50.00</span></div>
+      <div class="r"><span>− سحب من الدرج</span><span>0.00</span></div>
+      <div class="r b"><span>المتوقع</span><span>276.00 SAR</span></div>
+      <div class="r"><span>المعدود</span><span>270.00 SAR</span></div>
+      <div class="r big"><span>ناقص</span><span>6.00 SAR</span></div>
+      <hr />
+      <div class="sec">طرق الدفع</div>
+      <table>
+        <tr><th>الطريقة</th><th class="n">المدفوع</th><th class="n">المسترد</th><th class="n">الصافي</th></tr>
+        <tr><td>كاش</td><td class="n">240.00</td><td class="n">15.00</td><td class="n">225.00</td></tr>
+        <tr><td>مدى</td><td class="n">410.00</td><td class="n">0.00</td><td class="n">410.00</td></tr>
+      </table>
+      <hr />
+      <div class="sec">ملاحظة</div>
+      <div>ورقة 5 ريال ناقصة</div>
+      <div class="sign"><div>توقيع الكاشير</div><div>توقيع المدير</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="nn"><b>1</b> زرار «طباعة التقرير» بإطار أزرق بين «رجوع» و«إنهاء الوردية»، وأيقونة طابعة صغيرة عشان يتعرف بسرعة. «إنهاء الوردية» فاضل من غير أيقونة زي ما هو.</div>
+  <div class="nn"><b>2</b> بيطبع من غير ما يقفل الوردية، فالكاشير يقدر يطبع قبل ما يأكد. لو لسه ماكتبش المبلغ المعدود، سطري «المعدود» و«الفرق» بيطلعوا «—».</div>
+  <div class="nn"><b>3</b> الورقة مقاسها رول كاشير 80 مم، وبتطبع عادي برضو على A4. فيها حساب الدرج، والمعدود والفرق، وطرق الدفع، والملاحظة، ومكان لتوقيع الكاشير والمدير.</div>
+</div>
+</body>
+</html>
