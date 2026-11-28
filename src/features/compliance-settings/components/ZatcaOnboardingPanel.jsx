@@ -167,7 +167,8 @@ function BranchWizard({ companyId, overview, row, onClose }) {
   const step = row.nextStep;
   const hasCompliance = Boolean(row.complianceCsid && !row.complianceCsid.isExpired);
   const lines = [
-    { key: "unit", state: row.unit ? "done" : step === "CreateUnit" ? "current" : "todo" },
+    // A branch still on a unit this host cannot onboard (the default Sandbox unit) needs its own unit: "CreateUnit" even though a unit exists.
+    { key: "unit", state: step === "CreateUnit" ? "current" : row.unit ? "done" : "todo" },
     { key: "otp", state: hasCompliance && row.onboardingState === "Onboarded" ? "done" : ["EnterOtp", "Restart"].includes(step) ? "current" : "todo" },
     { key: "checks", state: row.checks?.allAccepted ? "done" : step === "RunChecks" ? "current" : "todo" },
     { key: "production", state: row.productionCsid && !row.productionCsid.isExpired ? "done" : step === "IssueProductionCsid" ? "current" : "todo" },
