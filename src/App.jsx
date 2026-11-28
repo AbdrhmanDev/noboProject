@@ -1,7 +1,7 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
-  FEATURE_RESTAURANT_RESERVATIONS, FEATURE_ZATCA_PHASE2,
+  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2,
 } from "./features/feature-flags/constants/featureCodes";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import GlobalStyle from "./styles/GlobalStyle";
@@ -180,14 +180,14 @@ export default function App() {
               <Route path={ROUTES.PLATFORM_FEATURES} element={protectedPage(<PlatformFeaturesPage />)} />
               <Route path={ROUTES.PLATFORM_STAFF} element={protectedPage(<PlatformStaffPage />)} />
               <Route path={ROUTES.PLATFORM_REGISTRATIONS} element={protectedPage(<RegistrationsListPage />)} />
-              <Route path={ROUTES.CRM_LEADS} element={protectedPage(<CrmLeadsPage />)} />
-              <Route path={ROUTES.CRM_DEALS} element={protectedPage(<CrmDealsPage />)} />
-              <Route path={ROUTES.CRM_REGISTRATION_PIPELINE} element={protectedPage(<CrmRegistrationPipelinePage />)} />
-              <Route path={ROUTES.CRM_ONBOARDING} element={protectedPage(<CrmOnboardingPage />)} />
-              <Route path={ROUTES.CRM_HEALTH} element={protectedPage(<CrmHealthPage />)} />
-              <Route path={ROUTES.CRM_SUBSCRIPTIONS} element={protectedPage(<CrmSubscriptionsPage />)} />
-              <Route path={ROUTES.CRM_UPSELL} element={protectedPage(<CrmUpsellPage />)} />
-              <Route path={ROUTES.CRM_SUPPORT} element={protectedPage(<CrmSupportPage />)} />
+              <Route path={ROUTES.CRM_LEADS} element={featurePage(<CrmLeadsPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_DEALS} element={featurePage(<CrmDealsPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_REGISTRATION_PIPELINE} element={featurePage(<CrmRegistrationPipelinePage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_ONBOARDING} element={featurePage(<CrmOnboardingPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_HEALTH} element={featurePage(<CrmHealthPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_SUBSCRIPTIONS} element={featurePage(<CrmSubscriptionsPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_UPSELL} element={featurePage(<CrmUpsellPage />, FEATURE_CRM)} />
+              <Route path={ROUTES.CRM_SUPPORT} element={featurePage(<CrmSupportPage />, FEATURE_CRM)} />
               <Route path={ROUTES.PLATFORM_REGISTRATION_DETAILS} element={protectedPage(<RegistrationDetailsPage />)} />
               <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permission: "Inventory.View", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
@@ -203,7 +203,7 @@ export default function App() {
               <Route path={ROUTES.APPROVALS} element={accessGatedPage(<ApprovalsPage />, { permissions: ["Payments.Refund", "SalesOrders.ApplyDiscount"], entitlement: ENTITLEMENT_POS })} />
               <Route path={ROUTES.MORE} element={protectedPage(<MorePage />)} />
               <Route path={ROUTES.PROFILE} element={protectedPage(<ProfilePage />)} />
-              <Route path={ROUTES.SUPPORT_ASSISTANT} element={protectedPage(<SupportAssistantPage />)} />
+              <Route path={ROUTES.SUPPORT_ASSISTANT} element={featurePage(<SupportAssistantPage />, FEATURE_SUPPORT_ASSISTANT)} />
               <Route path={ROUTES.NOT_FOUND} element={<NotFound />} />
             </Routes>
             <ShortcutHelpDialog />
