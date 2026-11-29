@@ -19,6 +19,7 @@ import { disableCompanyCompliance } from "../../compliance-settings/api/companyC
 //     Abandoned Drafts can be cancelled in bulk here (optional; they never block).
 //   KsaPhase2 -> KsaPhase1       : disabling the compliance integration (POST /compliance/disable), which moves the regime.
 const KNOWN_ERRORS = [
+  "Compliance.CompanyHasUnfinishedDocuments",
   "BillingRegime.OpenOrdersExist",
   "BillingRegime.ReasonRequired",
   "BillingRegime.DisableIntegrationFirst",
