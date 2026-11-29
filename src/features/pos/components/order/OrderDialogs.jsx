@@ -4,6 +4,7 @@ import { formatMoney } from "../../../../shared/utils/formatters";
 import { formatPaymentDate, formatQuantity } from "../../utils/posFormatters";
 import { PosModal } from "../PosModal";
 import { Metric } from "../PosPrimitives";
+import { RefundApprovalLines } from "../../../approvals/components/RefundApprovalLines";
 
 // A large, full-bleed hero banner for the Variant/Modifiers pickers -- the product's own photo AS
 // the picker's background, not a small thumbnail beside the name. `-mx-5 -mt-5` cancels PosModal's
@@ -552,6 +553,7 @@ export function OrderDialogs({
                 </div>
               </div>
             )}
+            <RefundApprovalLines lines={refundApprovalDetailsQuery.data?.lines} tone="pos" />
             <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-3 text-[10px] leading-4 text-rose-100">
               {t("pos.refundApproval.disclaimer")}
             </div>

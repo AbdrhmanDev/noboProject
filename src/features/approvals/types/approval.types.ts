@@ -18,6 +18,8 @@ export type SalesOrderPaymentRefundApprovalDetails = {
   createdAtUtc: string;
   decidedAtUtc: string | null;
   expiresAtUtc: string;
+  // Phase 2c: the items and quantities returned (empty for older payment-amount requests).
+  lines?: { originalInvoiceLineId: string; productName: string; variantName: string; quantity: number }[];
 };
 
 export type ApproveSalesOrderPaymentRefundResponse = {

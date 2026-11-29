@@ -16,6 +16,7 @@ import {
   useSalesOrderDiscountApproval,
   useSalesOrderPaymentRefundApproval,
 } from "../../features/approvals/hooks/useApprovals";
+import { RefundApprovalLines } from "../../features/approvals/components/RefundApprovalLines";
 import {
   PAYMENTS_REFUND_PERMISSION,
   SALES_ORDERS_APPLY_DISCOUNT_PERMISSION,
@@ -240,6 +241,10 @@ function ApprovalDetailPanel({ companyId, approvalRequestId, onClose, onApproved
             <div className="mt-3 rounded-xl border border-line bg-raised p-3">
               <div className="text-xs font-semibold text-subtle">{t("approvals.detail.reason")}</div>
               <p className="mt-1 text-sm text-ink">{detail.reason || "—"}</p>
+            </div>
+
+            <div className="mt-3">
+              <RefundApprovalLines lines={detail.lines} />
             </div>
 
             {notice && (
