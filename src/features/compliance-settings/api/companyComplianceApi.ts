@@ -50,6 +50,18 @@ function unitOnboardingUrl(companyId: string, unitId: string) {
   return `/api/companies/${companyId}/compliance/generation-units/${unitId}/onboarding`;
 }
 
+// Phase 2c: the branch's OWN compliance setting (Compliance.Manage). Enabling validates the branch's readiness; disabling waits until the
+// branch's documents are finished (Compliance.BranchHasUnfinishedDocuments).
+export async function enableBranchCompliance(companyId: string, branchId: string) {
+  const response = await httpClient.post(`/api/companies/${companyId}/branches/${branchId}/compliance/enable`, {});
+  return response.data;
+}
+
+export async function disableBranchCompliance(companyId: string, branchId: string, reason?: string) {
+  const response = await httpClient.post(`/api/companies/${companyId}/branches/${branchId}/compliance/disable`, { reason: reason || null });
+  return response.data;
+}
+
 export async function getOnboardingOverview(companyId: string) {
   const response = await httpClient.get<OnboardingOverview>(`/api/companies/${companyId}/compliance/onboarding`);
   return response.data;

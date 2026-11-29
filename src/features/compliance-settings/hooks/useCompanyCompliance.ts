@@ -3,6 +3,8 @@ import {
   disableCompanyCompliance,
   enableCompanyCompliance,
   createBranchUnit,
+  disableBranchCompliance,
+  enableBranchCompliance,
   getCompanyComplianceStatus,
   getOnboardingOverview,
   issueOnboardingProductionCsid,
@@ -85,6 +87,20 @@ function useOnboardingStep<TVariables, TResult>(companyId: string | null | undef
       if (!companyId) return;
       queryClient.invalidateQueries({ queryKey: onboardingQueryKeys.overview(companyId) });
       invalidate(queryClient, companyId);
+    },
+  });
+}
+
+// Phase 2c: a branch's own compliance setting, from the ZATCA page (refreshes the overview and the company status like every step).
+export function useSetBranchCompliance(companyId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ branchId, enable, reason }: { branchId: string; enable: boolean; reason?: string }) =>
+      enable ? enableBranchCompliance(companyId as string, branchId) : disableBranchCompliance(companyId as string, branchId, reason),
+    onSettled: () => {
+      if (!companyId) return;
+      queryClient.invalidateQueries({ queryKey: onboardingQueryKeys.overview(companyId) });
+      queryClient.invalidateQueries({ queryKey: companyComplianceQueryKeys.status(companyId) });
     },
   });
 }

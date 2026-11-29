@@ -9,6 +9,7 @@ import {
   useRenewProductionCsid,
   useRestartOnboarding,
   useRunOnboardingChecks,
+  useSetBranchCompliance,
   useSubmitOnboardingOtp,
 } from "../hooks/useCompanyCompliance";
 
@@ -21,6 +22,61 @@ const ROLES = { 1: "Invoice", 2: "CreditNote", 3: "DebitNote", Invoice: "Invoice
 const PCSID_DISPOSITIONS = { 1: "Issued", 2: "RemoteFailure", 3: "UnknownRemoteOutcome", 4: "AlreadyGenerated" };
 
 const ALERT_TONE = { None: "success", Due30: "warning", Due7: "warning", Due1: "danger", Expired: "danger" };
+const SETTING_TONE = { Enabled: "success", Disabled: "warning", NotConfigured: "neutral" };
+
+// Phase 2c: the branch's OWN compliance setting with its action. Enabling checks the branch is ready; disabling asks for confirmation (and an
+// optional reason) and is refused while the branch still has documents on their way to ZATCA.
+function BranchSettingCell({ companyId, row }) {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const setBranch = useSetBranchCompliance(companyId);
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const setting = row.branchSetting || "NotConfigured";
+  const enabled = setting === "Enabled";
+
+  const run = async (enable) => {
+    setError("");
+    try {
+      await setBranch.mutateAsync({ branchId: row.branchId, enable, reason: reason.trim() || undefined });
+      setConfirming(false);
+      setReason("");
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge tone={SETTING_TONE[setting] || "neutral"}>{t(`compliance.onboarding.branchSetting.${setting}`)}</StatusBadge>
+        {!confirming && (
+          <button type="button" disabled={setBranch.isPending} onClick={() => (enabled ? setConfirming(true) : run(true))}
+            className="rounded-lg border border-line px-2 py-0.5 font-bold text-ink hover:border-accent-line disabled:opacity-40">
+            {setBranch.isPending ? <Loader2 size={12} className="animate-spin" /> : enabled ? t("compliance.onboarding.branchSetting.disable") : t("compliance.onboarding.branchSetting.enable")}
+          </button>
+        )}
+      </div>
+      {confirming && (
+        <div className="space-y-1 rounded-lg border border-warning bg-warning-soft p-2">
+          <div className="text-[11px] text-warning">{t("compliance.onboarding.branchSetting.confirmDisable", { branch: row.branchName })}</div>
+          <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500}
+            placeholder={t("compliance.onboarding.branchSetting.reason")}
+            className="h-7 w-full rounded border border-line bg-canvas px-2 text-[11px] text-ink" />
+          <div className="flex gap-1.5">
+            <button type="button" disabled={setBranch.isPending} onClick={() => run(false)}
+              className="rounded bg-danger px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40">{t("compliance.onboarding.branchSetting.disable")}</button>
+            <button type="button" onClick={() => { setConfirming(false); setReason(""); setError(""); }}
+              className="rounded border border-line px-2 py-0.5 text-[11px] font-bold text-ink">{t("compliance.onboarding.branchSetting.cancel")}</button>
+          </div>
+        </div>
+      )}
+      {error && <div className="max-w-[16rem] text-[11px] text-danger">{error}</div>}
+    </div>
+  );
+}
+
 const CHECK_TONE = { Accepted: "success", Rejected: "danger", Unresolved: "warning", Sending: "info", NotStarted: "neutral" };
 
 function useErrorText() {
@@ -356,6 +412,7 @@ export function ZatcaOnboardingPanel({ companyId, overviewQuery }) {
               <th className="px-3 py-2">{t("compliance.onboarding.col.productionCsid")}</th>
               <th className="px-3 py-2">{t("compliance.onboarding.col.expiry")}</th>
               <th className="px-3 py-2">{t("compliance.onboarding.col.status")}</th>
+              <th className="px-3 py-2">{t("compliance.onboarding.col.branchSetting")}</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -387,6 +444,7 @@ export function ZatcaOnboardingPanel({ companyId, overviewQuery }) {
                     {row.isReady ? t("compliance.onboarding.ready") : t(`compliance.onboarding.next.${row.nextStep}`)}
                   </StatusBadge>
                 </td>
+                <td className="px-3 py-2"><BranchSettingCell companyId={companyId} row={row} /></td>
                 <td className="px-3 py-2 text-left">
                   {row.nextStep !== "NotAvailable" && (
                     <button type="button" onClick={() => setSelectedBranchId(row.branchId === selectedBranchId ? null : row.branchId)}
