@@ -46,6 +46,7 @@ import {
   useVoidPreparedSalesOrder,
   useUpdateDraftSalesOrder,
 } from "../../features/sales-orders/hooks/useDraftSalesOrder";
+import { LineRefundDialog } from "../../features/pos/components/refund/LineRefundDialog";
 import {
   getRetrievableSalesOrders,
   getSalesOrderDetails,
@@ -1519,6 +1520,8 @@ export default function POSPage() {
       handlePaymentError(error);
     }
   };
+  // Phase 2c: an invoiced order is refunded BY LINES (credit note for exactly the chosen items, refund equal to it); the dialog falls back to
+  // the payment-amount refund below only when the order has no invoice.
   const openRefundModal = (payment) => {
     setRefundDraft({
       payment,
@@ -1526,7 +1529,30 @@ export default function POSPage() {
       reason: "",
       confirmation: false,
     });
-    setModal("refundPayment");
+    setModal("lineRefund");
+  };
+  const handleLineRefundDone = (outcome) => {
+    setRefundDraft(null);
+    if (outcome.outcome === "ApprovalRequired" && outcome.approval) {
+      setPendingRefundApproval({
+        approvalRequestId: outcome.approval.approvalRequestId,
+        status: outcome.approval.status,
+        expiresAtUtc: outcome.approval.expiresAtUtc,
+        amount: outcome.approval.amount,
+        currencyCode: outcome.approval.currencyCode,
+      });
+      setModal("refundApprovalPending");
+      notify(t("pos.refundApproval.requestCreated", { id: outcome.approval.approvalRequestId.slice(-8) }));
+      refreshPaymentState();
+      return;
+    }
+    setModal(null);
+    if (outcome.roundingDifference) {
+      notify(t("pos.refund.roundingDifference", { amount: formatMoney(Math.abs(outcome.roundingDifference), settlementCurrencyCode, settlementMinorUnitDigits) }), "warning");
+    } else {
+      notify(t("pos.lineRefund.done", { number: outcome.creditNoteNumber || "", amount: formatMoney(outcome.refundAmount, settlementCurrencyCode, settlementMinorUnitDigits) }), "success");
+    }
+    refreshPaymentState();
   };
   const refundCurrentPayment = async () => {
     if (!refundDraft?.payment || !draftSalesOrderId) return;
@@ -2928,6 +2954,23 @@ export default function POSPage() {
               <X size={16} />
             </button>
           </div>
+        )}
+
+        {modal === "lineRefund" && draftSalesOrderId && (
+          <LineRefundDialog
+            companyId={currentCompanyId}
+            branchId={currentBranchId}
+            salesOrderId={draftSalesOrderId}
+            preferredPaymentId={refundDraft?.payment?.salesOrderPaymentId || null}
+            posShiftId={openShiftId}
+            canRefundDirectly={paymentsRefundPermissionQuery.hasPermission}
+            onClose={() => {
+              setRefundDraft(null);
+              setModal(null);
+            }}
+            onNoInvoice={() => setModal("refundPayment")}
+            onDone={handleLineRefundDone}
+          />
         )}
 
         <OrderDialogs

@@ -212,6 +212,88 @@ export async function printCustomerReceipt(
   return response.data;
 }
 
+// Phase 2c -- refund by lines: the credit note covers exactly the chosen lines (none = everything that remains) and the refund equals it.
+export type LineRefundLineInput = { originalInvoiceLineId: string; quantity: number };
+
+export type RefundableLine = {
+  originalInvoiceLineId: string;
+  lineNumber: number;
+  productName: string;
+  variantName: string;
+  quantity: number;
+  creditedQuantity: number;
+  reservedQuantity: number;
+  remainingQuantity: number;
+  lineGrossAmount: number;
+};
+
+export type RefundablePayment = {
+  salesOrderPaymentId: string;
+  methodName: string;
+  methodKind: string;
+  amount: number;
+  refundedAmount: number;
+  refundableAmount: number;
+};
+
+export type RefundableLinesResult = {
+  salesOrderId: string;
+  hasInvoice: boolean;
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  currencyCode: string | null;
+  currencyMinorUnitDigits: number;
+  netPaidAmount: number;
+  lines: RefundableLine[];
+  payments: RefundablePayment[];
+};
+
+export type LineRefundAllocation = { salesOrderPaymentId: string; methodName: string; methodKind: string; amount: number };
+
+export type LineRefundPreview = {
+  lines: { originalInvoiceLineId: string; productName: string; variantName: string; quantity: number; netAmount: number; taxAmount: number; grossAmount: number }[];
+  netAmount: number;
+  taxAmount: number;
+  grossAmount: number;
+  roundingDifference: number;
+  refundAmount: number;
+  currencyCode: string;
+  allocations: LineRefundAllocation[];
+  requiresOpenShift: boolean;
+};
+
+export type LineRefundOutcome = {
+  outcome: "Refunded" | "ApprovalRequired";
+  creditNoteId: string | null;
+  creditNoteNumber: string | null;
+  refundAmount: number;
+  roundingDifference: number;
+  allocations: LineRefundAllocation[];
+  approval: { approvalRequestId: string; status: string; expiresAtUtc: string; amount: number; currencyCode: string } | null;
+};
+
+export async function getRefundableLines(companyId: string, branchId: string, salesOrderId: string) {
+  const response = await httpClient.get<RefundableLinesResult>(`${salesOrdersUrl(companyId, branchId)}/${salesOrderId}/refundable-lines`);
+  return response.data;
+}
+
+export async function previewLineRefund(
+  companyId: string, branchId: string, salesOrderId: string, lines: LineRefundLineInput[], preferredPaymentId: string | null,
+) {
+  const response = await httpClient.post<LineRefundPreview>(`${salesOrdersUrl(companyId, branchId)}/${salesOrderId}/line-refunds/preview`, { lines, preferredPaymentId });
+  return response.data;
+}
+
+export async function refundOrderLines(
+  companyId: string, branchId: string, salesOrderId: string, idempotencyKey: string,
+  payload: { lines: LineRefundLineInput[]; preferredPaymentId: string | null; posShiftId: string | null; reason: string },
+) {
+  const response = await httpClient.post<LineRefundOutcome>(`${salesOrdersUrl(companyId, branchId)}/${salesOrderId}/line-refunds`, payload, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+  return response.data;
+}
+
 // The full credit note of an invoiced order (no lines = everything still creditable). One fixed reason and one key per order, so every
 // payment of a split-paid order refunds against the SAME note (a repeat returns it instead of issuing another).
 export async function issueFullCreditNote(companyId: string, branchId: string, salesOrderId: string) {

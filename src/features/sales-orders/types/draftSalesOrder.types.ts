@@ -192,6 +192,10 @@ export type DraftSalesOrder = {
   // The issued tax invoice (null until issued) and its credit/debit notes (order details only).
   invoice?: SalesOrderInvoiceSummary | null;
   notes?: SalesOrderInvoiceSummary[] | null;
+  // Phase 2c: what credit notes returned (and debit notes added), and the items returned.
+  creditedAmount?: number;
+  debitedAmount?: number;
+  returnedLines?: SalesOrderReturnedLine[];
 };
 
 export type SalesOrderInvoiceSummary = {
@@ -390,4 +394,12 @@ export type MergeSalesOrdersResponse = {
   salesOrder: DraftSalesOrder;
   mergedSalesOrderId: string;
   releasedRestaurantTableId: string | null;
+};
+
+export type SalesOrderReturnedLine = {
+  originalInvoiceLineId: string;
+  productName: string;
+  variantName: string;
+  quantity: number;
+  grossAmount: number;
 };

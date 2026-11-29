@@ -318,7 +318,24 @@ export default function SalesOrderDetailsPage() {
                         <GrandTotal label={t("salesOrders.details.total")} value={money(order.payableAmount)} />
                         {paymentState && (
                           <>
-                            <TotalRow label={t("salesOrders.details.paid")} value={money(paymentState.netPaidAmount)} />
+                            <TotalRow label={t("salesOrders.details.paid")} value={money(paymentState.grossPaidAmount ?? paymentState.netPaidAmount)} />
+                            {Number(paymentState.refundedAmount) > 0 && (
+                              <TotalRow label={t("salesOrders.details.refunded")} value={money(paymentState.refundedAmount)} />
+                            )}
+                            {(order.returnedLines ?? []).length > 0 && (
+                              <div className="my-1.5 rounded-lg border border-line bg-surface p-2 text-xs" data-testid="returned-lines">
+                                <div className="mb-1 font-bold text-ink">{t("salesOrders.details.returnedItems")}</div>
+                                {order.returnedLines.map((line) => (
+                                  <div key={line.originalInvoiceLineId} className="flex justify-between text-muted">
+                                    <span>
+                                      {line.productName}
+                                      {line.variantName && line.variantName !== line.productName ? ` · ${line.variantName}` : ""} × {line.quantity}
+                                    </span>
+                                    <span>{money(line.grossAmount)}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                             <TotalRow label={t("salesOrders.details.remaining")} value={money(paymentState.remainingAmount)} />
                             <PaidBar paid={paymentState.netPaidAmount} total={order.payableAmount} />
                           </>
