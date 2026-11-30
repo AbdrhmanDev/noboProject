@@ -70,6 +70,7 @@ import PlatformCompanyDetailsPage from "./Pages/PlatformCompanyDetailsPage/Platf
 import PlatformCompanyEntitlementsPage from "./Pages/PlatformCompanyEntitlementsPage/PlatformCompanyEntitlementsPage";
 import PlatformCompanyModulesPage from "./Pages/PlatformCompanyModulesPage/PlatformCompanyModulesPage";
 import PlatformFeaturesPage from "./Pages/PlatformFeaturesPage/PlatformFeaturesPage";
+import PlatformComplianceMonitoringPage from "./Pages/PlatformComplianceMonitoringPage/PlatformComplianceMonitoringPage";
 import PlatformStaffPage from "./Pages/PlatformStaffPage/PlatformStaffPage";
 import RegistrationsListPage from "./Pages/RegistrationsListPage/RegistrationsListPage";
 import CrmLeadsPage from "./features/crm/pages/CrmLeadsPage";
@@ -180,6 +181,7 @@ export default function App() {
               <Route path={ROUTES.PLATFORM_COMPANY_ENTITLEMENTS} element={protectedPage(<PlatformCompanyEntitlementsPage />)} />
               <Route path={ROUTES.PLATFORM_COMPANY_MODULES} element={protectedPage(<PlatformCompanyModulesPage />)} />
               <Route path={ROUTES.PLATFORM_FEATURES} element={protectedPage(<PlatformFeaturesPage />)} />
+              <Route path={ROUTES.PLATFORM_COMPLIANCE_MONITORING} element={protectedPage(<PlatformComplianceMonitoringPage />)} />
               <Route path={ROUTES.PLATFORM_STAFF} element={protectedPage(<PlatformStaffPage />)} />
               <Route path={ROUTES.PLATFORM_REGISTRATIONS} element={protectedPage(<RegistrationsListPage />)} />
               <Route path={ROUTES.CRM_LEADS} element={featurePage(<CrmLeadsPage />, FEATURE_CRM)} />

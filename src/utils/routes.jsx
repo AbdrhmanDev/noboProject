@@ -52,6 +52,7 @@ export const ROUTES = {
   PLATFORM_COMPANY_ENTITLEMENTS: "/platform/companies/:companyId/entitlements",
   PLATFORM_COMPANY_MODULES: "/platform/companies/:companyId/modules",
   PLATFORM_FEATURES: "/platform/features",
+  PLATFORM_COMPLIANCE_MONITORING: "/platform/zatca",
   PLATFORM_STAFF: "/platform/staff",
   PLATFORM_REGISTRATIONS: "/platform/registrations",
   PLATFORM_REGISTRATION_DETAILS: "/platform/registrations/:registrationId",

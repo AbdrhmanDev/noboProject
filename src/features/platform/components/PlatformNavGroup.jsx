@@ -1,7 +1,7 @@
-import { ClipboardList, Flag, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { ClipboardList, Flag, LayoutDashboard, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCurrentPlatformAccess } from "../hooks/usePlatform";
-import { PLATFORM_FEATURES_MANAGE, PLATFORM_REGISTRATIONS_VIEW, PLATFORM_STAFF_VIEW } from "../constants/platformPermissions";
+import { PLATFORM_COMPANIES_VIEW, PLATFORM_FEATURES_MANAGE, PLATFORM_REGISTRATIONS_VIEW, PLATFORM_STAFF_VIEW } from "../constants/platformPermissions";
 import { ROUTES } from "../../../utils/routes";
 import { NavGroup } from "../../../components/NavGroup";
 
@@ -16,6 +16,7 @@ export function PlatformNavGroup({ activePath, navigate, variant = "desktop", co
   const canViewStaff = (accessQuery.data?.permissions || []).includes(PLATFORM_STAFF_VIEW);
   const canViewRegistrations = (accessQuery.data?.permissions || []).includes(PLATFORM_REGISTRATIONS_VIEW);
   const canManageFeatures = (accessQuery.data?.permissions || []).includes(PLATFORM_FEATURES_MANAGE);
+  const canViewCompanies = (accessQuery.data?.permissions || []).includes(PLATFORM_COMPANIES_VIEW);
 
   // Overview uses the same PLATFORM_COMPANIES_VIEW-backed data as before (Customers moved to CrmNavGroup) -- gated on bare
   // platform staff status, same as the pre-existing Companies item was, not a new permission.
@@ -37,6 +38,13 @@ export function PlatformNavGroup({ activePath, navigate, variant = "desktop", co
       labelKey: "nav.platformRegistrations",
       icon: ClipboardList,
       visible: canViewRegistrations,
+    },
+    {
+      // ZATCA monitoring (M3): per-company ZATCA overview and drill-down
+      to: ROUTES.PLATFORM_COMPLIANCE_MONITORING,
+      labelKey: "nav.platformZatca",
+      icon: ShieldAlert,
+      visible: canViewCompanies,
     },
     {
       to: ROUTES.PLATFORM_FEATURES,

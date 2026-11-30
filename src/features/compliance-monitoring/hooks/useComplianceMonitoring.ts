@@ -5,6 +5,8 @@ import {
   getCompanyComplianceMonitoring,
   getComplianceAlertSummary,
   listCompanyComplianceProblems,
+  listPlatformComplianceCompanies,
+  listPlatformComplianceDocuments,
   type MonitoringFilters,
 } from "../api/complianceMonitoringApi";
 
@@ -44,6 +46,26 @@ export function useComplianceAlerts(companyId: string | null | undefined, branch
     queryFn: () => getComplianceAlertSummary(companyId!, branchId),
     enabled: Boolean(feature && enabled && companyId),
     refetchInterval: 60_000,
+    retry: false,
+  });
+}
+
+// ---- M3: the platform overview (platform staff; no company flag -- the server lists Phase 2 companies only)
+export function usePlatformComplianceCompanies(filters: { fromUtc: string; toUtc: string; search?: string }) {
+  return useInfiniteQuery({
+    queryKey: ["platform", "compliance", "monitoring", "companies", filters],
+    queryFn: ({ pageParam }) => listPlatformComplianceCompanies(filters, pageParam),
+    initialPageParam: null as { companyName: string; companyId: string } | null,
+    getNextPageParam: (last) => last.next,
+  });
+}
+
+export function usePlatformComplianceDocuments(filters: { fromUtc: string; toUtc: string; companyId?: string | null; badge?: string | null }) {
+  return useInfiniteQuery({
+    queryKey: ["platform", "compliance", "monitoring", "documents", filters],
+    queryFn: ({ pageParam }) => listPlatformComplianceDocuments(filters, pageParam),
+    initialPageParam: null as { issuedAtUtc: string; invoiceId: string } | null,
+    getNextPageParam: (last) => last.next,
     retry: false,
   });
 }

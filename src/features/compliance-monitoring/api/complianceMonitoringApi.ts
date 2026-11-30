@@ -126,3 +126,44 @@ export async function getComplianceAlertSummary(companyId: string, branchId?: st
   const response = await httpClient.get<ComplianceAlertSummary>(`${monitoringUrl(companyId)}/alerts`, { params: { branchId: branchId || undefined } });
   return response.data;
 }
+
+// ---- M3: the platform overview (Platform.Companies.View)
+
+export type PlatformComplianceCompany = {
+  companyId: string;
+  companyName: string;
+  billingRegime: string | null;
+  activeBranches: number;
+  onboardedBranches: number;
+  environments: string[];
+  certificateExpiresAtUtc: string | null;
+  certificateDaysLeft: number | null;
+  certificateAlert: string;
+  total: number;
+  counts: { badge: string; count: number }[];
+  late: number;
+};
+
+export type PlatformCompanyCursor = { companyName: string; companyId: string };
+export type PlatformComplianceCompanyPage = { fromUtc: string; toUtc: string; items: PlatformComplianceCompany[]; next: PlatformCompanyCursor | null };
+export type PlatformComplianceDocumentPage = { items: { companyId: string; companyName: string; document: ComplianceListItem }[]; next: ComplianceListCursor | null };
+
+export async function listPlatformComplianceCompanies(filters: { fromUtc: string; toUtc: string; search?: string }, after?: PlatformCompanyCursor | null) {
+  const response = await httpClient.get<PlatformComplianceCompanyPage>("/api/platform/compliance/monitoring/companies", {
+    params: { from: filters.fromUtc, to: filters.toUtc, search: filters.search || undefined, afterName: after?.companyName, afterCompanyId: after?.companyId, take: 50 },
+  });
+  return response.data;
+}
+
+export async function listPlatformComplianceDocuments(
+  filters: { fromUtc: string; toUtc: string; companyId?: string | null; badge?: string | null },
+  after?: ComplianceListCursor | null,
+) {
+  const response = await httpClient.get<PlatformComplianceDocumentPage>("/api/platform/compliance/monitoring/documents", {
+    params: {
+      from: filters.fromUtc, to: filters.toUtc, companyId: filters.companyId || undefined, badge: filters.badge || undefined,
+      afterIssuedAt: after?.issuedAtUtc, afterInvoiceId: after?.invoiceId, take: 50,
+    },
+  });
+  return response.data;
+}
