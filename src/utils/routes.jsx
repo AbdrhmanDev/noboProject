@@ -34,6 +34,7 @@ export const ROUTES = {
   BRANCHES_ADMIN: "/branches/admin",
   GENERATION_UNITS_ADMIN: "/compliance/generation-units",
   COMPANY_COMPLIANCE_SETTINGS: "/compliance/company-settings",
+  COMPLIANCE_MONITORING: "/compliance/monitoring",
   INVENTORY: "/inventory",
   INVENTORY_ADMIN: "/inventory/admin",
   CUSTOMERS: "/customers",

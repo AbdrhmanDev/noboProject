@@ -102,6 +102,7 @@ import { getOrderPrimaryAction } from "../../features/pos/components/order/getOr
 import { SCOPE_PRIORITY, SHORTCUT_SCOPES } from "../../features/shortcuts/registry";
 import { useShortcutScope } from "../../features/shortcuts/useShortcuts";
 import { ShortcutHint } from "../../features/shortcuts/components/ShortcutHint";
+import { ComplianceAlertBanner } from "../../features/compliance-monitoring/components/ComplianceAlertBanner";
 import { getFocusableGridItems, ROVING_ITEM_SELECTOR } from "../../features/shortcuts/rovingFocus";
 import {
   CATALOG_MANAGE_PERMISSION,
@@ -2613,6 +2614,8 @@ export default function POSPage() {
       <main className="pos-root min-w-0 flex-1">
         <PosOperationalGate>
           <div className="mx-auto w-full max-w-[2200px] space-y-2">
+          {/* ZATCA monitoring (M2): one short line, only while documents of this branch need a person or its certificate is near expiry */}
+          <ComplianceAlertBanner companyId={currentCompanyId} branchId={currentBranchId} variant="pos" />
           <header className="flex items-center gap-2 rounded-pos-lg border border-pos-border bg-pos-card p-1.5">
             {phase === "payment" ? (
               // Same toolbar row the Order phase uses (already part of --pos-chrome's budget), so

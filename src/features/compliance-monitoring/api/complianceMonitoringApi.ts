@@ -39,3 +39,77 @@ export async function getOrderDocumentsCompliance(companyId: string, branchId: s
   );
   return response.data;
 }
+
+// ---- M2: the company ZATCA page and the banners
+
+export type ComplianceListItem = {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceType: string;
+  salesOrderId: string;
+  branchId: string;
+  branchName: string;
+  badge: ComplianceBadge | string;
+  status: string;
+  issuedAtUtc: string;
+  deadlineUtc: string | null;
+  isLate: boolean;
+  isSimulation: boolean;
+  submissionAttempts: number;
+  code: string | null;
+  message: string | null;
+  warnings: string[];
+};
+
+export type CompanyComplianceMonitoring = {
+  tracked: boolean;
+  fromUtc: string;
+  toUtc: string;
+  total: number;
+  counts: { badge: string; count: number }[];
+  lateCount: number;
+  late: ComplianceListItem[];
+};
+
+export type ComplianceListCursor = { issuedAtUtc: string; invoiceId: string };
+
+export type ComplianceProblemPage = { items: ComplianceListItem[]; next: ComplianceListCursor | null };
+
+export type ComplianceAlertSummary = {
+  tracked: boolean;
+  rejected: number;
+  unresolved: number;
+  preparationFailed: number;
+  late: number;
+  retryingLong: number;
+  certificateExpiresAtUtc: string | null;
+  certificateDaysLeft: number | null;
+  certificateAlert: "None" | "Due30" | "Due7" | "Due1" | "Expired" | string;
+  canManage: boolean;
+};
+
+export type MonitoringFilters = { branchId?: string | null; fromUtc: string; toUtc: string };
+
+const monitoringUrl = (companyId: string) => `/api/companies/${companyId}/compliance/monitoring`;
+
+export async function getCompanyComplianceMonitoring(companyId: string, filters: MonitoringFilters) {
+  const response = await httpClient.get<CompanyComplianceMonitoring>(monitoringUrl(companyId), {
+    params: { branchId: filters.branchId || undefined, from: filters.fromUtc, to: filters.toUtc },
+  });
+  return response.data;
+}
+
+export async function listCompanyComplianceProblems(companyId: string, filters: MonitoringFilters & { badge?: string | null }, after?: ComplianceListCursor | null) {
+  const response = await httpClient.get<ComplianceProblemPage>(`${monitoringUrl(companyId)}/problems`, {
+    params: {
+      branchId: filters.branchId || undefined, from: filters.fromUtc, to: filters.toUtc, badge: filters.badge || undefined,
+      afterIssuedAt: after?.issuedAtUtc, afterInvoiceId: after?.invoiceId, take: 50,
+    },
+  });
+  return response.data;
+}
+
+export async function getComplianceAlertSummary(companyId: string, branchId?: string | null) {
+  const response = await httpClient.get<ComplianceAlertSummary>(`${monitoringUrl(companyId)}/alerts`, { params: { branchId: branchId || undefined } });
+  return response.data;
+}

@@ -9,6 +9,8 @@ import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
 import { VatNumberMissingBanner } from "../../features/tax/components/VatNumberMissingBanner";
+import { ComplianceAlertBanner } from "../../features/compliance-monitoring/components/ComplianceAlertBanner";
+import { COMPLIANCE_MANAGE_PERMISSION } from "../../features/authorization/constants/applicationPermissions";
 import { useSalesOrders, useSalesOverview } from "../../features/sales/hooks/useSalesOrders";
 import { useSalesRankings } from "../../features/sales/hooks/useSalesRankings";
 import { presetDateRange } from "../../features/sales/utils/dateRangePresets";
@@ -72,6 +74,8 @@ export default function Dashboard({ onLogout }) {
     : t("dash.welcome");
 
   const permissionQuery = useHasPermission(currentCompanyId, SALES_ORDERS_VIEW_PERMISSION);
+  // ZATCA monitoring (M2): the dashboard banner is for Compliance.Manage users only.
+  const canManageCompliance = useHasPermission(currentCompanyId, COMPLIANCE_MANAGE_PERMISSION).hasPermission;
   const canQuery =
     Boolean(currentCompanyId) && Boolean(currentBranchId) && !permissionQuery.isLoading && permissionQuery.hasPermission;
 
@@ -145,6 +149,7 @@ export default function Dashboard({ onLogout }) {
       ) : (
         <div className="space-y-3.5">
           <VatNumberMissingBanner companyId={currentCompanyId} />
+          <ComplianceAlertBanner companyId={currentCompanyId} enabled={canManageCompliance} />
           {/* Greeting + period */}
           <header className="flex flex-wrap items-end justify-between gap-3 pb-1">
             <div className="min-w-0">

@@ -27,6 +27,7 @@ export const NAV_ITEMS = [
   // `feature`: also needs this feature flag (Platform -> Features); flags never grant, they only gate.
   { icon: Cpu, labelKey: "nav.generationUnits", to: ROUTES.GENERATION_UNITS_ADMIN, permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 },
   { icon: Shield, labelKey: "nav.companyComplianceSettings", to: ROUTES.COMPANY_COMPLIANCE_SETTINGS, permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 },
+  { icon: ShieldAlert, labelKey: "nav.complianceMonitoring", to: ROUTES.COMPLIANCE_MONITORING, permission: "Compliance.Manage", feature: FEATURE_ZATCA_PHASE2 },
   { icon: ShieldHalf, labelKey: "nav.companyProfile", to: ROUTES.COMPANY_PROFILE, permission: "CompanyProfile.View" },
   { icon: Printer, labelKey: "nav.devices", kind: "group", module: "devices" },
   { icon: Armchair, labelKey: "nav.restaurant", kind: "group", module: "restaurant" },
