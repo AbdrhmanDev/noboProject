@@ -6,6 +6,8 @@ import { formatDateTime } from "../../shared/utils/formatters";
 import { LoadingState, ErrorState } from "../../shared/components/ui";
 import { getIssuedInvoiceRenderedDocument } from "../../features/invoice-templates/api/invoiceTemplatesApi";
 import { RenderedDocumentPreview } from "../../features/invoice-templates/components/RenderedDocumentPreview";
+import { ComplianceStatusBadge } from "../../features/compliance-monitoring/components/ComplianceStatusBadge";
+import { useOrderCompliance } from "../../features/compliance-monitoring/hooks/useOrderCompliance";
 
 // The order's issued tax invoice (and its credit/debit notes): number, type, date, and "View / Print A4" -- the same invoice from its
 // own snapshot (lines, totals, QR), only laid out on A4. Printing uses the browser's print dialog on the A4 sheet only.
@@ -49,10 +51,13 @@ function A4Dialog({ companyId, branchId, document: doc, onClose }) {
   );
 }
 
-export function OrderInvoicePanel({ companyId, branchId, invoice, notes }) {
+export function OrderInvoicePanel({ companyId, branchId, salesOrderId, invoice, notes }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(null);
   const documents = [invoice, ...(notes ?? [])].filter(Boolean);
+  // ZATCA monitoring (M1): asked only while zatca.phase2 is on; a company not on KSA Phase 2 gets tracked = false and sees nothing new.
+  const compliance = useOrderCompliance(companyId, branchId, salesOrderId, documents.length > 0);
+  const statusOf = (invoiceId) => (compliance.data?.tracked ? compliance.data.documents.find((d) => d.invoiceId === invoiceId)?.compliance : null);
   if (documents.length === 0) return null;
 
   return (
@@ -67,6 +72,7 @@ export function OrderInvoicePanel({ companyId, branchId, invoice, notes }) {
               <span className="font-black text-ink" dir="ltr">{doc.invoiceNumber}</span>
               <span className="text-xs text-muted">{t(`salesOrders.invoice.type.${doc.invoiceType}`)}</span>
               <span className="text-xs text-subtle">{formatDateTime(doc.issuedAtUtc)}</span>
+              <ComplianceStatusBadge companyId={companyId} branchId={branchId} salesOrderId={salesOrderId} document={doc} compliance={statusOf(doc.invoiceId)} />
             </span>
             <button
               type="button"

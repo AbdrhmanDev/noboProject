@@ -228,7 +228,7 @@ export default function SalesOrderDetailsPage() {
               )}
 
               {(order.invoice || order.notes?.length > 0) && (
-                <OrderInvoicePanel companyId={currentCompanyId} branchId={currentBranchId} invoice={order.invoice} notes={order.notes} />
+                <OrderInvoicePanel companyId={currentCompanyId} branchId={currentBranchId} salesOrderId={orderId} invoice={order.invoice} notes={order.notes} />
               )}
 
               {/* Notebook */}
