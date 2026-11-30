@@ -59,6 +59,11 @@ export type ComplianceListItem = {
   code: string | null;
   message: string | null;
   warnings: string[];
+  // "Mark as handled" (Rejected documents)
+  canMarkHandled: boolean;
+  handledAtUtc: string | null;
+  handledBy: string | null;
+  handledNote: string | null;
 };
 
 export type CompanyComplianceMonitoring = {
@@ -106,6 +111,14 @@ export async function listCompanyComplianceProblems(companyId: string, filters: 
       afterIssuedAt: after?.issuedAtUtc, afterInvoiceId: after?.invoiceId, take: 50,
     },
   });
+  return response.data;
+}
+
+// Compliance.Manage closes a rejected document's alert with a note (audited); the document stays rejected.
+export async function markComplianceDocumentHandled(companyId: string, invoiceId: string, note: string) {
+  const response = await httpClient.post<{ closedAtUtc: string; closedBy: string; note: string }>(
+    `${monitoringUrl(companyId)}/documents/${invoiceId}/handled`, { note },
+  );
   return response.data;
 }
 

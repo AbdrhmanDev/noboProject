@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Activity } from "lucide-react";
 import AppLayout from "../../../components/AppLayout";
@@ -11,7 +12,8 @@ import { useMyBranches } from "../../branches/hooks/useBranches";
 import { COMPLIANCE_MANAGE_PERMISSION } from "../../authorization/constants/applicationPermissions";
 import { useOnboardingOverview } from "../../compliance-settings/hooks/useCompanyCompliance";
 import { ROUTES, salesOrderDetailsPath } from "../../../utils/routes";
-import { useCompanyComplianceMonitoring, useComplianceProblems } from "../hooks/useComplianceMonitoring";
+import { monitoringQueryKeys, useCompanyComplianceMonitoring, useComplianceProblems } from "../hooks/useComplianceMonitoring";
+import { markComplianceDocumentHandled } from "../api/complianceMonitoringApi";
 
 // ZATCA monitoring (M2): the company's ZATCA page (Compliance.Manage, zatca.phase2). Counts per status for a range, the late Simplified
 // documents (past 24h), the paged problem list (failed / warnings / rejected / unresolved) and each branch's certificate expiry.
@@ -36,7 +38,56 @@ function rangeOf(days) {
   return { fromUtc: from.toISOString(), toUtc: to.toISOString() };
 }
 
-function DocumentTable({ items, t, emptyText }) {
+// "Mark as handled" for a rejected document: a required note, then the row shows when and why (and the banner stops counting it).
+function MarkHandled({ companyId, item, t }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (item.handledAtUtc) {
+    return (
+      <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300" data-testid="handled-info">
+        {t("zatcaMonitoring.handledInfo", { when: formatDateTime(item.handledAtUtc), who: item.handledBy || "-" })}
+        {item.handledNote && <div className="text-muted" dir="auto">{item.handledNote}</div>}
+      </div>
+    );
+  }
+  if (!item.canMarkHandled) return null;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-1 h-7 rounded-lg border border-line px-2 text-[11px] font-bold text-ink hover:bg-hover">
+        {t("zatcaMonitoring.markHandled")}
+      </button>
+    );
+  }
+  const submit = async () => {
+    if (!note.trim()) return setError(t("zatcaMonitoring.noteRequired"));
+    setBusy(true);
+    setError("");
+    try {
+      await markComplianceDocumentHandled(companyId, item.invoiceId, note.trim());
+      queryClient.invalidateQueries({ queryKey: monitoringQueryKeys.all(companyId) });
+    } catch (failure) {
+      setError(failure?.message || t("zatcaMonitoring.markHandledFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-1 space-y-1">
+      <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} placeholder={t("zatcaMonitoring.notePlaceholder")}
+        className="h-14 w-full min-w-[220px] rounded-lg border border-line bg-surface p-2 text-[11px] text-ink" />
+      <div className="flex gap-1">
+        <button type="button" disabled={busy} onClick={submit} className="h-7 rounded-lg bg-accent px-2 text-[11px] font-bold text-white disabled:opacity-50">{t("zatcaMonitoring.confirmHandled")}</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-7 rounded-lg border border-line px-2 text-[11px] text-ink">{t("zatcaStatus.close")}</button>
+      </div>
+      {error && <div className="text-[11px] text-rose-700 dark:text-rose-300">{error}</div>}
+    </div>
+  );
+}
+
+function DocumentTable({ items, t, emptyText, companyId }) {
   if (!items?.length) return <p className="py-3 text-center text-xs text-muted">{emptyText}</p>;
   return (
     <div className="overflow-x-auto">
@@ -70,6 +121,7 @@ function DocumentTable({ items, t, emptyText }) {
                 {item.code && <div className="font-bold" dir="ltr">{item.code}</div>}
                 {item.message && <div className="text-muted">{item.message}</div>}
                 {item.warnings?.map((warning) => <div key={warning} className="text-amber-700 dark:text-amber-300" dir="ltr">{warning}</div>)}
+                {companyId && <MarkHandled companyId={companyId} item={item} t={t} />}
               </td>
             </tr>
           ))}
@@ -160,7 +212,7 @@ export function ComplianceMonitoringPage() {
                 </div>
               </div>
               {problems.isLoading ? <LoadingState label={t("zatcaMonitoring.loading")} /> : (
-                <DocumentTable items={problemItems} t={t} emptyText={t("zatcaMonitoring.problemsEmpty")} />
+                <DocumentTable items={problemItems} t={t} emptyText={t("zatcaMonitoring.problemsEmpty")} companyId={currentCompanyId} />
               )}
               {problems.hasNextPage && (
                 <button type="button" onClick={() => problems.fetchNextPage()} disabled={problems.isFetchingNextPage}
