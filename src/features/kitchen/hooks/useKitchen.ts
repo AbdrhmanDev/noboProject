@@ -381,6 +381,8 @@ export function useAllOpenKitchenTickets(
   branchId: string | null | undefined,
   stations: OperationalKitchenStation[],
   enabled = true,
+  // How often to re-check for new orders (ms). The kitchen board passes a short interval.
+  refetchIntervalMs = 15000,
 ) {
   const active = enabled && Boolean(companyId) && Boolean(branchId);
   const results = useQueries({
@@ -389,7 +391,7 @@ export function useAllOpenKitchenTickets(
       queryFn: () =>
         getOpenKitchenTickets(companyId as string, branchId as string, station.kitchenStationId),
       enabled: active,
-      refetchInterval: active ? 15000 : (false as const),
+      refetchInterval: active ? refetchIntervalMs : (false as const),
     })),
   });
 

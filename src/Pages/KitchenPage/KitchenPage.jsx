@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Settings, VolumeX } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
+import { useMyBranches } from "../../features/branches/hooks/useBranches";
 import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
 import {
@@ -14,50 +15,45 @@ import {
   useOperationalKitchenStations,
   usePrintJobsByDocumentId,
 } from "../../features/kitchen/hooks/useKitchen";
+import { useNewOrderAlarm } from "../../features/kitchen/hooks/useNewOrderAlarm";
 import { KitchenTicketCard } from "../../features/kitchen/components/KitchenTicketCard";
 import { ROUTES } from "../../utils/routes";
+import "../../features/kitchen/styles/kitchen-board.css";
 
 const KITCHEN_VIEW_PERMISSION = "Kitchen.View";
 const KITCHEN_MANAGE_PERMISSION = "Kitchen.Manage";
 
-// Card footprint used to work out how many orders fit on one screen.
-const CARD_MIN_WIDTH = 300;
-const CARD_HEIGHT = 420;
-const GRID_GAP = 16;
-// Room kept under the board for the pager and the page's bottom padding.
-const BOARD_BOTTOM_RESERVE = 96;
+// Check for new orders this often. The API has no push yet, so this is as "live" as it gets.
+const POLL_MS = 5000;
+// Smallest ticket the board lays out; the grid fits as many as these allow, then pages.
+const CARD_MIN_WIDTH = 250;
+const CARD_MIN_HEIGHT = 270;
+const GRID_GAP = 12;
+// Ticket header + button + paddings: the rest of the card height is left for its items.
+const CARD_CHROME = 138;
+// The item summary column only shows on wide screens.
+const SIDE_MIN_BOARD_WIDTH = 1100;
 
-// How many card columns / rows fit in the board's box, so one page is exactly one screen.
-function useBoardCapacity(dependency) {
-  const boardRef = useRef(null);
-  const [capacity, setCapacity] = useState({ cols: 3, rows: 1 });
+const TARGET_OPTIONS = [5, 10, 15, 20, 25, 30, 45];
+const TARGET_STORAGE_KEY = "nobo.kds.targetMinutes";
+const DEFAULT_TARGET = 15;
 
-  useEffect(() => {
-    const measure = () => {
-      const board = boardRef.current;
-      if (!board) return;
+const readStorage = (key) => {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const writeStorage = (key, value) => {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // storage unavailable: the value just isn't remembered
+  }
+};
 
-      const height = window.innerHeight - board.getBoundingClientRect().top - BOARD_BOTTOM_RESERVE;
-      const cols = Math.max(1, Math.floor((board.clientWidth + GRID_GAP) / (CARD_MIN_WIDTH + GRID_GAP)));
-      const rows = Math.max(1, Math.floor((height + GRID_GAP) / (CARD_HEIGHT + GRID_GAP)));
-      setCapacity((current) => (current.cols === cols && current.rows === rows ? current : { cols, rows }));
-    };
-
-    measure();
-    window.addEventListener("resize", measure);
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    if (observer && boardRef.current) observer.observe(boardRef.current);
-
-    return () => {
-      window.removeEventListener("resize", measure);
-      observer?.disconnect();
-    };
-  }, [dependency]);
-
-  return [boardRef, capacity];
-}
-
-// Current time, refreshed every second, for the header clock and each ticket's waiting time.
+// Current time, refreshed every second (clock, timers, alarm expiry).
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -67,90 +63,188 @@ function useNow() {
   return now;
 }
 
-// Big clock and today's date, in the UI language, Gregorian calendar, Latin digits, device time zone.
+// The board fills the screen from its top edge down; the grid inside is measured so one page is
+// exactly what fits -- nothing on this screen scrolls.
+function useBoardLayout(dependency) {
+  const rootRef = useRef(null);
+  const gridRef = useRef(null);
+  const [layout, setLayout] = useState({ height: 600, width: 1200, cols: 3, rows: 2, cardHeight: 300 });
+
+  useEffect(() => {
+    const measure = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const height = Math.max(460, Math.floor(window.innerHeight - root.getBoundingClientRect().top - 12));
+      const grid = gridRef.current;
+      const gridWidth = grid?.clientWidth || root.clientWidth;
+      const gridHeight = grid?.clientHeight || height - 200;
+      const cols = Math.max(1, Math.floor((gridWidth + GRID_GAP) / (CARD_MIN_WIDTH + GRID_GAP)));
+      const rows = Math.max(1, Math.floor((gridHeight + GRID_GAP) / (CARD_MIN_HEIGHT + GRID_GAP)));
+      const cardHeight = (gridHeight - GRID_GAP * (rows - 1)) / rows;
+      setLayout((current) =>
+        current.height === height &&
+        current.width === root.clientWidth &&
+        current.cols === cols &&
+        current.rows === rows &&
+        Math.abs(current.cardHeight - cardHeight) < 1
+          ? current
+          : { height, width: root.clientWidth, cols, rows, cardHeight },
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (rootRef.current) observer.observe(rootRef.current);
+    if (gridRef.current) observer.observe(gridRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [dependency]);
+
+  return [rootRef, gridRef, layout];
+}
+
+// Orders finished today on this device. The API has no "ready today" count yet, so it is kept
+// per branch and per day in this browser.
+function useReadyToday(branchId, now) {
+  const day = new Date(now).toDateString();
+  const key = `nobo.kds.readyToday.${branchId || ""}.${day}`;
+  const [state, setState] = useState(() => ({ key, count: Number(readStorage(key)) || 0 }));
+  if (state.key !== key) setState({ key, count: Number(readStorage(key)) || 0 });
+  const add = () =>
+    setState((current) => {
+      const count = current.count + 1;
+      writeStorage(current.key, String(count));
+      return { ...current, count };
+    });
+  return [state.key === key ? state.count : 0, add];
+}
+
 function KitchenClock({ now }) {
   const { lang } = useI18n();
   const locale = `${lang}-u-ca-gregory-nu-latn`;
   const date = new Date(now);
   return (
-    <div className="text-end leading-tight">
-      <div className="text-[26px] font-black tabular-nums text-ink">
-        {new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(date)}
-      </div>
-      <div className="text-sm font-bold text-muted">
-        {new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date)}
-      </div>
+    <div className="kds-clock">
+      <b>{new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(date)}</b>
+      <span>{new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date)}</span>
     </div>
   );
 }
 
-function SectionTab({ label, count, active, onClick }) {
+function TargetPicker({ value, onChange }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-sm font-bold transition ${
-        active
-          ? "border-accent bg-accent text-white shadow-[var(--shadow-surface)]"
-          : "border-line bg-surface text-muted hover:border-line-strong hover:bg-hover hover:text-ink"
-      }`}
-    >
-      {label}
-      <span
-        className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-black ${
-          active ? "bg-white/25 text-white" : "bg-inset text-muted"
-        }`}
-      >
-        {count}
-      </span>
-    </button>
+    <div className="kds-target">
+      {t("kitchen.board.target")}
+      <button type="button" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        {t("kitchen.board.minutes", { count: value })}
+      </button>
+      {open && (
+        <div className="kds-target-menu" role="menu">
+          {TARGET_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-pressed={option === value}
+              onClick={() => {
+                onChange(option);
+                setOpen(false);
+              }}
+            >
+              {t("kitchen.board.minutes", { count: option })}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
-function Pager({ page, pageCount, onChange }) {
+function ItemSummary({ tickets }) {
   const { t } = useI18n();
-  if (pageCount <= 1) return null;
-
-  const pages = Array.from({ length: pageCount }, (_, index) => index);
-  const btn =
-    "grid h-10 min-w-10 place-items-center rounded-xl border px-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40";
+  const [filter, setFilter] = useState("all");
+  const rows = useMemo(() => {
+    const totals = new Map();
+    for (const ticket of tickets) {
+      if (filter === "new" && ticket.status !== "New") continue;
+      if (filter === "preparing" && ticket.status === "New") continue;
+      for (const item of ticket.items) {
+        const name =
+          item.variantName && item.variantName !== item.productName
+            ? `${item.productName} · ${item.variantName}`
+            : item.productName;
+        totals.set(name, (totals.get(name) || 0) + Number(item.quantity));
+      }
+    }
+    return [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  }, [tickets, filter]);
+  const hot = rows.length ? Math.max(2, rows[0][1]) : Infinity;
 
   return (
-    <nav className="flex items-center justify-center gap-2" aria-label={t("kitchen.pager.navLabel")}>
+    <aside className="kds-side">
+      <h2>{t("kitchen.board.summary")}</h2>
+      <p>{t("kitchen.board.summaryHint")}</p>
+      <div className="kds-seg">
+        {["all", "new", "preparing"].map((value) => (
+          <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+            {t(`kitchen.board.filter.${value}`)}
+          </button>
+        ))}
+      </div>
+      <div className="kds-agg">
+        {rows.length ? (
+          rows.map(([name, quantity]) => (
+            <div key={name} className={`kds-ag ${quantity >= hot ? "is-hot" : ""}`}>
+              <span>{name}</span>
+              <b>{quantity}</b>
+            </div>
+          ))
+        ) : (
+          <div className="kds-agg-empty">{t("kitchen.board.summaryEmpty")}</div>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function Pager({ page, pageCount, total, onChange }) {
+  const { t } = useI18n();
+  return (
+    <nav className="kds-pager" aria-label={t("kitchen.pager.navLabel")}>
       <button
         type="button"
+        className="kds-pg"
         onClick={() => onChange(page - 1)}
         disabled={page === 0}
         aria-label={t("kitchen.pager.previousPage")}
-        className={`${btn} border-line bg-surface text-muted hover:border-accent-line hover:text-ink`}
       >
-        <ChevronRight size={18} />
+        <ChevronRight size={18} strokeWidth={3} />
       </button>
-      {pages.map((index) => (
+      {Array.from({ length: pageCount }, (_, index) => (
         <button
           key={index}
           type="button"
+          className="kds-pg"
           onClick={() => onChange(index)}
           aria-current={index === page ? "page" : undefined}
-          className={`${btn} ${
-            index === page
-              ? "border-accent bg-accent text-white"
-              : "border-line bg-surface text-muted hover:border-accent-line hover:text-ink"
-          }`}
         >
           {index + 1}
         </button>
       ))}
       <button
         type="button"
+        className="kds-pg is-next"
         onClick={() => onChange(page + 1)}
-        disabled={page === pageCount - 1}
+        disabled={page >= pageCount - 1}
         aria-label={t("kitchen.pager.nextPage")}
-        className={`${btn} border-line bg-surface text-muted hover:border-accent-line hover:text-ink`}
       >
-        <ChevronLeft size={18} />
+        <ChevronLeft size={18} strokeWidth={3} />
       </button>
+      <span className="kds-pinfo">{t("kitchen.board.pageInfo", { page: page + 1, pages: pageCount, count: total })}</span>
     </nav>
   );
 }
@@ -160,14 +254,24 @@ export default function KitchenPage() {
   const navigate = useNavigate();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
-  const [page, setPage] = useState(0);
-  // "all", or the id of one section (= kitchen station) whose products this tab shows.
-  const [sectionId, setSectionId] = useState("all");
-  const [toast, setToast] = useState("");
-  // Tickets the cook tapped as done. Hidden at once (before the API answers); they drop out of
-  // the open list on the next poll anyway. Removed from this set again only if the API call fails.
-  const [doneIds, setDoneIds] = useState(() => new Set());
+  const { data: branches = [] } = useMyBranches(currentCompanyId);
+  const branchName = branches.find((branch) => branch.branchId === currentBranchId)?.name;
   const now = useNow();
+  const [page, setPage] = useState(0);
+  // "all", or one station's id (orders reach each station through the kitchen routes setup).
+  const [sectionId, setSectionId] = useState("all");
+  // "all" | "new" | "preparing" | "late" -- the status counters double as filters.
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [targetMinutes, setTargetMinutes] = useState(
+    () => Number(readStorage(TARGET_STORAGE_KEY)) || DEFAULT_TARGET,
+  );
+  const [toast, setToast] = useState("");
+  // Optimistic state while the API answers: started tickets show as preparing, ready ones leave.
+  const [startedIds, setStartedIds] = useState(() => new Set());
+  const [doneIds, setDoneIds] = useState(() => new Set());
+  const [busyIds, setBusyIds] = useState(() => new Set());
+  const [readyToday, addReadyToday] = useReadyToday(currentBranchId, now);
+
   const viewPermissionQuery = useHasPermission(currentCompanyId, KITCHEN_VIEW_PERMISSION);
   const managePermissionQuery = useHasPermission(currentCompanyId, KITCHEN_MANAGE_PERMISSION);
   const canLoadKitchen =
@@ -176,220 +280,287 @@ export default function KitchenPage() {
     !viewPermissionQuery.isLoading &&
     !viewPermissionQuery.isError &&
     viewPermissionQuery.hasPermission;
+  const canManage = !managePermissionQuery.isLoading && managePermissionQuery.hasPermission;
   const stationsQuery = useOperationalKitchenStations(currentCompanyId, currentBranchId, canLoadKitchen);
   const stations = useMemo(() => stationsQuery.data || [], [stationsQuery.data]);
 
-  // P9.2: kitchen ticket print status is read-only and additive -- GET .../print-jobs itself
-  // requires Devices.View (a DIFFERENT permission from Kitchen.View/Manage), so it is only
-  // requested at all once the viewer is confirmed to hold it; otherwise the whole section is
-  // omitted from every card rather than surfacing a 403.
+  // Print status needs Devices.View (a different permission); without it the row is left out.
   const devicesViewPermissionQuery = useHasPermission(currentCompanyId, "Devices.View");
   const showPrintStatus = Boolean(devicesViewPermissionQuery.hasPermission);
   const kitchenPrintJobsQuery = useKitchenTicketPrintJobs(currentCompanyId, currentBranchId, canLoadKitchen && showPrintStatus);
   const printJobsByTicketId = usePrintJobsByDocumentId(kitchenPrintJobsQuery.data);
 
-  // Every active station's open tickets, merged into one queue (oldest first).
-  const board = useAllOpenKitchenTickets(currentCompanyId, currentBranchId, stations, canLoadKitchen);
+  const board = useAllOpenKitchenTickets(currentCompanyId, currentBranchId, stations, canLoadKitchen, POLL_MS);
   const allTickets = useMemo(
     () =>
       board.tickets
         .filter((ticket) => !doneIds.has(ticket.kitchenTicketId))
-        .sort((a, b) => new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime()),
-    [board.tickets, doneIds],
+        .map((ticket) =>
+          ticket.status === "New" && startedIds.has(ticket.kitchenTicketId) ? { ...ticket, status: "Preparing" } : ticket,
+        ),
+    [board.tickets, doneIds, startedIds],
   );
+  const { freshIds, soundReady } = useNewOrderAlarm(allTickets, !board.isLoading && stations.length > 0, now);
+
   const activeSectionId =
-    sectionId === "all" || stations.some((station) => station.kitchenStationId === sectionId)
-      ? sectionId
-      : "all";
-  const tickets = useMemo(
-    () =>
-      activeSectionId === "all"
-        ? allTickets
-        : allTickets.filter((ticket) => ticket.kitchenStationId === activeSectionId),
-    [activeSectionId, allTickets],
-  );
-  const sectionCounts = useMemo(() => {
-    const counts = {};
-    for (const ticket of allTickets) {
-      counts[ticket.kitchenStationId] = (counts[ticket.kitchenStationId] || 0) + 1;
-    }
-    return counts;
-  }, [allTickets]);
-  const selectSection = (id) => {
-    setSectionId(id);
-    setPage(0);
-  };
-  const { start: startMutation, ready: readyMutation } = useKitchenTicketActions(
-    currentCompanyId,
-    currentBranchId,
-  );
-  const canManage = !managePermissionQuery.isLoading && managePermissionQuery.hasPermission;
+    sectionId === "all" || stations.some((station) => station.kitchenStationId === sectionId) ? sectionId : "all";
+  const sectionTickets =
+    activeSectionId === "all" ? allTickets : allTickets.filter((ticket) => ticket.kitchenStationId === activeSectionId);
+  const isLate = (ticket) => now - new Date(ticket.createdAtUtc).getTime() >= targetMinutes * 60000;
+  const counts = { new: 0, preparing: 0, late: 0 };
+  for (const ticket of sectionTickets) {
+    if (isLate(ticket)) counts.late += 1;
+    else if (ticket.status === "New") counts.new += 1;
+    else counts.preparing += 1;
+  }
+  const tickets = sectionTickets.filter((ticket) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "late") return isLate(ticket);
+    if (isLate(ticket)) return false;
+    return statusFilter === "new" ? ticket.status === "New" : ticket.status !== "New";
+  });
+  const sectionCounts = {};
+  for (const ticket of allTickets) {
+    sectionCounts[ticket.kitchenStationId] = (sectionCounts[ticket.kitchenStationId] || 0) + 1;
+  }
 
-  const [boardRef, { cols, rows }] = useBoardCapacity(tickets.length);
-  const pageSize = cols * rows;
-  const pageCount = Math.max(1, Math.ceil(tickets.length / pageSize));
-  const currentPage = Math.min(page, pageCount - 1);
-  const visibleTickets = tickets.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
-
+  const { start: startMutation, ready: readyMutation } = useKitchenTicketActions(currentCompanyId, currentBranchId);
+  const toggleIn = (setter, id, on) =>
+    setter((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const notify = (message) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
   };
   const handleLifecycleError = (error) => {
-    if (
-      error?.code === "KitchenTicket.InvalidStatusTransition" ||
-      error?.code === "KitchenTicket.NotAvailable"
-    ) {
+    if (error?.code === "KitchenTicket.InvalidStatusTransition" || error?.code === "KitchenTicket.NotAvailable") {
       board.refetch();
     }
-
     notify(error?.message || t("kitchen.notice.lifecycleError"));
   };
-  const setDone = (ticketId, done) =>
-    setDoneIds((current) => {
-      const next = new Set(current);
-      if (done) next.add(ticketId);
-      else next.delete(ticketId);
-      return next;
-    });
-  // One tap = the order is done. The backend still walks New -> Preparing -> Ready, so a ticket
-  // that was never started is started first, then marked ready, all behind the one tap.
-  const completeTicket = async (ticket) => {
+  const ids = (ticket) => ({ kitchenStationId: ticket.kitchenStationId, kitchenTicketId: ticket.kitchenTicketId });
+
+  const startTicket = async (ticket) => {
     if (!canManage) return;
-    setDone(ticket.kitchenTicketId, true);
-    const ids = { kitchenStationId: ticket.kitchenStationId, kitchenTicketId: ticket.kitchenTicketId };
+    const id = ticket.kitchenTicketId;
+    toggleIn(setStartedIds, id, true);
+    toggleIn(setBusyIds, id, true);
     try {
-      if (ticket.status === "New") await startMutation.mutateAsync(ids);
-      await readyMutation.mutateAsync(ids);
+      await startMutation.mutateAsync(ids(ticket));
     } catch (error) {
-      setDone(ticket.kitchenTicketId, false);
+      toggleIn(setStartedIds, id, false);
+      handleLifecycleError(error);
+    } finally {
+      toggleIn(setBusyIds, id, false);
+    }
+  };
+  const readyTicket = async (ticket) => {
+    if (!canManage) return;
+    const id = ticket.kitchenTicketId;
+    toggleIn(setDoneIds, id, true);
+    try {
+      await readyMutation.mutateAsync(ids(ticket));
+      addReadyToday();
+    } catch (error) {
+      toggleIn(setDoneIds, id, false);
       handleLifecycleError(error);
     }
   };
 
+  const changeTarget = (minutes) => {
+    setTargetMinutes(minutes);
+    writeStorage(TARGET_STORAGE_KEY, String(minutes));
+  };
+  const selectSection = (id) => {
+    setSectionId(id);
+    setPage(0);
+  };
+  const selectStatus = (value) => {
+    setStatusFilter((current) => (current === value ? "all" : value));
+    setPage(0);
+  };
+
   const allFailed = board.stationCount > 0 && board.failedCount === board.stationCount;
+  const ready = canLoadKitchen && !stationsQuery.isLoading && !stationsQuery.isError && stations.length > 0;
+
+  let gate = null;
+  if (!currentCompanyId || !currentBranchId) {
+    gate = <EmptyState title={t("kitchen.gate.selectCompanyBranch.title")} message={t("kitchen.gate.selectCompanyBranch.message")} />;
+  } else if (viewPermissionQuery.isLoading) {
+    gate = <LoadingState label={t("kitchen.gate.checkingAccess")} />;
+  } else if (viewPermissionQuery.isError || !viewPermissionQuery.hasPermission) {
+    gate = <EmptyState title={t("kitchen.gate.noPermission.title")} message={t("kitchen.gate.noPermission.message")} />;
+  } else if (stationsQuery.isLoading) {
+    gate = <LoadingState label={t("kitchen.loadingStations")} />;
+  } else if (stationsQuery.isError) {
+    gate = <ErrorState title={t("kitchen.stationsUnavailable.title")} message={t("kitchen.stationsUnavailable.message")} />;
+  } else if (!stations.length) {
+    gate = <EmptyState title={t("kitchen.emptyStations.title")} message={t("kitchen.emptyStations.message")} />;
+  }
+
+  const [rootRef, gridRef, layout] = useBoardLayout(gate ? "gate" : board.isLoading ? "loading" : "board");
+  const showSide = layout.width >= SIDE_MIN_BOARD_WIDTH;
+  const pageSize = layout.cols * layout.rows;
+  const pageCount = Math.max(1, Math.ceil(tickets.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleTickets = tickets.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const itemSpace = layout.cardHeight - CARD_CHROME;
+
+  const stats = [
+    { key: "new", color: "var(--kds-blue)", text: "#fff", value: counts.new },
+    { key: "preparing", color: "var(--kds-yellow)", text: "var(--kds-ink)", value: counts.preparing },
+    { key: "late", color: "var(--kds-pink)", text: "#fff", value: counts.late },
+  ];
 
   return (
     <AppLayout activePath={ROUTES.KITCHEN}>
-      <main className="min-w-0 flex-1 p-3 sm:p-4 xl:p-5" dir="rtl">
-        <div className="mx-auto max-w-[2200px] space-y-4">
-          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line pb-4">
-            <h1 className="text-[26px] font-black text-ink">{t("kitchen.pageTitle")}</h1>
-            <span style={{ color: "#fff" }} className="rounded-full bg-ink px-3 py-1 text-[15px] font-black">
-              {t("kitchen.ordersCount", { count: allTickets.length })}
-            </span>
-            {canManage && <span className="text-sm text-muted">{t("kitchen.tapHint")}</span>}
-            <div className="ms-auto flex items-center gap-3">
-              <KitchenClock now={now} />
-              <button
-                type="button"
-                onClick={() => navigate(ROUTES.KITCHEN_ADMIN)}
-                aria-label={t("kitchen.action.configuration")}
-                title={t("kitchen.action.configuration")}
-                className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:bg-hover hover:text-ink"
-              >
-                <Settings size={20} />
+      <div ref={rootRef} className="kds-root" style={{ height: layout.height }}>
+        <header className="kds-top">
+          <div className="kds-logo" aria-hidden="true">
+            <i style={{ background: "var(--kds-pink)" }} />
+            <i style={{ background: "var(--kds-yellow)" }} />
+            <i style={{ background: "var(--kds-blue)" }} />
+            <i style={{ background: "var(--kds-green)" }} />
+          </div>
+          <h1 className="kds-title">
+            {t("kitchen.board.title")}
+            {branchName && <small>{branchName}</small>}
+          </h1>
+          {ready && stations.length > 1 && (
+            <div className="kds-tabs">
+              <button type="button" className="kds-tab" aria-pressed={activeSectionId === "all"} onClick={() => selectSection("all")}>
+                {t("kitchen.board.allStations")} <b>{allTickets.length}</b>
               </button>
+              {stations.map((station) => (
+                <button
+                  key={station.kitchenStationId}
+                  type="button"
+                  className="kds-tab"
+                  aria-pressed={activeSectionId === station.kitchenStationId}
+                  onClick={() => selectSection(station.kitchenStationId)}
+                >
+                  {station.name} <b>{sectionCounts[station.kitchenStationId] || 0}</b>
+                </button>
+              ))}
             </div>
-          </header>
+          )}
+          <div className="kds-top-end">
+            {ready && !soundReady && (
+              <span className="kds-chip is-sound">
+                <VolumeX size={15} />
+                {t("kitchen.board.soundLocked")}
+              </span>
+            )}
+            {ready && (
+              <span className={`kds-chip ${allFailed ? "is-off" : "is-live"}`}>
+                <i />
+                {allFailed ? t("kitchen.board.offline") : t("kitchen.board.live")}
+              </span>
+            )}
+            <KitchenClock now={now} />
+            <button
+              type="button"
+              className="kds-icon-btn"
+              onClick={() => navigate(ROUTES.KITCHEN_ADMIN)}
+              aria-label={t("kitchen.action.configuration")}
+              title={t("kitchen.action.configuration")}
+            >
+              <Settings size={20} />
+            </button>
+          </div>
+        </header>
 
-          {!currentCompanyId || !currentBranchId ? (
-            <EmptyState
-              title={t("kitchen.gate.selectCompanyBranch.title")}
-              message={t("kitchen.gate.selectCompanyBranch.message")}
-            />
-          ) : viewPermissionQuery.isLoading ? (
-            <LoadingState label={t("kitchen.gate.checkingAccess")} />
-          ) : viewPermissionQuery.isError || !viewPermissionQuery.hasPermission ? (
-            <EmptyState title={t("kitchen.gate.noPermission.title")} message={t("kitchen.gate.noPermission.message")} />
-          ) : stationsQuery.isLoading ? (
-            <LoadingState label={t("kitchen.loadingStations")} />
-          ) : stationsQuery.isError ? (
-            <ErrorState
-              title={t("kitchen.stationsUnavailable.title")}
-              message={t("kitchen.stationsUnavailable.message")}
-            />
-          ) : !stations.length ? (
-            <EmptyState
-              title={t("kitchen.emptyStations.title")}
-              message={t("kitchen.emptyStations.message")}
-            />
-          ) : (
-            <>
-              {board.failedCount > 0 && !allFailed && (
-                <p className="rounded-xl border border-warning/40 bg-warning-soft px-3 py-2 text-xs font-semibold text-warning">
-                  {t("kitchen.partialLoadWarning")}
-                </p>
-              )}
+        {gate ? (
+          <div className="kds-main" style={{ gridRow: "2 / -1" }}>
+            <div className="rounded-[14px] bg-white p-4">{gate}</div>
+          </div>
+        ) : (
+          <>
+            <div className="kds-strip">
+              {stats.map((stat) => (
+                <button
+                  key={stat.key}
+                  type="button"
+                  className="kds-stat"
+                  aria-pressed={statusFilter === stat.key}
+                  onClick={() => selectStatus(stat.key)}
+                >
+                  <span className="n" style={{ background: stat.color, color: stat.text }}>
+                    {stat.value}
+                  </span>
+                  {t(`kitchen.board.status.${stat.key}`)}
+                </button>
+              ))}
+              <button type="button" className="kds-stat" disabled title={t("kitchen.board.readyTodayHint")}>
+                <span className="n" style={{ background: "var(--kds-green)", color: "var(--kds-ink)" }}>
+                  {readyToday}
+                </span>
+                {t("kitchen.board.status.readyToday")}
+              </button>
+              <TargetPicker value={targetMinutes} onChange={changeTarget} />
+            </div>
 
-              {stations.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                <SectionTab
-                  label={t("kitchen.allSectionsLabel")}
-                  count={allTickets.length}
-                  active={activeSectionId === "all"}
-                  onClick={() => selectSection("all")}
-                />
-                {stations.map((station) => (
-                  <SectionTab
-                    key={station.kitchenStationId}
-                    label={station.name}
-                    count={sectionCounts[station.kitchenStationId] || 0}
-                    active={activeSectionId === station.kitchenStationId}
-                    onClick={() => selectSection(station.kitchenStationId)}
-                  />
-                ))}
-              </div>
-              )}
-
-              <div ref={boardRef}>
+            <div className="kds-main" style={{ gridTemplateColumns: showSide ? "minmax(0, 1fr) 260px" : "minmax(0, 1fr)" }}>
+              <div
+                ref={gridRef}
+                className="kds-grid"
+                style={{
+                  gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`,
+                }}
+              >
                 {board.isLoading ? (
-                  <LoadingState label={t("kitchen.loadingTickets")} />
-                ) : allFailed ? (
-                  <ErrorState
-                    title={t("kitchen.ticketsUnavailable.title")}
-                    message={t("kitchen.ticketsUnavailable.message")}
-                  />
-                ) : !tickets.length ? (
-                  <EmptyState
-                    title={t("kitchen.emptyTickets.title")}
-                    message={
-                      activeSectionId === "all"
-                        ? t("kitchen.emptyTickets.messageAll")
-                        : t("kitchen.emptyTickets.messageSection")
-                    }
-                  />
-                ) : (
-                  <div
-                    className="grid gap-4"
-                    style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-                  >
-                    {visibleTickets.map((ticket) => (
-                      <KitchenTicketCard
-                        key={ticket.kitchenTicketId}
-                        ticket={ticket}
-                        now={now}
-                        canManage={canManage}
-                        onComplete={completeTicket}
-                        printJob={printJobsByTicketId.get(ticket.kitchenTicketId)}
-                        showPrintStatus={showPrintStatus}
-                      />
-                    ))}
+                  <div className="kds-empty" style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}>
+                    {t("kitchen.loadingTickets")}
                   </div>
+                ) : allFailed ? (
+                  <div className="kds-empty" style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}>
+                    <b>{t("kitchen.ticketsUnavailable.title")}</b>
+                    {t("kitchen.ticketsUnavailable.message")}
+                  </div>
+                ) : !tickets.length ? (
+                  <div className="kds-empty" style={{ gridColumn: "1 / -1", gridRow: "1 / -1" }}>
+                    <b>{t("kitchen.board.emptyTitle")}</b>
+                    {t("kitchen.board.emptyMessage")}
+                  </div>
+                ) : (
+                  visibleTickets.map((ticket) => (
+                    <KitchenTicketCard
+                      key={ticket.kitchenTicketId}
+                      ticket={ticket}
+                      now={now}
+                      targetMinutes={targetMinutes}
+                      isFresh={freshIds.has(ticket.kitchenTicketId)}
+                      canManage={canManage}
+                      busy={busyIds.has(ticket.kitchenTicketId)}
+                      onStart={startTicket}
+                      onReady={readyTicket}
+                      itemSpace={itemSpace}
+                      printJob={printJobsByTicketId.get(ticket.kitchenTicketId)}
+                      showPrintStatus={showPrintStatus}
+                    />
+                  ))
                 )}
               </div>
+              {showSide && <ItemSummary tickets={sectionTickets} />}
+            </div>
 
-              <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
-            </>
-          )}
-        </div>
+            <Pager page={currentPage} pageCount={pageCount} total={tickets.length} onChange={setPage} />
+          </>
+        )}
 
-        {toast && (
-          <div className="fixed bottom-5 left-1/2 z-[110] -translate-x-1/2 rounded-xl border border-accent-line bg-surface px-4 py-3 text-xs font-bold text-ink shadow-xl">
-            {toast}
+        {toast && <div className="kds-toast">{toast}</div>}
+        {board.failedCount > 0 && !allFailed && !toast && (
+          <div className="kds-toast" style={{ background: "var(--kds-pink)" }}>
+            {t("kitchen.partialLoadWarning")}
           </div>
         )}
-      </main>
+      </div>
+
     </AppLayout>
   );
 }

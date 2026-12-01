@@ -115,6 +115,8 @@ export default function AppLayout({ children, onLogout }) {
   const location = useLocation();
   const activePath = (location?.hash && location.hash.replace("#", "")) || location?.pathname || ROUTES.DASHBOARD;
   const isPos = activePath === ROUTES.POS;
+  // The kitchen board fills the screen to the bottom edge, so it has no footer either.
+  const isKitchen = activePath === ROUTES.KITCHEN;
   const isBorderless = BORDERLESS_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
   const isNoBorder = NO_BORDER_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
   const [collapsed, setCollapsed] = useState(() => {
@@ -486,7 +488,7 @@ export default function AppLayout({ children, onLogout }) {
           />
         )}
         {children}
-        {!isPos && <Footer />}
+        {!isPos && !isKitchen && <Footer />}
       </main>
     </div>
   );
