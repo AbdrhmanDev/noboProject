@@ -4,6 +4,7 @@ import { formatMoney } from "../../../../shared/utils/formatters";
 import { useSalesOverview } from "../../../sales/hooks/useSalesOrders";
 import { formatPaymentDate } from "../../utils/posFormatters";
 import { PosModal } from "../PosModal";
+import { PRINT_FONT_FACES, PRINT_FONT_STACK, printWhenFontsReady } from "../../../../shared/utils/printFonts";
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -17,7 +18,8 @@ function buildPrintHtml({ title, meta, cashRows, methodRows, totalCash, orderCou
 
   return `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
-  body{font-family:Tahoma,Arial,sans-serif;padding:20px;color:#111;font-size:13px}
+${PRINT_FONT_FACES}
+  body{font-family:${PRINT_FONT_STACK};padding:20px;color:#111;font-size:13px}
   h1{font-size:18px;margin:0 0 4px} h2{font-size:14px;margin:18px 0 6px}
   table{width:100%;border-collapse:collapse} td,th{padding:5px 6px;border-bottom:1px solid #ddd;text-align:start}
   td.n,th.n{text-align:end;white-space:nowrap} .meta{color:#555;margin-bottom:10px}
@@ -36,9 +38,7 @@ function printHtml(html) {
   frame.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
   document.body.appendChild(frame);
   frame.onload = () => {
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
-    window.setTimeout(() => frame.remove(), 1000);
+    printWhenFontsReady(frame);
   };
   frame.srcdoc = html;
 }

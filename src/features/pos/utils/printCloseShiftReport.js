@@ -1,3 +1,4 @@
+import { PRINT_FONT_FACES, PRINT_FONT_STACK, printWhenFontsReady } from "../../../shared/utils/printFonts";
 // Close-shift report, printed from the browser (same hidden-iframe approach as the Z report).
 // Laid out for an 80mm receipt roll; on A4 it simply prints narrow. Every number comes from the
 // open shift the server returned plus what the cashier typed in the close dialog.
@@ -10,9 +11,7 @@ function printHtml(html) {
   frame.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
   document.body.appendChild(frame);
   frame.onload = () => {
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
-    window.setTimeout(() => frame.remove(), 1000);
+    printWhenFontsReady(frame);
   };
   frame.srcdoc = html;
 }
@@ -50,9 +49,10 @@ export function printCloseShiftReport(report) {
 
   printHtml(`<!doctype html><html dir="${report.dir}"><head><meta charset="utf-8"><title>${escapeHtml(report.title)}</title>
 <style>
+${PRINT_FONT_FACES}
   @page{margin:4mm}
   *{box-sizing:border-box}
-  body{margin:0 auto;max-width:76mm;font-family:Tahoma,Arial,sans-serif;font-size:12.5px;color:#000}
+  body{margin:0 auto;max-width:76mm;font-family:${PRINT_FONT_STACK};font-size:12.5px;color:#000}
   .c{text-align:center} .head{font-size:15px;font-weight:700}
   .tt{font-size:14px;font-weight:700;margin:6px 0 8px;border:1.5px solid #000;padding:3px;text-align:center}
   .r{display:flex;justify-content:space-between;gap:10px;padding:2px 0}

@@ -18,8 +18,8 @@ const GlobalStyle = () => (
     .nobo-root { font-family: var(--app-font); }
     .nobo-root, .nobo-root * { box-sizing: border-box; }
 
-    .font-tajawal { font-family: 'Tajawal', 'Cairo', sans-serif; }
-    .font-kufi { font-family: 'Noto Kufi Arabic', 'Cairo', sans-serif; }
+    .font-tajawal { font-family: 'Harmattan', 'Tajawal', 'Cairo', sans-serif; }
+    .font-kufi { font-family: 'Harmattan', 'Noto Kufi Arabic', 'Cairo', sans-serif; }
 
     .bg-space{
           position:relative;
@@ -161,7 +161,7 @@ const GlobalStyle = () => (
         .pulse-dot { animation: pulse-dot 2.2s ease-in-out infinite; }
         .float-y { animation: float-y 5s ease-in-out infinite; }
         .brand-text {
-          font-family: 'Tajawal', 'Cairo', sans-serif;
+          font-family: 'Harmattan', 'Tajawal', 'Cairo', sans-serif;
           font-weight: 900;
           background: linear-gradient(90deg,var(--color-danger),var(--color-warning),var(--color-primary));
           -webkit-background-clip: text;

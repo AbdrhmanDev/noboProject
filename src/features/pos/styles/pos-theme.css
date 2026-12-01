@@ -15,7 +15,7 @@
 
 .pos-root {
   /* ---- typography ---- */
-  --pos-font: "Roboto", "Noto Sans Arabic", -apple-system, "Segoe UI", Arial, sans-serif;
+  --pos-font: "Harmattan", "Roboto", "Noto Sans Arabic", -apple-system, "Segoe UI", Arial, sans-serif;
   --pos-fs-base: 16px;
   --pos-fs-name: 14px; /* product name on a card */
   --pos-fs-price: 15px; /* product price on a card */
@@ -167,13 +167,13 @@ html[lang="ar"] .pos-root {
    taller letterforms need the 1.45 line height on the name. A SelfHosted build strips the Google Fonts link, so it falls back
    to the regular POS font there. */
 .pos-fs-card-name {
-  font-family: "Noto Kufi Arabic", var(--pos-font);
+  font-family: "Harmattan", "Noto Kufi Arabic", var(--pos-font);
   font-size: calc(var(--pos-fs-card-name) * var(--pos-font-scale));
   font-weight: 700;
   line-height: 1.45;
 }
 .pos-fs-card-price {
-  font-family: "Noto Kufi Arabic", var(--pos-font);
+  font-family: "Harmattan", "Noto Kufi Arabic", var(--pos-font);
   font-size: calc(var(--pos-fs-card-price) * var(--pos-font-scale));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
