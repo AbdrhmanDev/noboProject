@@ -42,6 +42,20 @@ const EMPTY_STATION_FORM = {
   code: "",
   name: "",
   sortOrder: "0",
+  // KDS Phase 2: the station's workflow settings
+  targetPrepMinutes: "15",
+  requireAcceptStep: false,
+};
+const formFromStation = (station) => ({
+  code: station.code,
+  name: station.name,
+  sortOrder: String(station.sortOrder),
+  targetPrepMinutes: String(station.targetPrepMinutes ?? 15),
+  requireAcceptStep: Boolean(station.requireAcceptStep),
+});
+const parseTargetMinutes = (value) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1 && number <= 120 ? number : null;
 };
 const EMPTY_ROUTE_FORM = {
   kitchenStationId: "",
@@ -162,6 +176,34 @@ function StationForm({
             disabled={!canManage || isPending}
             className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-blue-400/60 disabled:opacity-50"
           />
+        </label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+        <label className="text-xs font-semibold text-slate-400">
+          {t("kitchenAdmin.field.targetPrepMinutes")}
+          <input
+            type="number"
+            min="1"
+            max="120"
+            value={form.targetPrepMinutes}
+            onChange={(event) => setForm((draft) => ({ ...draft, targetPrepMinutes: event.target.value }))}
+            disabled={!canManage || isPending}
+            className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-blue-400/60 disabled:opacity-50"
+          />
+        </label>
+        <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs font-semibold text-slate-300">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={form.requireAcceptStep}
+            onChange={(event) => setForm((draft) => ({ ...draft, requireAcceptStep: event.target.checked }))}
+            disabled={!canManage || isPending}
+            className="mt-0.5 h-5 w-5 accent-blue-500"
+          />
+          <span>
+            <span className="block text-sm font-bold text-white">{t("kitchenAdmin.field.requireAcceptStep")}</span>
+            {t("kitchenAdmin.field.requireAcceptStepHint")}
+          </span>
         </label>
       </div>
       {!canManage && (
@@ -333,11 +375,7 @@ export default function KitchenAdminPage() {
   const selectStation = (station) => {
     setIsCreatingStation(false);
     setSelectedStationId(station.kitchenStationId);
-    setStationForm({
-      code: station.code,
-      name: station.name,
-      sortOrder: String(station.sortOrder),
-    });
+    setStationForm(formFromStation(station));
   };
 
   const submitStation = async () => {
@@ -346,6 +384,12 @@ export default function KitchenAdminPage() {
       showNotice(t("kitchenAdmin.notice.invalidSortOrder"));
       return;
     }
+    const targetPrepMinutes = parseTargetMinutes(stationForm.targetPrepMinutes);
+    if (targetPrepMinutes === null) {
+      showNotice(t("kitchenAdmin.validation.targetPrepMinutes"));
+      return;
+    }
+    const requireAcceptStep = Boolean(stationForm.requireAcceptStep);
 
     if (isCreatingStation) {
       try {
@@ -353,6 +397,8 @@ export default function KitchenAdminPage() {
           code: stationForm.code,
           name: stationForm.name,
           sortOrder,
+          targetPrepMinutes,
+          requireAcceptStep,
         });
         setIsCreatingStation(false);
         setSelectedStationId(created.kitchenStationId);
@@ -368,12 +414,10 @@ export default function KitchenAdminPage() {
         code: stationForm.code,
         name: stationForm.name,
         sortOrder,
+        targetPrepMinutes,
+        requireAcceptStep,
       });
-      setStationForm({
-        code: updated.code,
-        name: updated.name,
-        sortOrder: String(updated.sortOrder),
-      });
+      setStationForm(formFromStation(updated));
       showNotice(t("kitchenAdmin.notice.stationUpdated"));
     } catch (error) {
       showNotice(getErrorMessage(error, t));
@@ -383,11 +427,7 @@ export default function KitchenAdminPage() {
   const changeStationStatus = async (status) => {
     try {
       const updated = await statusMutation.mutateAsync({ status });
-      setStationForm({
-        code: updated.code,
-        name: updated.name,
-        sortOrder: String(updated.sortOrder),
-      });
+      setStationForm(formFromStation(updated));
       showNotice(
         status === "Active"
           ? t("kitchenAdmin.notice.stationActivated")

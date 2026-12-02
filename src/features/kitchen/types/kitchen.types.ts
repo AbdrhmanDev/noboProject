@@ -77,6 +77,12 @@ export type KitchenTicketLifecycleResponse = {
   recallCount?: number;
 };
 
+export type KitchenReadyToday = {
+  localDate: string;
+  total: number;
+  stations: { kitchenStationId: string; count: number }[];
+};
+
 export type KitchenStationStatus = "Active" | "Suspended";
 
 export type KitchenStationFilters = {

@@ -92,3 +92,34 @@ export function buildDraftUpdateRequest(draft, overrides = {}) {
     expectedDraftVersion: draft.draftVersion,
   };
 }
+
+// KDS Phase 2 -- which existing request line a PerUnit add/edit may merge into. Same variant, same
+// modifier set AND the same kitchen note (blank = no note): a line carrying a note is its own line
+// ("no onions" and "extra spicy" burgers stay two lines), so a plain tap never lands on it.
+export const modifierKey = (ids) => (ids ?? []).slice().sort().join("|");
+export const noteKey = (note) => blankToNull(note) ?? "";
+
+export function findMergeTarget(requestLines, { productVariantId, modifierOptionIds, kitchenNote = null, excludeIndex = -1 }) {
+  const key = modifierKey(modifierOptionIds);
+  const note = noteKey(kitchenNote);
+  return requestLines.findIndex(
+    (line, index) =>
+      index !== excludeIndex &&
+      line.productVariantId === productVariantId &&
+      // a ByWeight line has no modifierOptionIds and is never a merge target
+      Array.isArray(line.modifierOptionIds) &&
+      modifierKey(line.modifierOptionIds) === key &&
+      noteKey(line.kitchenNote) === note,
+  );
+}
+
+// Sets one line's kitchen note (by its position in the loaded draft), leaving every other line as is.
+export function withLineKitchenNote(draftLines, index, kitchenNote) {
+  const requestLines = mapDraftLinesToRequest(draftLines);
+  if (index < 0 || index >= requestLines.length) return null;
+  const note = blankToNull(kitchenNote);
+  const next = { ...requestLines[index] };
+  delete next.kitchenNote;
+  requestLines[index] = note ? { ...next, kitchenNote: note } : next;
+  return requestLines;
+}

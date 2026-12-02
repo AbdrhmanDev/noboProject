@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { ChevronDown, Minus, Plus, ScanBarcode, ShoppingCart, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ChevronDown, MessageSquareText, Minus, Plus, ScanBarcode, ShoppingCart, SlidersHorizontal, Trash2 } from "lucide-react";
 import { formatMoney } from "../../../../shared/utils/formatters";
 import { useI18n } from "../../../../i18n/I18nContext";
 import { brandAccentStyle } from "../../utils/brandAccents";
 import { formatQuantity, variantSizeLabel } from "../../utils/posFormatters";
+import { PosModal } from "../PosModal";
+
+const LINE_NOTE_MAX_LENGTH = 200;
 
 // Next modifier-option set for a line when one option chip is tapped in the inline extras editor,
 // honouring the group's own min/max: a single-choice group (max 1) swaps its option, a multi-choice
@@ -89,6 +92,8 @@ export function OrderLines({
   onChangeLineVariant,
   // "+ another size": adds the same product in another size as a NEW line (POSPage's addLineInSize).
   onAddLineInSize,
+  // KDS Phase 2: sets one line's kitchen note (POSPage's changeLineNote). Shown under the line.
+  onChangeLineNote,
   // Payment step (and any other purely-informational use): no stepper, no trash, no row click —
   // the cashier is reviewing what's already locked in, not editing it. Collapsing each line to one
   // glanceable row (qty · name · total) instead of the editable two-line card also means more of
@@ -101,6 +106,9 @@ export function OrderLines({
   const [extrasOpenIndex, setExtrasOpenIndex] = useState(null);
   // Which line's "+ another size" picker is open -- by position, same reason as above.
   const [addSizeOpenIndex, setAddSizeOpenIndex] = useState(null);
+  // The line whose kitchen-note dialog is open, and the text being typed.
+  const [noteLine, setNoteLine] = useState(null);
+  const [noteDraft, setNoteDraft] = useState("");
   // This list is the one thing in the basket that scrolls: the sidebar has a definite height and
   // everything around this (header, totals, actions, CTA) is fixed-size, so `flex-1` gives the
   // list whatever is left and `overflow-y-auto` scrolls it. `min-h-[170px]` keeps at least a
@@ -200,6 +208,24 @@ export function OrderLines({
                   <span className="text-pos-muted"> · {item.variantName}</span>
                 )}
               </span>
+              {onChangeLineNote && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setNoteLine(item);
+                    setNoteDraft(item.kitchenNote || "");
+                  }}
+                  disabled={!canEditDraft}
+                  aria-label={t("pos.lines.note")}
+                  title={t("pos.lines.note")}
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-pos transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    item.kitchenNote ? "bg-pos-warning-tint text-pos-warning-text" : "text-pos-muted"
+                  }`}
+                >
+                  <MessageSquareText size={14} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={(event) => {
@@ -224,6 +250,12 @@ export function OrderLines({
             )}
             {modifierNames && (
               <div className="pos-fs-label mt-0.5 line-clamp-2 text-pos-primary-text">+ {modifierNames}</div>
+            )}
+            {item.kitchenNote && (
+              <div className="pos-fs-label mt-0.5 flex items-start gap-1 rounded-pos bg-pos-warning-tint px-1.5 py-0.5 font-bold text-pos-warning-text">
+                <MessageSquareText size={12} className="mt-0.5 shrink-0" />
+                <span className="min-w-0 break-words">{item.kitchenNote}</span>
+              </div>
             )}
 
             {/* Size switcher: moves THIS line to another size (same quantity). One size per line. */}
@@ -507,6 +539,45 @@ export function OrderLines({
           </div>
         );
       })}
+      {noteLine && (
+        <PosModal title={t("pos.lines.noteTitle")} onClose={() => setNoteLine(null)}>
+          <div className="pos-fs-label mb-1 font-bold text-pos-text">{noteLine.productName}</div>
+          <textarea
+            autoFocus
+            rows={3}
+            maxLength={LINE_NOTE_MAX_LENGTH}
+            value={noteDraft}
+            onChange={(event) => setNoteDraft(event.target.value)}
+            placeholder={t("pos.quick.notePlaceholder")}
+            className="pos-fs-base w-full resize-none rounded-pos border border-pos-border bg-pos-card px-3 py-2 text-pos-text outline-none focus:border-accent focus:ring-[3px] focus:ring-pos-primary/20"
+          />
+          <div className="mt-1 text-end text-[10px] text-pos-muted">
+            {noteDraft.length}/{LINE_NOTE_MAX_LENGTH}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onChangeLineNote?.(noteLine, "");
+                setNoteLine(null);
+              }}
+              className="pos-control pos-fs-name border border-pos-border bg-pos-card text-pos-text transition"
+            >
+              {t("pos.quick.clear")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChangeLineNote?.(noteLine, noteDraft.trim());
+                setNoteLine(null);
+              }}
+              className="pos-control pos-fs-name bg-pos-primary-strong text-white transition"
+            >
+              {t("pos.quick.saveNote")}
+            </button>
+          </div>
+        </PosModal>
+      )}
     </div>
   );
 }

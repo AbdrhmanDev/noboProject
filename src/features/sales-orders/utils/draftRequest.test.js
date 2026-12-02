@@ -33,7 +33,7 @@ vi.mock("../../../shared/api/httpClient", () => ({
 }));
 
 import { getSalesOrderDetails } from "../api/draftSalesOrdersApi";
-import { buildDraftRequest, buildDraftUpdateRequest, mapDraftLinesToRequest } from "./draftRequest";
+import { buildDraftRequest, buildDraftUpdateRequest, findMergeTarget, mapDraftLinesToRequest, withLineKitchenNote } from "./draftRequest";
 
 describe("draft requests keep the kitchen notes", () => {
   it("loads the order and line notes from the order details", async () => {
@@ -70,5 +70,33 @@ describe("draft requests keep the kitchen notes", () => {
     expect(buildDraftUpdateRequest(draft, { kitchenNote: "" }).kitchenNote).toBeNull();
     expect(buildDraftUpdateRequest(draft, { kitchenNote: "  extra spicy " }).kitchenNote).toBe("extra spicy");
     expect(buildDraftRequest({ lines: [], fulfillmentType: "Takeaway", restaurantTableId: "t-1" }).restaurantTableId).toBeNull();
+  });
+});
+
+describe("KDS Phase 2: lines with kitchen notes are never merged", () => {
+  const lines = [
+    { productVariantId: "burger", quantity: 1, modifierOptionIds: [] },
+    { productVariantId: "burger", quantity: 1, modifierOptionIds: [], kitchenNote: "no onions" },
+    { productVariantId: "burger", quantity: 2, modifierOptionIds: [], kitchenNote: "extra spicy" },
+    { productVariantId: "fish", quantity: 0.8, modifierSelections: [] },
+  ];
+
+  it("a plain add merges only into the line without a note", () => {
+    expect(findMergeTarget(lines, { productVariantId: "burger", modifierOptionIds: [] })).toBe(0);
+    expect(findMergeTarget(lines.slice(1), { productVariantId: "burger", modifierOptionIds: [] })).toBe(-1);   // only noted lines -> new line
+  });
+
+  it("lines with different notes stay separate; same note + same item may merge", () => {
+    expect(findMergeTarget(lines, { productVariantId: "burger", modifierOptionIds: [], kitchenNote: "no onions", excludeIndex: 2 })).toBe(1);
+    expect(findMergeTarget(lines, { productVariantId: "burger", modifierOptionIds: [], kitchenNote: "well done" })).toBe(-1);
+    expect(findMergeTarget(lines, { productVariantId: "fish", modifierOptionIds: [] })).toBe(-1);   // a weighed line is never a target
+  });
+
+  it("setting one line's note leaves the others as they are and round-trips", async () => {
+    const draft = await getSalesOrderDetails("company-1", "branch-1", "order-1");
+    const request = withLineKitchenNote(draft.lines, 1, "  no ice ");
+    expect(request.map((line) => line.kitchenNote)).toEqual(["well done", "no ice"]);
+    expect(withLineKitchenNote(draft.lines, 0, "")[0]).not.toHaveProperty("kitchenNote");
+    expect(withLineKitchenNote(draft.lines, 9, "x")).toBeNull();
   });
 });

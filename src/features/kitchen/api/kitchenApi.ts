@@ -4,6 +4,7 @@ import type {
   KitchenStationDetails,
   KitchenStationFilters,
   KitchenStationListItem,
+  KitchenReadyToday,
   KitchenTicketLifecycleResponse,
   OpenKitchenTicket,
   OperationalKitchenStation,
@@ -153,6 +154,12 @@ export async function startKitchenTicketPreparation(
     `${kitchenBaseUrl(companyId, branchId)}/stations/${kitchenStationId}/tickets/${kitchenTicketId}/start`,
   );
 
+  return response.data;
+}
+
+// KDS Phase 2: tickets that reached Ready today (store-local day), total and per station.
+export async function getKitchenReadyToday(companyId: string, branchId: string) {
+  const response = await httpClient.get<KitchenReadyToday>(`${kitchenBaseUrl(companyId, branchId)}/ready-today`);
   return response.data;
 }
 

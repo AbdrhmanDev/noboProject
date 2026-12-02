@@ -107,7 +107,11 @@ import {
   buildDraftRequest,
   buildDraftUpdateRequest,
   draftDiscountInput,
+  findMergeTarget,
   mapDraftLinesToRequest as mapLinesToDraftRequest,
+  modifierKey as draftModifierKey,
+  noteKey,
+  withLineKitchenNote,
 } from "../../features/sales-orders/utils/draftRequest";
 import { getFocusableGridItems, ROVING_ITEM_SELECTOR } from "../../features/shortcuts/rovingFocus";
 import {
@@ -1836,8 +1840,6 @@ export default function POSPage() {
     // picker, quick-modifier chip, barcode scan) -- this is the single place that makes this
     // product the active (front-face) card, flipping whatever was previously active to its summary.
     setActiveProductId(variant.productId ?? null);
-    const modifierKey = modifierOptionIds.slice().sort().join("|");
-
     // Routed through lineEditor's own serialized queue (shared with
     // quantity/remove commits) instead of firing straight away: with the
     // product grid no longer disabled while a mutation is in flight, two
@@ -1847,16 +1849,14 @@ export default function POSPage() {
     // whatever the previous commit actually resolved to.
     await lineEditor.enqueue((latestDraft) => {
       const requestLines = mapDraftLinesToRequest(latestDraft?.lines ?? []);
-      const existing = requestLines.find(
-        (line) =>
-          line.productVariantId === variant.productVariantId &&
-          // A ByWeight line never has modifierOptionIds (it uses modifierSelections instead --
-          // see mapDraftLinesToRequest) and must never be matched as a merge target here: this
-          // merge-by-key path only ever applies to the PerUnit add flow (addSellableVariant
-          // returns early for ByWeight, before this ever runs for the thing being added, but the
-          // existing lines it scans over can still include one).
-          (line.modifierOptionIds ?? []).slice().sort().join("|") === modifierKey,
-      );
+      // KDS Phase 2: merges only into a line with the same variant + modifiers and NO kitchen note --
+      // a line with a note stays its own line. ByWeight lines are never merge targets.
+      const existingIndex = findMergeTarget(requestLines, {
+        productVariantId: variant.productVariantId,
+        modifierOptionIds,
+        kitchenNote: null,
+      });
+      const existing = existingIndex >= 0 ? requestLines[existingIndex] : null;
 
       if (existing) {
         existing.quantity = Number(existing.quantity) + 1;
@@ -2028,6 +2028,15 @@ export default function POSPage() {
     if (!canEditDraft || !variant) return;
     addSellableVariant(variant, resolveVariantModifierOptionIds(variant), { fromCart: true });
   };
+  // KDS Phase 2: the cart line's kitchen note (max 200), saved on that line only (by its id).
+  const changeLineNote = (line, nextNote) => {
+    if (!canEditDraft || !line) return;
+    lineEditor.enqueue((latestDraft) => {
+      const baseLines = latestDraft?.lines ?? [];
+      const index = baseLines.findIndex((candidate) => candidate.salesOrderLineId === line.salesOrderLineId);
+      return withLineKitchenNote(baseLines, index, nextNote);
+    });
+  };
   // Inline extras editor on a cart line (OrderLines): replaces that line's modifier options.
   const changeLineModifiers = (line, nextModifierOptionIds) => {
     updateDraftLine(line, { productVariantId: line.productVariantId, modifierOptionIds: nextModifierOptionIds });
@@ -2056,6 +2065,8 @@ export default function POSPage() {
         // Scale Label Barcodes Phase 1: only the extras change -- the weight source and label stay.
         ...(current.weightSource ? { weightSource: current.weightSource } : {}),
         ...(current.scaleLabelBarcode ? { scaleLabelBarcode: current.scaleLabelBarcode } : {}),
+        // KDS Phase 2 fix: and so does the line's kitchen note.
+        ...(current.kitchenNote ? { kitchenNote: current.kitchenNote } : {}),
       };
       return requestLines;
     });
@@ -2180,26 +2191,25 @@ export default function POSPage() {
     // (see mapDraftLinesToRequest) -- it can never be a key match here, which is correct: this
     // merge-by-key path is PerUnit-only (ByWeight modifier-quantity edits use
     // changeLineModifierSelections below instead, which never merges lines).
-    const keyOf = (ids) => (ids ?? []).slice().sort().join("|");
-    const currentKey = keyOf(line.modifiers.map((modifier) => modifier.modifierOptionId));
-    const nextKey = keyOf(modifierOptionIds);
+    const currentKey = draftModifierKey(line.modifiers.map((modifier) => modifier.modifierOptionId));
+    const nextKey = draftModifierKey(modifierOptionIds);
     if (productVariantId === line.productVariantId && currentKey === nextKey) return;
 
     lineEditor.enqueue((latestDraft) => {
-      const requestLines = mapDraftLinesToRequest(latestDraft?.lines ?? []);
-      const index = requestLines.findIndex(
-        (candidate) =>
-          candidate.productVariantId === line.productVariantId &&
-          keyOf(candidate.modifierOptionIds) === currentKey,
-      );
+      const baseLines = latestDraft?.lines ?? [];
+      const requestLines = mapDraftLinesToRequest(baseLines);
+      // KDS Phase 2 fix: THIS line, by its id -- two lines of the same item (e.g. with different
+      // kitchen notes) can share the variant and modifiers.
+      const index = baseLines.findIndex((candidate) => candidate.salesOrderLineId === line.salesOrderLineId);
       if (index < 0) return null;
 
-      const mergeIndex = requestLines.findIndex(
-        (candidate, candidateIndex) =>
-          candidateIndex !== index &&
-          candidate.productVariantId === productVariantId &&
-          keyOf(candidate.modifierOptionIds) === nextKey,
-      );
+      // merges only into a line with the same variant + modifiers AND the same kitchen note
+      const mergeIndex = findMergeTarget(requestLines, {
+        productVariantId,
+        modifierOptionIds,
+        kitchenNote: noteKey(requestLines[index].kitchenNote) || null,
+        excludeIndex: index,
+      });
 
       if (mergeIndex >= 0) {
         requestLines[mergeIndex] = {
@@ -2787,6 +2797,7 @@ export default function POSPage() {
               }}
               modifierGroupsByVariantId={modifierGroupsByVariantId}
               onChangeLineModifiers={changeLineModifiers}
+              onChangeLineNote={changeLineNote}
               onChangeLineModifierSelections={changeLineModifierSelections}
               sizeVariantsByVariantId={sizeVariantsByVariantId}
               onChangeLineVariant={changeLineVariant}

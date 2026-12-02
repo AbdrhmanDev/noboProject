@@ -9,7 +9,10 @@ import {
   createKitchenStation,
   getKitchenStationDetails,
   getKitchenStations,
+  getKitchenReadyToday,
   getOpenKitchenTickets,
+  getRecentKitchenTickets,
+  recallKitchenTicket,
   getOperationalKitchenStations,
   getProductVariantKitchenRoutes,
   markKitchenTicketReady,
@@ -39,6 +42,9 @@ export const kitchenQueryKeys = {
     ["kitchen", companyId, branchId, "admin", "stations", kitchenStationId] as const,
   variantRoutes: (companyId: string, branchId: string, productVariantId: string) =>
     ["kitchen", companyId, branchId, "routes", "variants", productVariantId] as const,
+  readyToday: (companyId: string, branchId: string) => ["kitchen", companyId, branchId, "ready-today"] as const,
+  recentTickets: (companyId: string, branchId: string, kitchenStationId: string) =>
+    ["kitchen", companyId, branchId, "stations", kitchenStationId, "tickets", "recent"] as const,
   openTickets: (companyId: string, branchId: string, kitchenStationId: string) =>
     ["kitchen", companyId, branchId, "stations", kitchenStationId, "tickets", "open"] as const,
 };
@@ -454,5 +460,65 @@ export function useKitchenTicketActions(
     onSuccess: (_data, variables) => refresh(variables.kitchenStationId),
   });
 
-  return { start, ready, accept };
+  const recall = useMutation({
+    mutationFn: ({ kitchenStationId, kitchenTicketId }: { kitchenStationId: string; kitchenTicketId: string }) =>
+      recallKitchenTicket(companyId as string, branchId as string, kitchenStationId, kitchenTicketId),
+    onSuccess: (_data, variables) => {
+      refresh(variables.kitchenStationId);
+      if (companyId && branchId) {
+        queryClient.invalidateQueries({ queryKey: kitchenQueryKeys.recentTickets(companyId, branchId, variables.kitchenStationId) });
+      }
+    },
+  });
+
+  return { start, ready, accept, recall };
+}
+
+// KDS Phase 2: tickets that reached Ready today (branch-local day, from the server). Refreshed every
+// minute on its own cycle -- not with the 5-second board poll.
+export function useKitchenReadyToday(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+  enabled = true,
+) {
+  const active = enabled && Boolean(companyId) && Boolean(branchId);
+  return useQuery({
+    queryKey: kitchenQueryKeys.readyToday(companyId || "", branchId || ""),
+    queryFn: () => getKitchenReadyToday(companyId as string, branchId as string),
+    enabled: active,
+    refetchInterval: active ? 60000 : false,
+  });
+}
+
+// KDS Phase 2: recently finished (Ready/Served in the recall window) and recently cancelled tickets
+// per station, every 10 seconds -- the "Recently finished" overlay and the struck-through
+// "Cancelled" cards come from here.
+export function useRecentKitchenTickets(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+  stations: OperationalKitchenStation[],
+  enabled = true,
+  refetchIntervalMs = 10000,
+) {
+  const active = enabled && Boolean(companyId) && Boolean(branchId);
+  const results = useQueries({
+    queries: stations.map((station) => ({
+      queryKey: kitchenQueryKeys.recentTickets(companyId || "", branchId || "", station.kitchenStationId),
+      queryFn: () => getRecentKitchenTickets(companyId as string, branchId as string, station.kitchenStationId),
+      enabled: active,
+      refetchInterval: active ? refetchIntervalMs : (false as const),
+    })),
+  });
+  const dataKey = results.map((result) => result.dataUpdatedAt).join(",");
+  return useMemo<KitchenBoardTicket[]>(() => {
+    const merged: KitchenBoardTicket[] = [];
+    results.forEach((result, index) => {
+      const station = stations[index];
+      for (const ticket of result.data ?? []) {
+        merged.push({ ...ticket, kitchenStationId: station.kitchenStationId, kitchenStationName: station.name });
+      }
+    });
+    return merged.sort((a, b) => new Date(a.createdAtUtc).getTime() - new Date(b.createdAtUtc).getTime());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataKey, stations]);
 }

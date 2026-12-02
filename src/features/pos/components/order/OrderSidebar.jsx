@@ -45,6 +45,7 @@ export function OrderSidebar({
   onEditQuantity,
   modifierGroupsByVariantId,
   onChangeLineModifiers,
+  onChangeLineNote,
   onChangeLineModifierSelections,
   sizeVariantsByVariantId,
   onChangeLineVariant,
@@ -142,6 +143,7 @@ export function OrderSidebar({
         onEditQuantity={onEditQuantity}
         modifierGroupsByVariantId={modifierGroupsByVariantId}
         onChangeLineModifiers={onChangeLineModifiers}
+        onChangeLineNote={onChangeLineNote}
         onChangeLineModifierSelections={onChangeLineModifierSelections}
         sizeVariantsByVariantId={sizeVariantsByVariantId}
         onChangeLineVariant={onChangeLineVariant}

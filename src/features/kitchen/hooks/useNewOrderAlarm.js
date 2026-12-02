@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { kitchenAudioContext, unlockKitchenAudio } from "../utils/kdsAudio";
 
 // The alarm rings while a new order is still waiting to be started, for at most this long.
 const RING_FOR_MS = 30 * 1000;
@@ -37,7 +38,8 @@ function ring(context) {
  * `tickets` are the open tickets (with their current status), `isLoaded` is true once the first
  * load finished, `now` is the board's ticking clock (ms).
  */
-export function useNewOrderAlarm(tickets, isLoaded, now) {
+// KDS Phase 2: uses the screen's shared audio context (kdsAudio) and stays silent while `muted`.
+export function useNewOrderAlarm(tickets, isLoaded, now, muted = false) {
   const contextRef = useRef(null);
   const [soundReady, setSoundReady] = useState(false);
   // { ids: ids seen so far (null until the first load), arrivals: id -> when it showed up }
@@ -67,11 +69,8 @@ export function useNewOrderAlarm(tickets, isLoaded, now) {
   // Unlock sound on the first touch / key press anywhere.
   useEffect(() => {
     const unlock = () => {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!contextRef.current) contextRef.current = new AudioContextClass();
-      const context = contextRef.current;
-      context.resume().then(() => setSoundReady(context.state === "running")).catch(() => {});
+      contextRef.current = kitchenAudioContext();
+      unlockKitchenAudio().then(setSoundReady);
     };
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
@@ -81,14 +80,12 @@ export function useNewOrderAlarm(tickets, isLoaded, now) {
     };
   }, []);
 
-  useEffect(() => () => contextRef.current?.close().catch(() => {}), []);
-
   useEffect(() => {
-    if (!ringing || !soundReady || !contextRef.current) return undefined;
+    if (!ringing || !soundReady || muted || !contextRef.current) return undefined;
     ring(contextRef.current);
     const timer = window.setInterval(() => ring(contextRef.current), RING_EVERY_MS);
     return () => window.clearInterval(timer);
-  }, [ringing, soundReady]);
+  }, [ringing, soundReady, muted]);
 
   return { freshIds, soundReady };
 }
