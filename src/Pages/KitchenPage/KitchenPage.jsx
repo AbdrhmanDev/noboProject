@@ -262,7 +262,7 @@ export default function KitchenPage() {
   const mutedLeft = mute.mutedUntil - now;
 
   return (
-    <div className="kds-root" dir="auto">
+    <div className="kds-root">
       <header className="kds-top">
         <div className="kds-logo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
         <h1 className="kds-title">

@@ -11,13 +11,36 @@ import { LATE_REPEAT_MS, MUTE_MS, initialAlarmState, nextLateAlarm } from "./ala
 const columnHeights = (page) => page.map((column) => column.reduce((sum, card, i) => sum + card.height + (i ? 8 : 0), 0));
 
 describe("packBoard", () => {
-  it("fills columns top to bottom, then the next column, then the next page, oldest first", () => {
-    const entries = [120, 200, 150, 90, 300, 60, 250].map((height, i) => ({ key: `t${i}`, height }));
+  const keys = (pages) => pages.map((page) => page.map((column) => column.map((card) => card.key)));
+  // every ticket on an earlier page is older than every ticket on a later page, and each page holds a
+  // contiguous run of the oldest-first list
+  const expectOrderPreserved = (pages, entries) => {
+    const flat = pages.map((page) => page.flat().map((card) => card.key));
+    expect(flat.flat().slice().sort()).toEqual(entries.map((entry) => entry.key).slice().sort());   // none lost
+    let next = 0;
+    for (const pageKeys of flat) {
+      const expected = entries.slice(next, next + pageKeys.length).map((entry) => entry.key);
+      expect(pageKeys.slice().sort()).toEqual(expected.slice().sort());
+      next += pageKeys.length;
+    }
+  };
+
+  it("3 tickets on 3 columns: one card per column, oldest in the first column (rightmost in RTL)", () => {
+    const entries = [200, 120, 260].map((height, i) => ({ key: `t${i}`, height }));
+    expect(keys(packBoard(entries, { columns: 3, columnHeight: 600, gap: 8 }))).toEqual([[["t0"], ["t1"], ["t2"]]]);
+  });
+
+  it("puts each card into the currently shortest column (ties: the first)", () => {
+    const entries = [100, 300, 100, 100, 50].map((height, i) => ({ key: `t${i}`, height }));
+    // t0 -> c0 (100); t1 -> c1 (300); t2 -> c0 (200); t3 -> c0 (300); tie 300/300 -> c0; t4 -> c0 (350)
+    expect(keys(packBoard(entries, { columns: 2, columnHeight: 400, gap: 0 }))).toEqual([[["t0", "t2", "t3", "t4"], ["t1"]]]);
+    expectOrderPreserved(packBoard(entries, { columns: 2, columnHeight: 400, gap: 0 }), entries);
+  });
+
+  it("ends a page when the next card fits in no column", () => {
+    const entries = [300, 300, 300, 100].map((height, i) => ({ key: `t${i}`, height }));
     const pages = packBoard(entries, { columns: 2, columnHeight: 400, gap: 8 });
-    expect(pages.map((page) => page.map((column) => column.map((card) => card.key)))).toEqual([
-      [["t0", "t1"], ["t2", "t3"]],
-      [["t4", "t5"], ["t6"]],
-    ]);
+    expect(keys(pages)).toEqual([[["t0"], ["t1"]], [["t2"], ["t3"]]]);
     pages.forEach((page) => columnHeights(page).forEach((h) => expect(h).toBeLessThanOrEqual(400)));
   });
 
@@ -32,7 +55,7 @@ describe("packBoard", () => {
       const columnHeight = 300 + Math.floor(next() * 500);
       const pages = packBoard(entries, { columns: 1 + Math.floor(next() * 6), columnHeight, gap: 8 });
       pages.forEach((page) => columnHeights(page).forEach((h) => expect(h).toBeLessThanOrEqual(columnHeight)));
-      expect(pages.flat(2).map((card) => card.key)).toEqual(entries.map((entry) => entry.key));   // order kept, none lost
+      expectOrderPreserved(pages, entries);   // order kept, none lost
     }
   });
 

@@ -1,5 +1,6 @@
-// KDS Phase 2: lays measured cards into columns, top to bottom, then the next column, then the next
-// page -- oldest first, nothing ever overflowing. Pure (no DOM) so it is unit-tested.
+// KDS Phase 2: lays measured cards out as a masonry board -- oldest first, each card into the currently
+// SHORTEST column (ties: the first column in reading order, i.e. the rightmost in RTL), so a few tickets
+// spread across the top row; nothing ever overflows. Pure (no DOM) so it is unit-tested.
 //
 // entries: [{ key, height, itemHeights?, moreHeight? }]
 //   height       -- the card's full height with every item shown
@@ -8,6 +9,7 @@
 // options: { columns, columnHeight, gap }
 // returns: pages: [[[{ key, height, shown, hidden }]]]  (page -> column -> placed card)
 //
+// A page ends when the next card does not fit in any column (the shortest column has the most room).
 // A card taller than a column keeps as many items as fit plus "+N more" (the rest is in its details
 // overlay); a card that still cannot fit (no items fit at all) is shown with zero items, never taller
 // than the column.
@@ -31,28 +33,27 @@ export function packBoard(entries, { columns, columnHeight, gap = 0 }) {
   const columnCount = Math.max(1, Math.floor(columns) || 1);
   const pages = [];
   let page = null;
-  let columnIndex = 0;
-  let used = 0;
+  let used = [];
 
   const newPage = () => {
     page = Array.from({ length: columnCount }, () => []);
+    used = Array(columnCount).fill(0);
     pages.push(page);
-    columnIndex = 0;
-    used = 0;
   };
+  // the shortest column; on a tie the first one in reading order
+  const shortest = () => used.reduce((best, height, index) => (height < used[best] ? index : best), 0);
+  const needed = (column, height) => (page[column].length ? gap : 0) + height;
 
   for (const entry of entries) {
     const fitted = fitCard(entry, columnHeight);
     if (!page) newPage();
-    const needed = (page[columnIndex].length ? gap : 0) + fitted.height;
-    if (page[columnIndex].length && used + needed > columnHeight) {
-      columnIndex += 1;
-      used = 0;
-      if (columnIndex >= columnCount) newPage();
+    let column = shortest();
+    if (page[column].length && used[column] + needed(column, fitted.height) > columnHeight) {
+      newPage();
+      column = 0;
     }
-    const column = page[columnIndex];
-    used += (column.length ? gap : 0) + fitted.height;
-    column.push({ key: entry.key, ...fitted });
+    used[column] += needed(column, fitted.height);
+    page[column].push({ key: entry.key, ...fitted });
   }
 
   return pages.length ? pages : [Array.from({ length: columnCount }, () => [])];
