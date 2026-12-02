@@ -1,4 +1,5 @@
-export type KitchenTicketStatus = "New" | "Preparing" | "Ready" | "Cancelled";
+// KDS Phase 1 added Accepted and Served: New -> (Accepted) -> Preparing -> Ready -> Served.
+export type KitchenTicketStatus = "New" | "Accepted" | "Preparing" | "Ready" | "Served" | "Cancelled";
 
 export type OperationalKitchenStation = {
   kitchenStationId: string;
@@ -6,6 +7,9 @@ export type OperationalKitchenStation = {
   name: string;
   sortOrder: number;
   status: "Active";
+  // KDS Phase 1: the station's workflow settings.
+  requireAcceptStep?: boolean;
+  targetPrepMinutes?: number;
 };
 
 export type OpenKitchenTicketRestaurantTable = {
@@ -34,22 +38,29 @@ export type OpenKitchenTicketItem = {
   quantity: number;
   salesUnitOfMeasure: OpenKitchenTicketUnitOfMeasure;
   modifiers: OpenKitchenTicketItemModifier[];
-  // Not sent by the API yet — the kitchen card shows it when present.
+  // The line's kitchen note as it was at confirm.
+  kitchenNote?: string | null;
   note?: string | null;
 };
 
 export type OpenKitchenTicket = {
   kitchenTicketId: string;
   salesOrderId: string;
-  status: Extract<KitchenTicketStatus, "New" | "Preparing">;
+  status: KitchenTicketStatus;
   createdAtUtc: string;
   startedAtUtc: string | null;
   fulfillmentType: "DineIn" | "Takeaway" | "Delivery" | string;
   restaurantTable: OpenKitchenTicketRestaurantTable | null;
   items: OpenKitchenTicketItem[];
-  // Not sent by the API yet — the kitchen card shows them when present.
+  // KDS Phase 1: ORD-123, the cashier's name and the order's kitchen note as it was at confirm.
+  orderNumber?: string | null;
   createdByName?: string | null;
   kitchenNote?: string | null;
+  acceptedAtUtc?: string | null;
+  recallCount?: number;
+  readyAtUtc?: string | null;
+  servedAtUtc?: string | null;
+  cancelledAtUtc?: string | null;
 };
 
 export type KitchenTicketLifecycleResponse = {
@@ -60,6 +71,10 @@ export type KitchenTicketLifecycleResponse = {
   readyAtUtc: string | null;
   readyByUserId: string | null;
   wasAlreadyInState: boolean;
+  acceptedAtUtc?: string | null;
+  servedAtUtc?: string | null;
+  recalledAtUtc?: string | null;
+  recallCount?: number;
 };
 
 export type KitchenStationStatus = "Active" | "Suspended";
@@ -78,6 +93,8 @@ export type KitchenStationBase = {
   sortOrder: number;
   status: KitchenStationStatus;
   createdAtUtc: string;
+  requireAcceptStep?: boolean;
+  targetPrepMinutes?: number;
 };
 
 export type KitchenStationListItem = KitchenStationBase & {
@@ -104,6 +121,9 @@ export type UpdateKitchenStationRequest = {
   code: string;
   name: string;
   sortOrder: number;
+  // Omit to keep the station's current value.
+  requireAcceptStep?: boolean;
+  targetPrepMinutes?: number;
 };
 
 export type ChangeKitchenStationStatusRequest = {

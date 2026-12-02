@@ -39,6 +39,9 @@ export type SalesOrderListItem = {
   preparingKitchenTicketCount: number;
   readyKitchenTicketCount: number;
   cancelledKitchenTicketCount: number;
+  // KDS Phase 1 (additive): readyKitchenTicketCount stays Ready only.
+  acceptedKitchenTicketCount?: number;
+  servedKitchenTicketCount?: number;
 };
 
 export type SalesOrdersListFilters = {

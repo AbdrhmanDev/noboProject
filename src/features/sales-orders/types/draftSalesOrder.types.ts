@@ -28,6 +28,8 @@ export type DraftSalesOrderLineInput = {
   // every update; a ScaleLabel line must carry the RAW scanned label in scaleLabelBarcode.
   weightSource?: WeightSource;
   scaleLabelBarcode?: string;
+  // KDS Phase 1: the line's kitchen note (max 200); re-sent on every update like the rest.
+  kitchenNote?: string | null;
 };
 
 export type DraftSalesOrderDiscountInput = {
@@ -42,6 +44,9 @@ export type CreateDraftSalesOrderRequest = {
   customerId: string | null;
   lines: DraftSalesOrderLineInput[];
   discount: DraftSalesOrderDiscountInput | null;
+  // KDS Phase 1: the order-level kitchen note (max 300). An update replaces the whole draft, so
+  // omitting it clears it -- build updates with buildDraftUpdateRequest (utils/draftRequest).
+  kitchenNote?: string | null;
 };
 
 export type UpdateDraftSalesOrderRequest = CreateDraftSalesOrderRequest & {
@@ -91,6 +96,7 @@ export type DraftSalesOrderLine = {
   weightSource?: WeightSource | null;
   scaleLabelBarcode?: string | null;
   weightSourceVerified?: boolean;
+  kitchenNote?: string | null;
 };
 
 export type DraftSalesOrderDiscount = {
@@ -121,7 +127,7 @@ export type DraftSalesOrderKitchenTicket = {
   kitchenStationId: string;
   kitchenStationCode: string;
   kitchenStationName: string;
-  status: "New" | "Preparing" | "Ready" | "Cancelled" | string;
+  status: "New" | "Accepted" | "Preparing" | "Ready" | "Served" | "Cancelled" | string;
 };
 
 // Real Dine-In table info from SalesOrderDetailsResult.restaurantTable —
@@ -187,6 +193,7 @@ export type DraftSalesOrder = {
   discount: DraftSalesOrderDiscount | null;
   taxSummaries: DraftSalesOrderTaxSummary[];
   lines: DraftSalesOrderLine[];
+  kitchenNote?: string | null;
   payments?: SalesOrderPaymentHistoryItem[];
   kitchenTickets?: DraftSalesOrderKitchenTicket[];
   // The issued tax invoice (null until issued) and its credit/debit notes (order details only).

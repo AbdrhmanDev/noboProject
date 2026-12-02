@@ -163,7 +163,7 @@ export async function voidPreparedSalesOrder(
   return response.data;
 }
 
-function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrder {
+export function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrder {
   if ("priceListId" in data && "lines" in data && data.lines?.[0]?.unitPrice !== undefined) {
     return data as DraftSalesOrder;
   }
@@ -225,6 +225,8 @@ function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrder {
     isFullyPaid: data.isFullyPaid,
     createdByUserId: data.createdByUserId,
     createdAtUtc: data.createdAtUtc,
+    // KDS Phase 1: carried through so the next full-draft update re-sends it (never wiped).
+    kitchenNote: data.kitchenNote ?? null,
     discount: discount
       ? {
           salesOrderDiscountId: discount.salesOrderDiscountId,
@@ -302,6 +304,7 @@ function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrder {
       weightSource: line.weightSource ?? null,
       scaleLabelBarcode: line.scaleLabelBarcode ?? null,
       weightSourceVerified: Boolean(line.weightSourceVerified),
+      kitchenNote: line.kitchenNote ?? null,
     })),
   };
 }

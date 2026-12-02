@@ -103,6 +103,12 @@ import { SCOPE_PRIORITY, SHORTCUT_SCOPES } from "../../features/shortcuts/regist
 import { useShortcutScope } from "../../features/shortcuts/useShortcuts";
 import { ShortcutHint } from "../../features/shortcuts/components/ShortcutHint";
 import { ComplianceAlertBanner } from "../../features/compliance-monitoring/components/ComplianceAlertBanner";
+import {
+  buildDraftRequest,
+  buildDraftUpdateRequest,
+  draftDiscountInput,
+  mapDraftLinesToRequest as mapLinesToDraftRequest,
+} from "../../features/sales-orders/utils/draftRequest";
 import { getFocusableGridItems, ROVING_ITEM_SELECTOR } from "../../features/shortcuts/rovingFocus";
 import {
   CATALOG_MANAGE_PERMISSION,
@@ -529,13 +535,15 @@ export default function POSPage() {
     updateDraftMutation.isPending ||
     confirmSalesOrderMutation.isPending;
   const kitchenTickets = draftOrder?.kitchenTickets || [];
+  // KDS Phase 1: a Served ticket is past Ready -- it counts as ready for closing the order.
   const readyKitchenTicketCount = kitchenTickets.filter(
-    (ticket) => ticket.status === "Ready",
+    (ticket) => ticket.status === "Ready" || ticket.status === "Served",
   ).length;
   const kitchenReady =
     kitchenTickets.length === 0 || readyKitchenTicketCount === kitchenTickets.length;
+  // Accepted (seen, not started) cancels like New, so it does not count as started.
   const preparationStarted = kitchenTickets.some((ticket) =>
-    ["Preparing", "Ready"].includes(ticket.status),
+    ["Preparing", "Ready", "Served"].includes(ticket.status),
   );
   const hasCancelledKitchenTicket = kitchenTickets.some(
     (ticket) => ticket.status === "Cancelled",
@@ -827,52 +835,22 @@ export default function POSPage() {
   // weightSource (and a ScaleLabel line its raw scaleLabelBarcode) on every update -- the backend
   // re-verifies a label each time. A line with no recorded source (created before this existed)
   // sends none and so stays null/unknown; nothing is ever guessed for it.
-  const mapDraftLinesToRequest = (lines = draftLines) =>
-    lines.map((line) => {
-      const base = { productVariantId: line.productVariantId, quantity: Number(line.quantity) };
-      if (line.sellingMode === "ByWeight" && line.weightSource) {
-        base.weightSource = line.weightSource;
-        if (line.weightSource === "ScaleLabel" && line.scaleLabelBarcode) {
-          base.scaleLabelBarcode = line.scaleLabelBarcode;
-        }
-      }
-
-      if (line.sellingMode === "ByWeight" && line.modifiers.length > 0) {
-        return {
-          ...base,
-          modifierSelections: line.modifiers.map((modifier) => ({
-            modifierOptionId: modifier.modifierOptionId,
-            quantity: Number(modifier.quantity),
-          })),
-        };
-      }
-
-      return {
-        ...base,
-        modifierOptionIds: line.modifiers.map((modifier) => modifier.modifierOptionId),
-      };
-    });
-  const getDraftDiscountInput = () =>
-    draftOrder?.discount
-      ? {
-          type: draftOrder.discount.type,
-          value: Number(draftOrder.discount.requestedValue),
-          reason: draftOrder.discount.reason,
-        }
-      : null;
+  // The request builders live in features/sales-orders/utils/draftRequest (unit-tested): an update
+  // replaces the whole draft, so every line field and the kitchen notes are always re-sent.
+  const mapDraftLinesToRequest = (lines = draftLines) => mapLinesToDraftRequest(lines);
+  const getDraftDiscountInput = () => draftDiscountInput(draftOrder);
+  // KDS Phase 1: the order's kitchen note. Once a draft exists the saved note is the truth (it is
+  // re-sent with every update); before that it is held here and sent with the create.
+  const effectiveKitchenNote = draftOrder ? draftOrder.kitchenNote || "" : kitchenNote;
   const buildDraftPayload = (
     lines,
     discount = getDraftDiscountInput(),
     fulfillmentType = effectiveOrderType,
     restaurantTableId = effectiveRestaurantTableId,
     customerId = effectiveCustomer?.customerId ?? null,
-  ) => ({
-    fulfillmentType,
-    restaurantTableId: fulfillmentType === "DineIn" ? restaurantTableId : null,
-    customerId,
-    lines,
-    discount,
-  });
+    note = effectiveKitchenNote,
+  ) =>
+    buildDraftRequest({ lines, discount, fulfillmentType, restaurantTableId, customerId, kitchenNote: note });
   // The create-draft response only echoes back `customerId` (no name/phone -- see
   // CreateDraftSalesOrderResponse), so a customer chosen before the draft existed is patched
   // into the freshly-cached draft here rather than waiting for a follow-up GET to show it.
@@ -901,16 +879,9 @@ export default function POSPage() {
       return;
     }
 
-    await updateDraftMutation.mutateAsync({
-      ...buildDraftPayload(
-        mapDraftLinesToRequest(),
-        getDraftDiscountInput(),
-        undefined,
-        undefined,
-        nextCustomer?.customerId ?? null,
-      ),
-      expectedDraftVersion: draftOrder.draftVersion,
-    });
+    await updateDraftMutation.mutateAsync(
+      buildDraftUpdateRequest(draftOrder, { customerId: nextCustomer?.customerId ?? null }),
+    );
 
     queryClient.setQueryData(
       draftSalesOrderQueryKeys.details(currentCompanyId, currentBranchId, draftOrder.salesOrderId),
@@ -1047,15 +1018,32 @@ export default function POSPage() {
     }
 
     try {
-      await updateDraftMutation.mutateAsync({
-        ...buildDraftPayload(
-          mapDraftLinesToRequest(),
-          getDraftDiscountInput(),
-          nextOrderType,
-          nextOrderType === "DineIn" ? nextRestaurantTableId : null,
-        ),
-        expectedDraftVersion: draftOrder.draftVersion,
-      });
+      await updateDraftMutation.mutateAsync(
+        buildDraftUpdateRequest(draftOrder, {
+          fulfillmentType: nextOrderType,
+          restaurantTableId: nextOrderType === "DineIn" ? nextRestaurantTableId : null,
+        }),
+      );
+    } catch (error) {
+      handleDraftError(error);
+    }
+  };
+  // KDS Phase 1: the kitchen note is saved on the order. Before the first item it waits locally and
+  // goes out with the create; on an existing draft it is saved right away (the update re-sends
+  // everything else unchanged).
+  const handleKitchenNoteChange = async (nextNote) => {
+    if (!draftOrder) {
+      setKitchenNote(nextNote);
+      return;
+    }
+
+    if (!canEditDraft) {
+      notify(t("pos.kitchenNote.locked"));
+      return;
+    }
+
+    try {
+      await updateDraftMutation.mutateAsync(buildDraftUpdateRequest(draftOrder, { kitchenNote: nextNote }));
     } catch (error) {
       handleDraftError(error);
     }
@@ -2807,8 +2795,8 @@ export default function POSPage() {
               paymentMethods={paymentMethods}
               selectedPaymentMethod={selectedPaymentMethod}
               onSelectPaymentMethod={setSelectedPaymentMethodId}
-              kitchenNote={kitchenNote}
-              onKitchenNoteChange={setKitchenNote}
+              kitchenNote={effectiveKitchenNote}
+              onKitchenNoteChange={handleKitchenNoteChange}
               subtotal={subtotal}
               discountValue={discountValue}
               vat={vat}

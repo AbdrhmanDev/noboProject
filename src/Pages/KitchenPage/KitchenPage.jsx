@@ -164,14 +164,17 @@ function TargetPicker({ value, onChange }) {
   );
 }
 
+// KDS Phase 1: New and Accepted are both "waiting" (seen or not, nobody started it yet).
+const isWaiting = (ticket) => ticket.status === "New" || ticket.status === "Accepted";
+
 function ItemSummary({ tickets }) {
   const { t } = useI18n();
   const [filter, setFilter] = useState("all");
   const rows = useMemo(() => {
     const totals = new Map();
     for (const ticket of tickets) {
-      if (filter === "new" && ticket.status !== "New") continue;
-      if (filter === "preparing" && ticket.status === "New") continue;
+      if (filter === "new" && !isWaiting(ticket)) continue;
+      if (filter === "preparing" && isWaiting(ticket)) continue;
       for (const item of ticket.items) {
         const name =
           item.variantName && item.variantName !== item.productName
@@ -268,6 +271,7 @@ export default function KitchenPage() {
   const [toast, setToast] = useState("");
   // Optimistic state while the API answers: started tickets show as preparing, ready ones leave.
   const [startedIds, setStartedIds] = useState(() => new Set());
+  const [acceptedIds, setAcceptedIds] = useState(() => new Set());
   const [doneIds, setDoneIds] = useState(() => new Set());
   const [busyIds, setBusyIds] = useState(() => new Set());
   const [readyToday, addReadyToday] = useReadyToday(currentBranchId, now);
@@ -296,9 +300,13 @@ export default function KitchenPage() {
       board.tickets
         .filter((ticket) => !doneIds.has(ticket.kitchenTicketId))
         .map((ticket) =>
-          ticket.status === "New" && startedIds.has(ticket.kitchenTicketId) ? { ...ticket, status: "Preparing" } : ticket,
+          isWaiting(ticket) && startedIds.has(ticket.kitchenTicketId)
+            ? { ...ticket, status: "Preparing" }
+            : ticket.status === "New" && acceptedIds.has(ticket.kitchenTicketId)
+              ? { ...ticket, status: "Accepted" }
+              : ticket,
         ),
-    [board.tickets, doneIds, startedIds],
+    [board.tickets, doneIds, startedIds, acceptedIds],
   );
   const { freshIds, soundReady } = useNewOrderAlarm(allTickets, !board.isLoading && stations.length > 0, now);
 
@@ -310,21 +318,22 @@ export default function KitchenPage() {
   const counts = { new: 0, preparing: 0, late: 0 };
   for (const ticket of sectionTickets) {
     if (isLate(ticket)) counts.late += 1;
-    else if (ticket.status === "New") counts.new += 1;
+    else if (isWaiting(ticket)) counts.new += 1;
     else counts.preparing += 1;
   }
   const tickets = sectionTickets.filter((ticket) => {
     if (statusFilter === "all") return true;
     if (statusFilter === "late") return isLate(ticket);
     if (isLate(ticket)) return false;
-    return statusFilter === "new" ? ticket.status === "New" : ticket.status !== "New";
+    return statusFilter === "new" ? isWaiting(ticket) : !isWaiting(ticket);
   });
   const sectionCounts = {};
   for (const ticket of allTickets) {
     sectionCounts[ticket.kitchenStationId] = (sectionCounts[ticket.kitchenStationId] || 0) + 1;
   }
 
-  const { start: startMutation, ready: readyMutation } = useKitchenTicketActions(currentCompanyId, currentBranchId);
+  const { start: startMutation, ready: readyMutation, accept: acceptMutation } = useKitchenTicketActions(currentCompanyId, currentBranchId);
+  const requireAcceptByStation = new Map(stations.map((station) => [station.kitchenStationId, Boolean(station.requireAcceptStep)]));
   const toggleIn = (setter, id, on) =>
     setter((current) => {
       const next = new Set(current);
@@ -353,6 +362,20 @@ export default function KitchenPage() {
       await startMutation.mutateAsync(ids(ticket));
     } catch (error) {
       toggleIn(setStartedIds, id, false);
+      handleLifecycleError(error);
+    } finally {
+      toggleIn(setBusyIds, id, false);
+    }
+  };
+  const acceptTicket = async (ticket) => {
+    if (!canManage) return;
+    const id = ticket.kitchenTicketId;
+    toggleIn(setAcceptedIds, id, true);
+    toggleIn(setBusyIds, id, true);
+    try {
+      await acceptMutation.mutateAsync(ids(ticket));
+    } catch (error) {
+      toggleIn(setAcceptedIds, id, false);
       handleLifecycleError(error);
     } finally {
       toggleIn(setBusyIds, id, false);
@@ -539,6 +562,8 @@ export default function KitchenPage() {
                       busy={busyIds.has(ticket.kitchenTicketId)}
                       onStart={startTicket}
                       onReady={readyTicket}
+                      onAccept={acceptTicket}
+                      requireAccept={requireAcceptByStation.get(ticket.kitchenStationId)}
                       itemSpace={itemSpace}
                       printJob={printJobsByTicketId.get(ticket.kitchenTicketId)}
                       showPrintStatus={showPrintStatus}

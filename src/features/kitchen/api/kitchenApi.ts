@@ -156,6 +156,45 @@ export async function startKitchenTicketPreparation(
   return response.data;
 }
 
+// KDS Phase 1: Ready/Served tickets within the recall window, plus recent cancellations the kitchen had seen.
+export async function getRecentKitchenTickets(
+  companyId: string,
+  branchId: string,
+  kitchenStationId: string,
+) {
+  const response = await httpClient.get<OpenKitchenTicket[]>(
+    `${kitchenBaseUrl(companyId, branchId)}/stations/${kitchenStationId}/tickets/recent`,
+  );
+
+  return response.data;
+}
+
+async function postTicketAction(
+  companyId: string,
+  branchId: string,
+  kitchenStationId: string,
+  kitchenTicketId: string,
+  action: "accept" | "served" | "recall",
+) {
+  const response = await httpClient.post<KitchenTicketLifecycleResponse>(
+    `${kitchenBaseUrl(companyId, branchId)}/stations/${kitchenStationId}/tickets/${kitchenTicketId}/${action}`,
+  );
+
+  return response.data;
+}
+
+// New -> Accepted (stations that require the accept step).
+export const acceptKitchenTicket = (companyId: string, branchId: string, kitchenStationId: string, kitchenTicketId: string) =>
+  postTicketAction(companyId, branchId, kitchenStationId, kitchenTicketId, "accept");
+
+// Ready -> Served (kitchen, or a cashier/waiter with Pos.View).
+export const markKitchenTicketServed = (companyId: string, branchId: string, kitchenStationId: string, kitchenTicketId: string) =>
+  postTicketAction(companyId, branchId, kitchenStationId, kitchenTicketId, "served");
+
+// Ready/Served -> Preparing within 30 minutes of Ready (kitchen only).
+export const recallKitchenTicket = (companyId: string, branchId: string, kitchenStationId: string, kitchenTicketId: string) =>
+  postTicketAction(companyId, branchId, kitchenStationId, kitchenTicketId, "recall");
+
 export async function markKitchenTicketReady(
   companyId: string,
   branchId: string,

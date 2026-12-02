@@ -10,7 +10,8 @@ const NOTE_LINE = 20;
 const MORE_LINE = 20;
 const PRINT_LINE = 20;
 const ORDER_NOTE = 32;
-const itemHeight = (item) => ITEM_ROW + (item.modifiers.length ? EXTRA_LINE : 0) + (item.note ? NOTE_LINE : 0);
+const itemNote = (item) => item.kitchenNote || item.note;
+const itemHeight = (item) => ITEM_ROW + (item.modifiers.length ? EXTRA_LINE : 0) + (itemNote(item) ? NOTE_LINE : 0);
 
 function elapsedLabel(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -37,6 +38,8 @@ export function KitchenTicketCard({
   busy,
   onStart,
   onReady,
+  onAccept,
+  requireAccept = false,
   itemSpace,
   printJob,
   showPrintStatus = false,
@@ -45,10 +48,13 @@ export function KitchenTicketCard({
   const elapsed = now - new Date(ticket.createdAtUtc).getTime();
   const lateMinutes = Math.floor(elapsed / 60000) - targetMinutes;
   const isLate = lateMinutes >= 0;
-  const isNew = ticket.status === "New";
+  // KDS Phase 1: an Accepted ticket has been seen but not started -- it still looks "new" and its
+  // button starts it. A New ticket at a station that requires the accept step is accepted first.
+  const isNew = ticket.status === "New" || ticket.status === "Accepted";
+  const needsAccept = ticket.status === "New" && requireAccept;
   const stage = isLate ? "is-late" : isNew ? "is-new" : "is-preparing";
   const table = ticket.restaurantTable;
-  const code = `#${ticket.kitchenTicketId.slice(-4).toUpperCase()}`;
+  const code = ticket.orderNumber || `#${ticket.kitchenTicketId.slice(-4).toUpperCase()}`;
   const typeLabel = t(`kitchen.type.${ticket.fulfillmentType}`);
   const cashierName = ticket.createdByName || ticket.cashierName;
   const orderNote = ticket.kitchenNote || ticket.note;
@@ -102,7 +108,7 @@ export function KitchenTicketCard({
               {item.modifiers.length > 0 && (
                 <span className="m">+ {item.modifiers.map((modifier) => modifier.modifierOptionName).join(" · ")}</span>
               )}
-              {item.note && <span className="note">{item.note}</span>}
+              {itemNote(item) && <span className="note">{itemNote(item)}</span>}
             </span>
           </div>
         ))}
@@ -122,9 +128,9 @@ export function KitchenTicketCard({
         className="kds-act"
         disabled={!canManage || busy}
         title={canManage ? undefined : t("kitchen.card.noManage")}
-        onClick={() => (isNew ? onStart(ticket) : onReady(ticket))}
+        onClick={() => (needsAccept ? onAccept?.(ticket) : isNew ? onStart(ticket) : onReady(ticket))}
       >
-        {isNew ? t("kitchen.board.start") : t("kitchen.board.ready")}
+        {needsAccept ? t("kitchen.board.accept") : isNew ? t("kitchen.board.start") : t("kitchen.board.ready")}
       </button>
     </article>
   );

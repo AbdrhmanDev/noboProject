@@ -4,6 +4,7 @@ import { getPrintJobs } from "../../devices/api/printJobsApi";
 import { printJobQueryKeys } from "../../devices/hooks/usePrintJobs";
 import type { PrintJobResponse } from "../../devices/types/devices.types";
 import {
+  acceptKitchenTicket,
   changeKitchenStationStatus,
   createKitchenStation,
   getKitchenStationDetails,
@@ -447,6 +448,11 @@ export function useKitchenTicketActions(
       markKitchenTicketReady(companyId as string, branchId as string, kitchenStationId, kitchenTicketId),
     onSuccess: (_data, variables) => refresh(variables.kitchenStationId),
   });
+  const accept = useMutation({
+    mutationFn: ({ kitchenStationId, kitchenTicketId }: { kitchenStationId: string; kitchenTicketId: string }) =>
+      acceptKitchenTicket(companyId as string, branchId as string, kitchenStationId, kitchenTicketId),
+    onSuccess: (_data, variables) => refresh(variables.kitchenStationId),
+  });
 
-  return { start, ready };
+  return { start, ready, accept };
 }
