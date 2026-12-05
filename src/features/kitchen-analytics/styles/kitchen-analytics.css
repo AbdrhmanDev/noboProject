@@ -123,7 +123,7 @@
 .ka-sbar-target { background: var(--ka-green); }
 .ka-sbar-suggested { background: repeating-linear-gradient(to bottom, var(--ka-pink) 0 3px, transparent 3px 5px); }
 
-.ka-quality { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; overflow: hidden; }
+.ka-quality { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; overflow: hidden; }
 .ka-qcard { display: flex; min-height: 0; flex-direction: column; gap: 4px; overflow: hidden; border-radius: 12px; border: 1px solid var(--color-border, #e2e8f0); padding: 12px; }
 .ka-qcard.is-warn { border-color: var(--ka-yellow); background: color-mix(in srgb, var(--ka-yellow) 14%, transparent); }
 .ka-qrate { font-size: 30px; font-weight: 900; line-height: 1; }

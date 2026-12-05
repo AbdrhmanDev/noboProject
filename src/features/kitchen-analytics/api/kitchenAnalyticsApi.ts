@@ -34,6 +34,8 @@ export type KitchenStationStats = {
   recallRate: number | null;
   targetMinutes: number;
   suggestedTargetMinutes: number | null;
+  /** reached Ready and not left open too long: the base of the times and the on-time rate */
+  timedTickets: number;
 };
 
 export type KitchenItemStats = {
@@ -43,6 +45,7 @@ export type KitchenItemStats = {
   quantity: number;
   tickets: number;
   avgTotalSeconds: number | null;
+  timedTickets: number;
 };
 
 export type KitchenDayStats = { date: string; tickets: number; late: number; onTimeRate: number | null; p50TotalSeconds: number | null };
@@ -73,6 +76,9 @@ export type KitchenAnalytics = {
     notStartedRate: number | null;
     startedAndReadyWithin10s: number;
     startedAndReadyWithin10sRate: number | null;
+    /** created -> first Ready over 180 min or on a later local day: counted, but left out of every time */
+    leftOpenTooLong: number;
+    leftOpenTooLongRate: number | null;
   };
   insights: { key: string; params: Record<string, string> }[];
 };

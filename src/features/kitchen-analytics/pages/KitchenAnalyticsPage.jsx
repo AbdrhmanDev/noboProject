@@ -349,10 +349,12 @@ function StaffTab({ data }) {
 function QualityTab({ data }) {
   const { t } = useI18n();
   const q = data.dataQuality;
+  // leftOpen: created -> first Ready over 180 min or on a later day; counted as tickets, left out of every time
   const cards = [
+    { key: "leftOpen", rate: q.leftOpenTooLongRate, count: q.leftOpenTooLong, of: q.tickets, warn: q.leftOpenTooLongRate >= 0.02 },
     { key: "bursts", rate: q.burstRate, count: q.burstReadyEvents, of: q.readyEvents, warn: q.burstRate > BURST_WARNING },
     { key: "notStarted", rate: q.notStartedRate, count: q.notStartedByDayEnd, of: q.tickets, warn: q.notStartedRate > 0.05 },
-    { key: "quick", rate: q.startedAndReadyWithin10sRate, count: q.startedAndReadyWithin10s, of: data.kpis.reachedReady, warn: q.startedAndReadyWithin10sRate > 0.1 },
+    { key: "quick", rate: q.startedAndReadyWithin10sRate, count: q.startedAndReadyWithin10s, of: data.kpis.onTime + data.kpis.late, warn: q.startedAndReadyWithin10sRate > 0.1 },
   ];
   return (
     <Section title={t("kitchenAnalytics.quality.title")} basedOn={<BasedOn count={q.tickets} />} className="ka-fill">

@@ -32,7 +32,7 @@ const analytics = (overrides: Record<string, unknown> = {}) => ({
   kpis: kpis(120), previousKpis: kpis(100),
   heatmap: [], stations: [], mostOrdered: [], slowest: [], itemTickets: 120, daily: [],
   staff: { users: null, hiddenReason: "singleUser", basedOnEvents: 240 },
-  dataQuality: { readyEvents: 120, burstReadyEvents: 6, burstRate: 0.05, tickets: 120, notStartedByDayEnd: 0, notStartedRate: 0, startedAndReadyWithin10s: 2, startedAndReadyWithin10sRate: 0.016 },
+  dataQuality: { readyEvents: 120, burstReadyEvents: 6, burstRate: 0.05, tickets: 120, notStartedByDayEnd: 0, notStartedRate: 0, startedAndReadyWithin10s: 2, startedAndReadyWithin10sRate: 0.016, leftOpenTooLong: 0, leftOpenTooLongRate: 0 },
   insights: [{ key: "suggestedTarget", params: { station: "Grill", suggested: "19", target: "15" } }],
   ...overrides,
 });
@@ -68,5 +68,17 @@ describe("KitchenAnalyticsPage", () => {
     fireEvent.click(screen.getByRole("tab", { name: "kitchenAnalytics.tab.staff" }));
     expect(screen.getByText("kitchenAnalytics.staff.hidden")).toBeTruthy();
     expect(screen.getByText("kitchenAnalytics.staff.reason.singleUser")).toBeTruthy();
+  });
+
+  it("shows the tickets left open too long in Data quality, with the count and the insight", () => {
+    state.data = analytics({
+      dataQuality: { ...analytics().dataQuality, leftOpenTooLong: 3, leftOpenTooLongRate: 0.025 },
+      insights: [{ key: "leftOpen", params: { count: "3", rate: "3", minutes: "180" } }],
+    });
+    render(<KitchenAnalyticsPage />);
+    expect(screen.getByText(/kitchenAnalytics.insight.leftOpen/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "kitchenAnalytics.tab.quality" }));
+    expect(screen.getByText("kitchenAnalytics.quality.leftOpen.title")).toBeTruthy();
+    expect(screen.getByText(/kitchenAnalytics.quality.of {"count":3,"of":120}/)).toBeTruthy();
   });
 });
