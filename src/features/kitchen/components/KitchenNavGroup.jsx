@@ -1,13 +1,16 @@
-import { ChefHat, Flame, Settings } from "lucide-react";
+import { BarChart3, ChefHat, Flame, Settings } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useEntitlements, useHasPermission } from "../../companies/hooks/useCompanies";
 import { ENTITLEMENT_RESTAURANT_KITCHEN } from "../../companies/constants/entitlementCodes";
 import { ROUTES } from "../../../utils/routes";
 import { NavGroup } from "../../../components/NavGroup";
+import { useFeature } from "../../feature-flags/hooks/useFeatures";
+import { FEATURE_KITCHEN_ANALYTICS } from "../../feature-flags/constants/featureCodes";
 
 const KITCHEN_VIEW_PERMISSION = "Kitchen.View";
 const KITCHEN_MANAGE_PERMISSION = "Kitchen.Manage";
+const KITCHEN_ANALYTICS_PERMISSION = "Kitchen.Analytics";
 
 // Kitchen now has its own standalone backend boundary (RESTAURANT.KITCHEN -- see
 // CreateKitchenStationHandler and friends), not just indirect protection via the RESTAURANT root,
@@ -17,6 +20,8 @@ export function KitchenNavGroup({ activePath, navigate, variant = "desktop", col
   const { currentCompanyId } = useCompany();
   const viewPermissionQuery = useHasPermission(currentCompanyId, KITCHEN_VIEW_PERMISSION);
   const managePermissionQuery = useHasPermission(currentCompanyId, KITCHEN_MANAGE_PERMISSION);
+  const analyticsPermissionQuery = useHasPermission(currentCompanyId, KITCHEN_ANALYTICS_PERMISSION);
+  const analyticsFeature = useFeature(FEATURE_KITCHEN_ANALYTICS);
   const { hasCapability } = useEntitlements(currentCompanyId);
   const companyOwnsKitchen = hasCapability(ENTITLEMENT_RESTAURANT_KITCHEN);
 
@@ -24,6 +29,10 @@ export function KitchenNavGroup({ activePath, navigate, variant = "desktop", col
     Boolean(currentCompanyId) && companyOwnsKitchen && viewPermissionQuery.hasPermission;
   const canViewConfiguration =
     Boolean(currentCompanyId) && companyOwnsKitchen && managePermissionQuery.hasPermission;
+  // KDS Phase 3: behind the kitchen.analytics flag (Internal) and Kitchen.Analytics
+  const canViewAnalytics =
+    Boolean(currentCompanyId) && companyOwnsKitchen && analyticsFeature.enabled && !analyticsFeature.isLoading &&
+    analyticsPermissionQuery.hasPermission;
 
   const items = [
     {
@@ -31,6 +40,12 @@ export function KitchenNavGroup({ activePath, navigate, variant = "desktop", col
       labelKey: "nav.kitchenOperations",
       icon: Flame,
       visible: canViewOperations,
+    },
+    {
+      to: ROUTES.KITCHEN_ANALYTICS,
+      labelKey: "nav.kitchenAnalytics",
+      icon: BarChart3,
+      visible: canViewAnalytics,
     },
     {
       to: ROUTES.KITCHEN_ADMIN,

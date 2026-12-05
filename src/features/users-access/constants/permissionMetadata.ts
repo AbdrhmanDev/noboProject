@@ -19,6 +19,7 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "Pos.PrintReceipt", group: "POS", label: "Print receipt" },
   { code: "Kitchen.View", group: "Kitchen", label: "View kitchen" },
   { code: "Kitchen.Manage", group: "Kitchen", label: "Manage kitchen" },
+  { code: "Kitchen.Analytics", group: "Kitchen", label: "Kitchen analytics" },
   { code: "Inventory.View", group: "Inventory", label: "View inventory" },
   { code: "Inventory.Configure", group: "Inventory", label: "Configure inventory" },
   { code: "Inventory.AdjustStock", group: "Inventory", label: "Adjust stock" },

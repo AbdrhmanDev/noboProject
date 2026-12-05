@@ -14,3 +14,4 @@ export const FEATURE_TABLE_MERGE = "pos.tableMerge";
 export const FEATURE_SCALE_BRIDGE = "pos.scaleBridge";
 export const FEATURE_SCALE_SIMULATOR = "pos.scaleSimulator";
 export const FEATURE_PRODUCT_IMAGE_UPLOAD = "catalog.productImageUpload";
+export const FEATURE_KITCHEN_ANALYTICS = "kitchen.analytics";

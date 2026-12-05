@@ -22,6 +22,7 @@ export const ROUTES = {
   RESTAURANT_RESERVATIONS: "/restaurant/reservations",
   KITCHEN: "/kitchen",
   KITCHEN_ADMIN: "/kitchen/admin",
+  KITCHEN_ANALYTICS: "/kitchen/analytics",
   SALES: "/sales",
   SALES_ORDER_DETAILS: "/sales/orders/:orderId",
   PURCHASES: "/purchases",

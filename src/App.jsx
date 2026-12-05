@@ -1,7 +1,7 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
-  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2,
+  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS,
 } from "./features/feature-flags/constants/featureCodes";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import GlobalStyle from "./styles/GlobalStyle";
@@ -52,6 +52,7 @@ import RestaurantFloorPage from "./Pages/RestaurantFloorPage/RestaurantFloorPage
 import RestaurantReservationsPage from "./Pages/RestaurantReservationsPage/RestaurantReservationsPage";
 import KitchenPage from "./Pages/KitchenPage/KitchenPage";
 import KitchenAdminPage from "./Pages/KitchenAdminPage/KitchenAdminPage";
+import KitchenAnalyticsPage from "./Pages/KitchenAnalyticsPage/KitchenAnalyticsPage";
 import SalesPage from "./Pages/SalesPage/SalesPage";
 import SalesOrderDetailsPage from "./Pages/SalesOrderDetailsPage/SalesOrderDetailsPage";
 import PurchasesPage from "./Pages/PurchasesPage/PurchasesPage";
@@ -160,6 +161,7 @@ export default function App() {
               <Route path={ROUTES.RESTAURANT_RESERVATIONS} element={accessGatedPage(<RestaurantReservationsPage />, { feature: FEATURE_RESTAURANT_RESERVATIONS, permission: RESTAURANT_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT })} />
               <Route path={ROUTES.KITCHEN} element={accessGatedPage(<KitchenPage />, { permission: KITCHEN_VIEW_PERMISSION, entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.KITCHEN_ADMIN} element={accessGatedPage(<KitchenAdminPage />, { permission: "Kitchen.Manage", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
+              <Route path={ROUTES.KITCHEN_ANALYTICS} element={accessGatedPage(<KitchenAnalyticsPage />, { feature: FEATURE_KITCHEN_ANALYTICS, permission: "Kitchen.Analytics", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.SALES} element={accessGatedPage(<SalesPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SALES_ORDER_DETAILS} element={accessGatedPage(<SalesOrderDetailsPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.PURCHASES} element={accessGatedPage(<PurchasesPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />
