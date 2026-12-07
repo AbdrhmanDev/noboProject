@@ -3,6 +3,7 @@ import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
   FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS,
 } from "./features/feature-flags/constants/featureCodes";
+import { lazy, Suspense } from "react";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import GlobalStyle from "./styles/GlobalStyle";
 import { AppProviders } from "./app/providers/AppProviders";
@@ -103,8 +104,12 @@ import ProfilePage from "./Pages/ProfilePage/ProfilePage";
 import SupportAssistantPage from "./features/support/pages/SupportAssistantPage";
 import NotFound from "./Pages/NotFound/notFound";
 import { ROUTES } from "./utils/routes";
+import { PlatformOwnerGate } from "./features/platform/components/PlatformOwnerGate";
 import { ShortcutProvider } from "./features/shortcuts/ShortcutProvider";
 import { ShortcutHelpDialog } from "./features/shortcuts/components/ShortcutHelpDialog";
+
+// Internal preview of the back-office kit: loaded on demand, so it is not in the customers' bundle.
+const UiKitPage = lazy(() => import("./Pages/UiKitPage/UiKitPage"));
 
 export default function App() {
   const protectedPage = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -210,6 +215,7 @@ export default function App() {
               <Route path={ROUTES.MORE} element={protectedPage(<MorePage />)} />
               <Route path={ROUTES.PROFILE} element={protectedPage(<ProfilePage />)} />
               <Route path={ROUTES.SUPPORT_ASSISTANT} element={featurePage(<SupportAssistantPage />, FEATURE_SUPPORT_ASSISTANT)} />
+              <Route path={ROUTES.UI_KIT} element={protectedPage(<PlatformOwnerGate><Suspense fallback={null}><UiKitPage /></Suspense></PlatformOwnerGate>)} />
               <Route path={ROUTES.NOT_FOUND} element={<NotFound />} />
             </Routes>
             <ShortcutHelpDialog />

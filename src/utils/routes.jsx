@@ -76,6 +76,8 @@ export const ROUTES = {
   MORE: "/more",
   PROFILE: "/profile",
   SUPPORT_ASSISTANT: "/support/assistant",
+  // Internal: the back-office component kit preview (platform owner only, never in the sidebar).
+  UI_KIT: "/_ui-kit",
   NOT_FOUND: "*",
 };
 

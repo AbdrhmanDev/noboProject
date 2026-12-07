@@ -1,0 +1,68 @@
+/*
+ * NOBO back-office kit (shared/components/kit). Colours come only from src/styles/tokens.css, the font
+ * from the app (--app-font), so every rule here follows the light / dark theme and the page direction.
+ */
+
+/* Numbers, money and document numbers: always left-to-right and isolated from the surrounding Arabic,
+   with equal-width digits so a column lines up. */
+.kit-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One visible keyboard focus ring for every kit control. */
+.kit-focus:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 1px;
+}
+.kit-row:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+
+/* Status bar stages: arrow-shaped steps, each one notched into the next. The point faces the end of
+   the reading direction, so the shape is mirrored in RTL. */
+.kit-stage {
+  --kit-notch: 9px;
+  clip-path: polygon(0 0, calc(100% - var(--kit-notch)) 0, 100% 50%, calc(100% - var(--kit-notch)) 100%, 0 100%, var(--kit-notch) 50%);
+  padding-inline: 1.25rem 1rem;
+  margin-inline-start: -4px;
+}
+.kit-stage:first-child {
+  clip-path: polygon(0 0, calc(100% - var(--kit-notch)) 0, 100% 50%, calc(100% - var(--kit-notch)) 100%, 0 100%);
+  margin-inline-start: 0;
+  padding-inline-start: 0.875rem;
+}
+.kit-stage:dir(rtl) {
+  clip-path: polygon(100% 0, var(--kit-notch) 0, 0 50%, var(--kit-notch) 100%, 100% 100%, calc(100% - var(--kit-notch)) 50%);
+}
+.kit-stage:first-child:dir(rtl) {
+  clip-path: polygon(100% 0, var(--kit-notch) 0, 0 50%, var(--kit-notch) 100%, 100% 100%);
+}
+
+/* Direction-aware icons. :dir() follows the nearest direction, so a left-to-right block inside a
+   right-to-left page (or the other way round) is still drawn correctly. */
+.kit-flip:dir(rtl) {
+  transform: scaleX(-1);
+}
+.kit-collapsed {
+  transform: rotate(-90deg);
+}
+.kit-collapsed:dir(rtl) {
+  transform: rotate(90deg);
+}
+
+@keyframes kit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.kit-spin {
+  animation: kit-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-spin {
+    animation-duration: 2.4s;
+  }
+}
