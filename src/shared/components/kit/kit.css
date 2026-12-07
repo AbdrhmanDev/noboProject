@@ -25,6 +25,52 @@
   background-color: var(--nobo-raised);
 }
 
+/*
+ * Pages that fill the window (AppLayout `fill`, from 1024px up): the page does not scroll. A column of
+ * .kit-fill boxes passes the available height down; .kit-fill-body is the one part that takes what is left
+ * and scrolls. Below 1024px none of this applies and the page scrolls as usual.
+ */
+@media (min-width: 1024px) {
+  .kit-fill {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .kit-fill > * {
+    flex-shrink: 0;
+  }
+  .kit-fill > .kit-fill,
+  .kit-fill > .kit-fill-body {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  .kit-fill-body {
+    overflow: auto;
+  }
+  /* A list inside a fill body scrolls in its own box, so its header row can stay in view. */
+  .kit-list-fill {
+    max-height: 100%;
+    overflow: auto;
+  }
+}
+/* Sticky column headers (and totals) of a list that scrolls in its own box. The line under the header is a
+   shadow: a collapsed table border does not travel with a sticky cell. */
+.kit-list-fill thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--nobo-surface);
+  box-shadow: inset 0 -1px 0 var(--nobo-line-strong);
+}
+.kit-list-fill tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background-color: var(--nobo-raised);
+  box-shadow: inset 0 1px 0 var(--nobo-line-strong);
+}
+
 /* Numbers, money and document numbers: always left-to-right and isolated from the surrounding Arabic,
    with equal-width digits so a column lines up. */
 .kit-num {

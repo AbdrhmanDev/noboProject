@@ -7,7 +7,7 @@ vi.mock("../../../i18n/I18nContext", () => ({
 }));
 
 import {
-  ControlPanel, ListView, Notebook, Pager, SearchBar, StatusBar, groupRows, nextSort, pageRange, selectionState, sortRows,
+  ControlPanel, FillBody, FillPage, ListView, Notebook, Pager, SearchBar, StatusBar, groupRows, nextSort, pageRange, selectionState, sortRows,
   statusTone, sumBy, toggleAll, useListState, type ListColumn, type SortState,
 } from "./index";
 
@@ -437,6 +437,33 @@ describe("own frame", () => {
     expect(screen.getByRole("searchbox").closest(".kit-frame")).not.toBeNull();
     expect(screen.getByRole("button", { name: "kit.pager.next" }).closest(".kit-frame")).not.toBeNull();
     expect(screen.getByRole("button", { name: "kit.views.list" }).closest(".kit-frame")).not.toBeNull();
+  });
+});
+
+describe("fill pages (the page does not scroll, the list does)", () => {
+  it("a list in fill mode scrolls in its own box and keeps its header row; without it nothing changes", () => {
+    const { container, rerender } = render(
+      <FillPage data-testid="page">
+        <div data-testid="fixed">control panel</div>
+        <FillBody data-testid="body">
+          <ListView fill columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} showTotals />
+        </FillBody>
+      </FillPage>,
+    );
+    expect(screen.getByTestId("page").className).toContain("kit-fill");
+    expect(screen.getByTestId("body").className).toContain("kit-fill-body");
+    // the fixed part is a sibling of the scrolling body, never inside it
+    expect(screen.getByTestId("body").contains(screen.getByTestId("fixed"))).toBe(false);
+    const box = screen.getByRole("table").parentElement as HTMLElement;
+    expect(box.className).toContain("kit-list-fill");
+    expect(box.getAttribute("data-fill")).toBe("true");
+    // header and totals are real thead / tfoot cells: the sticky rules in kit.css hang on them
+    expect(box.querySelectorAll("thead th").length).toBe(3);
+    expect(box.querySelectorAll("tfoot td").length).toBe(3);
+
+    rerender(<ListView columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} />);
+    expect(container.querySelector(".kit-list-fill")).toBeNull();
+    expect(container.querySelector("[data-fill]")).toBeNull();
   });
 });
 

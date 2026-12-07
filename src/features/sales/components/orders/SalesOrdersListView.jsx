@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ErrorState } from "../../../../shared/components/ui";
 import { formatDateTime, formatMoney } from "../../../../shared/utils/formatters";
 import { useI18n } from "../../../../i18n/I18nContext";
-import { ControlPanel, ListView, StatusBadge } from "../../../../shared/components/kit";
+import { ControlPanel, FillBody, FillPage, ListView, StatusBadge } from "../../../../shared/components/kit";
 import { useSalesOrders } from "../../hooks/useSalesOrders";
 import { SalesOrdersKanban, SalesOrdersKanbanSkeleton, SalesOrdersSummary } from "./SalesOrdersKanban";
 import {
@@ -190,8 +190,10 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
 
   const total = page?.totalCount ?? 0;
 
+  // FillPage / FillBody: the control panel, the date row and the summary stay put; only the list (or the
+  // board's columns) scrolls. See AppLayout `fill`.
   return (
-    <div className="space-y-3">
+    <FillPage className="space-y-3">
       <ControlPanel
         breadcrumbs={[{ label: t("nav.sales") }, { label: t("salesOrders.tabs.orders") }]}
         search={{
@@ -256,8 +258,10 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
         <ErrorState title={t("salesOrders.error.title")} message={ordersQuery.error?.message || t("salesOrders.error.message")} />
       )}
 
+      <FillBody>
       {view === "list" && (
         <ListView
+          fill
           label={t("salesOrders.tabs.orders")}
           columns={columns}
           rows={groups ? undefined : orders}
@@ -274,12 +278,14 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
 
       {!ordersQuery.isLoading && !ordersQuery.isError && view === "kanban" && (
         <SalesOrdersKanban
+          fill
           columns={kanbanColumns}
           showStatus={Boolean(groupBy) && groupBy !== "status"}
           statusLabelOf={(value) => t(statusKey(value))}
           onOpenOrder={onOpenOrder}
         />
       )}
-    </div>
+      </FillBody>
+    </FillPage>
   );
 }

@@ -50,8 +50,8 @@ export default function SalesPage() {
   const companyCurrency = myCompaniesQuery.data?.find((company) => company.companyId === currentCompanyId)?.defaultCurrency;
 
   return (
-    <AppLayout activePath={ROUTES.SALES} kit={isKit}>
-      <main className={`${isKit ? "" : "odoo-root "}space-y-3`} dir="rtl">
+    <AppLayout activePath={ROUTES.SALES} kit={isKit} fill={isKit}>
+      <main className={`${isKit ? "kit-fill " : "odoo-root "}space-y-3`} dir="rtl">
         {/* Odoo-style app bar: module name + its menu (Overview / Orders) as tabs. */}
         <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
           <div className="flex items-center gap-2 text-lg font-bold text-ink">

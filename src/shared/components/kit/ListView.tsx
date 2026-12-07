@@ -43,6 +43,8 @@ export type ListViewProps<T> = {
   status?: "ready" | "loading" | "error";
   /** Footer row with the sum of every `total` column. */
   showTotals?: boolean;
+  /** Inside a FillBody: the list scrolls in its own box and the column headers (and totals) stay in view. */
+  fill?: boolean;
   /** Accessible name of the table. */
   label?: string;
   emptyTitle?: string;
@@ -74,6 +76,7 @@ export function ListView<T>({
   onRowClick,
   status = "ready",
   showTotals = false,
+  fill = false,
   label,
   emptyTitle,
   emptyMessage,
@@ -191,7 +194,7 @@ export function ListView<T>({
   };
 
   return (
-    <div className="kit-frame overflow-x-auto border border-line kit-surface">
+    <div className={`kit-frame overflow-x-auto border border-line kit-surface ${fill ? "kit-list-fill" : ""}`} data-fill={fill || undefined}>
       <table className="w-full min-w-[640px] border-collapse text-sm" aria-label={label}>
         <thead>
           <tr className="border-b border-line-strong">

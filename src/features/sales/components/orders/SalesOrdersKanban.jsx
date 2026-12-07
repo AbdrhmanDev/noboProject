@@ -208,7 +208,7 @@ export function SalesOrdersKanbanSkeleton() {
 // to a slim strip until opened. Below md: the columns become tabs over a single full-width column.
 // `columns` = [{ key, label, tone, rows }]. A card repeats the status only when the columns aren't
 // already the statuses (`showStatus`).
-export function SalesOrdersKanban({ columns, showStatus, statusLabelOf, onOpenOrder }) {
+export function SalesOrdersKanban({ columns, showStatus, statusLabelOf, onOpenOrder, fill = false }) {
   const [openedEmpty, setOpenedEmpty] = useState(() => new Set());
   const [mobileKey, setMobileKey] = useState(null);
   const mobileColumn =
@@ -249,8 +249,9 @@ export function SalesOrdersKanban({ columns, showStatus, statusLabelOf, onOpenOr
       </div>
 
       {/* Tablet / desktop: the pipeline */}
-      <div className="-mx-1 hidden overflow-x-auto pb-2 md:block">
-        <div className="flex min-w-full items-start gap-3 px-1">
+      {/* `fill`: the board takes the height it is given and each column scrolls its own cards (from 1024px up). */}
+      <div className={`-mx-1 hidden overflow-x-auto pb-2 md:block ${fill ? "lg:h-full" : ""}`}>
+        <div className={`flex min-w-full items-start gap-3 px-1 ${fill ? "lg:h-full" : ""}`}>
           {columns.map((column) => {
             const tone = COLUMN_TONE[column.tone] ?? COLUMN_TONE.neutral;
             const folded = column.rows.length === 0 && !openedEmpty.has(column.key);
@@ -276,11 +277,11 @@ export function SalesOrdersKanban({ columns, showStatus, statusLabelOf, onOpenOr
               <section
                 key={column.key}
                 aria-label={column.label}
-                className="flex min-w-[16.5rem] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-raised"
+                className={`flex min-w-[16.5rem] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-raised ${fill ? "lg:max-h-full" : ""}`}
               >
                 <div className={`h-1 ${tone.bar}`} />
                 <ColumnHeader column={column} />
-                <div className="max-h-[calc(100dvh-20rem)] overflow-y-auto">
+                <div className={`max-h-[calc(100dvh-20rem)] overflow-y-auto ${fill ? "lg:max-h-none lg:min-h-0 lg:flex-1" : ""}`}>
                   <ColumnCards column={column} showStatus={showStatus} statusLabelOf={statusLabelOf} onOpenOrder={onOpenOrder} />
                 </div>
               </section>

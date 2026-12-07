@@ -9,6 +9,7 @@ export {
   formatNumber, groupRows, nextSort, pageRange, selectionState, sortRows, sumBy, toggleAll, toggleOne,
   type CellValue, type ListGroup, type PageRange, type SelectionState, type SortDirection, type SortState,
 } from "./listUtils";
+export { FillPage, FillBody } from "./FillPage";
 export { FormSheet, FormHeader, type FormSheetProps, type FormHeaderProps } from "./FormSheet";
 export { StatusBar, type StatusBarProps, type Stage } from "./StatusBar";
 export { SmartButtons, type SmartButton } from "./SmartButtons";

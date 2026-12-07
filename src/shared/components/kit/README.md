@@ -50,6 +50,16 @@ The same helpers are exported for other cases: `sortRows`, `groupRows`, `sumBy`,
 | `ActivityLog` | `events [{ id, who, at, text }]` |
 | `StatusBadge` + `statusTone(status)` | the existing pill badge, and one shared status -> colour table |
 
+## Pages that do not scroll (list pages)
+
+On a list page the page itself stays put and only the list body scrolls, with its column headers in view:
+
+- render the page with `<AppLayout kit fill>`;
+- wrap the page in `FillPage` (nest them freely): everything in it keeps its height ...
+- ... except the one `FillBody`, which takes what is left and scrolls. Give the `ListView` in it `fill`.
+
+This applies from 1024px wide and up; below that the page scrolls normally.
+
 ## Keyboard and screen readers
 
 - Everything clickable is a real `<button>` (or `<a>` for a breadcrumb with `href`).
