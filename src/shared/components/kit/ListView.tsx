@@ -20,6 +20,8 @@ export type ListColumn<T> = {
   sortable?: boolean;
   /** Sum this column in group rows and in the footer. */
   total?: boolean;
+  /** Decimal places of this column: totals are summed exactly at this precision (default 2; e.g. 3 for KWD). */
+  fractionDigits?: number;
   /** How a number of this column is written (cells without `render`, and totals). */
   format?: (value: number) => string;
   className?: string;
@@ -53,7 +55,8 @@ const isNumeric = (column: { type?: ListColumnType }) => column.type === "number
 const alignClass = (column: { type?: ListColumnType }) => (isNumeric(column) ? "text-end" : "text-start");
 
 function formatFor<T>(column: ListColumn<T>) {
-  return column.format ?? ((value: number) => formatNumber(value, column.type === "currency" ? 2 : 0));
+  const digits = column.fractionDigits ?? (column.type === "currency" ? 2 : 0);
+  return column.format ?? ((value: number) => formatNumber(value, digits));
 }
 
 // Dense data table: sortable headers, checkbox selection, collapsible groups with counts and totals, a
@@ -104,7 +107,7 @@ export function ListView<T>({
 
   const renderTotal = (column: ListColumn<T>, source: T[]): ReactNode =>
     column.total && column.value ? (
-      <span className="kit-num" dir="ltr">{formatFor(column)(sumBy(source, column.value))}</span>
+      <span className="kit-num" dir="ltr">{formatFor(column)(sumBy(source, column.value, column.fractionDigits ?? 2))}</span>
     ) : null;
 
   const renderRow = (row: T) => {

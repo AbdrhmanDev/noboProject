@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, List } from "lucide-react";
-import { ErrorState, LoadingState } from "../../../../shared/components/ui";
+import { ErrorState } from "../../../../shared/components/ui";
 import { formatDateTime, formatMoney } from "../../../../shared/utils/formatters";
 import { useI18n } from "../../../../i18n/I18nContext";
-import { ControlPanel } from "../../../../shared/components/odoo/ControlPanel";
-import { ListView } from "../../../../shared/components/odoo/ListView";
-import { StatusPill } from "../../../../shared/components/odoo/StatusBar";
+import { ControlPanel, ListView, StatusBadge } from "../../../../shared/components/kit";
 import { useSalesOrders } from "../../hooks/useSalesOrders";
 import { SalesOrdersKanban, SalesOrdersKanbanSkeleton, SalesOrdersSummary } from "./SalesOrdersKanban";
 import {
@@ -17,7 +14,7 @@ import {
 } from "../../utils/salesOrderFormatters";
 import { customDateRange, presetDateRange } from "../../utils/dateRangePresets";
 
-// Odoo's default page size for list views.
+// Page size of the list (unchanged).
 const PAGE_SIZE = 80;
 const STATUSES = ["Draft", "Confirmed", "Closed", "Cancelled"];
 const FULFILLMENTS = ["DineIn", "Takeaway", "Delivery"];
@@ -35,7 +32,7 @@ function OrderPaymentPill({ order }) {
   const { t } = useI18n();
   const payment = derivePaymentStatus(order.isFullyPaid, order.netPaidAmount);
   if (!payment) return null;
-  return <StatusPill tone={PAYMENT_TONE[payment]}>{t(`salesOrders.payment.${payment}`)}</StatusPill>;
+  return <StatusBadge tone={PAYMENT_TONE[payment]}>{t(`salesOrders.payment.${payment}`)}</StatusBadge>;
 }
 
 function fulfillmentText(order, t) {
@@ -44,7 +41,7 @@ function fulfillmentText(order, t) {
   return order.fulfillmentType === "DineIn" && order.restaurantTableCode ? `${type} · ${order.restaurantTableCode}` : type;
 }
 
-// Sales orders, Odoo style: one control panel (search by order number, Filters for status / order
+// Sales orders on the back-office kit (shared/components/kit): one control panel (search by order number, Filters for status / order
 // type / date, Group By, list <-> kanban, pager) over a list or kanban view. Filters map 1:1 to the
 // existing server-side query params (one status, one order type, one date range -- the API takes
 // one of each, so each filter section behaves like a radio group). Group By regroups the page
@@ -100,30 +97,35 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
     setPageNumber(1);
   };
 
+  // What is applied now, as chips in the search box. The ids are also what onRemoveFacet gets back.
   const facets = [
-    status && { id: "status", label: t(statusKey(status)), onRemove: () => pick(setStatus, status, status) },
-    fulfillmentType && {
-      id: "type",
-      label: t(fulfillmentLabelKey(fulfillmentType)),
-      onRemove: () => pick(setFulfillmentType, fulfillmentType, fulfillmentType),
-    },
-    datePreset && {
-      id: "date",
-      label: t(`salesOrders.overview.dateRange.${datePreset}`),
-      onRemove: () => pick(setDatePreset, datePreset, datePreset),
-    },
-    groupBy && {
-      id: "group",
-      label: `${t("odoo.groupBy")}: ${t(`salesOrders.list.groupBy.${groupBy}`)}`,
-      onRemove: () => setGroupBy(""),
-    },
+    status && { id: "status", kind: "filter", label: t(statusKey(status)) },
+    fulfillmentType && { id: "type", kind: "filter", label: t(fulfillmentLabelKey(fulfillmentType)) },
+    datePreset && { id: "date", kind: "filter", label: t(`salesOrders.overview.dateRange.${datePreset}`) },
+    groupBy && { id: "group", kind: "groupBy", label: t(`salesOrders.list.groupBy.${groupBy}`) },
   ].filter(Boolean);
+  const removeFacet = (id) => {
+    if (id === "status") pick(setStatus, status, status);
+    else if (id === "type") pick(setFulfillmentType, fulfillmentType, fulfillmentType);
+    else if (id === "date") pick(setDatePreset, datePreset, datePreset);
+    else if (id === "group") setGroupBy("");
+  };
+  // Filter option ids are "<section>-<value>"; each section takes one value at a time (the API takes one of each).
+  const toggleFilter = (id) => {
+    const [section, value] = id.split(/-(.*)/);
+    if (section === "status") pick(setStatus, status, value);
+    else if (section === "type") pick(setFulfillmentType, fulfillmentType, value);
+    else if (section === "date") pick(setDatePreset, datePreset, value);
+  };
+
+  // Group totals are written in the currency of the loaded orders (one currency per company).
+  const sample = orders[0];
 
   const columns = [
     {
       key: "number",
       header: t("salesOrders.table.orderNumber"),
-      render: (order) => <span className="font-bold">{orderNumberDisplay(order.orderNumber, order.orderNumberFormatted)}</span>,
+      render: (order) => <span className="kit-num font-bold" dir="ltr">{orderNumberDisplay(order.orderNumber, order.orderNumberFormatted)}</span>,
     },
     {
       key: "date",
@@ -134,15 +136,19 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
     {
       key: "total",
       header: t("salesOrders.table.total"),
-      align: "end",
+      type: "currency",
+      value: (order) => Number(order.payableAmount),
       render: (order) => <span className="font-bold">{money(order)}</span>,
-      sum: (rows) => (rows.length ? money(rows[0], rows.reduce((total, row) => total + Number(row.payableAmount), 0)) : null),
+      total: true,
+      fractionDigits: sample?.currencyMinorUnitDigits ?? 2,
+      format: (amount) => (sample ? money(sample, amount) : ""),
     },
-    { key: "payment", header: t("salesOrders.table.payment"), render: (order) => <OrderPaymentPill order={order} /> },
+    { key: "payment", header: t("salesOrders.table.payment"), className: "whitespace-nowrap", render: (order) => <OrderPaymentPill order={order} /> },
     {
       key: "status",
       header: t("salesOrders.table.status"),
-      render: (order) => <StatusPill tone={SALES_STATUS_PILL_TONE[order.status]}>{t(statusKey(order.status))}</StatusPill>,
+      className: "whitespace-nowrap",
+      render: (order) => <StatusBadge tone={SALES_STATUS_PILL_TONE[order.status]}>{t(statusKey(order.status))}</StatusBadge>,
     },
   ];
 
@@ -183,60 +189,42 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
   }, [groups, groupBy, status, orders, t]);
 
   const total = page?.totalCount ?? 0;
-  const start = total ? (pageNumber - 1) * PAGE_SIZE + 1 : 0;
-  const end = Math.min(pageNumber * PAGE_SIZE, total);
 
   return (
     <div className="space-y-3">
-      <ControlPanel
-        breadcrumbs={[t("nav.sales"), t("salesOrders.tabs.orders")]}
-        search={{ value: searchInput, onChange: setSearchInput, placeholder: t("salesOrders.search.placeholder") }}
-        facets={facets}
-        filters={[
-          STATUSES.map((value) => ({
-            id: `status-${value}`,
-            label: t(statusKey(value)),
-            active: status === value,
-            onToggle: () => pick(setStatus, status, value),
-          })),
-          FULFILLMENTS.map((value) => ({
-            id: `type-${value}`,
-            label: t(fulfillmentLabelKey(value)),
-            active: fulfillmentType === value,
-            onToggle: () => pick(setFulfillmentType, fulfillmentType, value),
-          })),
-          [...DATE_PRESETS, "custom"].map((value) => ({
-            id: `date-${value}`,
-            label: t(`salesOrders.overview.dateRange.${value}`),
-            active: datePreset === value,
-            onToggle: () => pick(setDatePreset, datePreset, value),
-          })),
-        ]}
-        groupBy={["status", "type", "day"].map((value) => ({
-          id: value,
-          label: t(`salesOrders.list.groupBy.${value}`),
-          active: groupBy === value,
-          onSelect: () => setGroupBy((current) => (current === value ? "" : value)),
-        }))}
-        views={{
-          current: view,
-          onChange: setView,
-          options: [
-            { id: "list", label: t("odoo.view.list"), icon: List },
-            { id: "kanban", label: t("odoo.view.kanban"), icon: LayoutGrid },
-          ],
-        }}
-        pager={{
-          start,
-          end,
-          total,
-          onPrev: pageNumber > 1 ? () => setPageNumber((current) => current - 1) : undefined,
-          onNext: page && pageNumber < page.totalPages ? () => setPageNumber((current) => current + 1) : undefined,
-        }}
-      />
+      <div className="border border-line">
+        <ControlPanel
+          breadcrumbs={[{ label: t("nav.sales") }, { label: t("salesOrders.tabs.orders") }]}
+          search={{
+            value: searchInput,
+            onChange: setSearchInput,
+            placeholder: t("salesOrders.search.placeholder"),
+            facets,
+            onRemoveFacet: removeFacet,
+            filters: {
+              options: [
+                STATUSES.map((value) => ({ id: `status-${value}`, label: t(statusKey(value)), active: status === value })),
+                FULFILLMENTS.map((value) => ({ id: `type-${value}`, label: t(fulfillmentLabelKey(value)), active: fulfillmentType === value })),
+                [...DATE_PRESETS, "custom"].map((value) => ({
+                  id: `date-${value}`,
+                  label: t(`salesOrders.overview.dateRange.${value}`),
+                  active: datePreset === value,
+                })),
+              ],
+              onToggle: toggleFilter,
+            },
+            groupBy: {
+              options: ["status", "type", "day"].map((value) => ({ id: value, label: t(`salesOrders.list.groupBy.${value}`), active: groupBy === value })),
+              onToggle: (value) => setGroupBy((current) => (current === value ? "" : value)),
+            },
+          }}
+          views={{ views: ["list", "kanban"], current: view, onChange: setView }}
+          pager={{ page: pageNumber, pageSize: PAGE_SIZE, total, onPageChange: setPageNumber }}
+        />
+      </div>
 
       {datePreset === "custom" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-muted">
+        <div className="flex flex-wrap items-center gap-2 border border-line bg-surface px-3 py-2 text-sm text-muted">
           <label className="flex items-center gap-1.5">
             {t("salesOrders.filters.dateFrom")}
             <input
@@ -246,7 +234,7 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
                 setCustomFrom(event.target.value);
                 setPageNumber(1);
               }}
-              className="h-8 rounded-md border border-line bg-canvas px-2 text-ink outline-none focus:border-accent-line"
+              className="kit-focus h-8 rounded-md border border-line-strong bg-surface px-2 text-ink outline-none focus:border-accent-line"
             />
           </label>
           <label className="flex items-center gap-1.5">
@@ -258,26 +246,31 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
                 setCustomTo(event.target.value);
                 setPageNumber(1);
               }}
-              className="h-8 rounded-md border border-line bg-canvas px-2 text-ink outline-none focus:border-accent-line"
+              className="kit-focus h-8 rounded-md border border-line-strong bg-surface px-2 text-ink outline-none focus:border-accent-line"
             />
           </label>
         </div>
       )}
 
-      {ordersQuery.isLoading && (view === "kanban" ? <SalesOrdersKanbanSkeleton /> : <LoadingState label={t("salesOrders.loading")} />)}
+      {ordersQuery.isLoading && view === "kanban" && <SalesOrdersKanbanSkeleton />}
       {!ordersQuery.isLoading && !ordersQuery.isError && <SalesOrdersSummary orders={orders} totalCount={total} />}
-      {ordersQuery.isError && (
+      {ordersQuery.isError && view === "kanban" && (
         <ErrorState title={t("salesOrders.error.title")} message={ordersQuery.error?.message || t("salesOrders.error.message")} />
       )}
 
-      {!ordersQuery.isLoading && !ordersQuery.isError && view === "list" && (
+      {view === "list" && (
         <ListView
+          label={t("salesOrders.tabs.orders")}
           columns={columns}
           rows={groups ? undefined : orders}
           groups={groups ?? undefined}
           getRowKey={(order) => order.salesOrderId}
           onRowClick={(order) => onOpenOrder(order.salesOrderId)}
-          emptyLabel={t("salesOrders.empty.message")}
+          status={ordersQuery.isLoading ? "loading" : ordersQuery.isError ? "error" : "ready"}
+          errorTitle={t("salesOrders.error.title")}
+          errorMessage={ordersQuery.error?.message || t("salesOrders.error.message")}
+          emptyTitle={t("salesOrders.empty.title")}
+          emptyMessage={t("salesOrders.empty.message")}
         />
       )}
 

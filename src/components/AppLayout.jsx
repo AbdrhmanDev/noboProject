@@ -110,7 +110,7 @@ const BORDERLESS_ROUTE_PREFIXES = [
 // styles/noborder.css): the dashboard.
 const NO_BORDER_ROUTE_PREFIXES = [ROUTES.DASHBOARD];
 
-export default function AppLayout({ children, onLogout }) {
+export default function AppLayout({ children, onLogout, kit = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const activePath = (location?.hash && location.hash.replace("#", "")) || location?.pathname || ROUTES.DASHBOARD;
@@ -458,8 +458,9 @@ export default function AppLayout({ children, onLogout }) {
 
       {/* main */}
       {/* Every back-office page takes the Odoo look (`odoo-root`: Odoo colour tokens, black buttons,
-          see shared/components/odoo/odoo.css). The POS keeps its own touch-first design. */}
-      <main className={`min-w-0 flex-1 overflow-x-hidden ${isPos ? "p-1.5" : "odoo-root p-3 sm:p-4 md:p-6"} ${isBorderless ? "nobo-borderless" : ""} ${isPos ? "nobo-pos-flat" : ""} ${isNoBorder ? "nobo-noborder" : ""}`}>
+          see shared/components/odoo/odoo.css). The POS keeps its own touch-first design.
+          A page built on shared/components/kit passes `kit`: it keeps NOBO's own tokens (no `odoo-root`). */}
+      <main className={`min-w-0 flex-1 overflow-x-hidden ${isPos ? "p-1.5" : `${kit ? "" : "odoo-root "}p-3 sm:p-4 md:p-6`} ${isBorderless ? "nobo-borderless" : ""} ${isPos ? "nobo-pos-flat" : ""} ${isNoBorder ? "nobo-noborder" : ""}`}>
         {/* Mobile top bar (below lg): the menu button that opens the drawer, plus the logo. It
             replaces the old horizontal scrolling row of nav buttons. */}
         <div className={`flex items-center gap-2 lg:hidden ${isPos ? "mb-1.5" : "mb-3"}`}>

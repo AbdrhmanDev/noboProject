@@ -98,6 +98,17 @@ describe("grouping totals", () => {
     expect(container.querySelector('tfoot [data-total="amount"]')?.textContent).toBe("210.30");
   });
 
+  it("sums at the column's own precision (3 decimals) and writes totals with the column's format", () => {
+    const rows = [{ id: "1", v: 0.001 }, { id: "2", v: 0.002 }, { id: "3", v: 1.0004 }];
+    const columns: ListColumn<(typeof rows)[number]>[] = [
+      { key: "n", header: "N", value: (row) => row.id },
+      { key: "v", header: "V", type: "currency", value: (row) => row.v, total: true, fractionDigits: 3, format: (value) => `${value.toFixed(3)} KWD` },
+    ];
+    const { container } = render(<ListView columns={columns} rows={rows} getRowKey={(row) => row.id} showTotals />);
+    expect(container.querySelector('tfoot [data-total="v"]')?.textContent).toBe("1.003 KWD");
+    expect(container.querySelector('[data-row-key="1"] td:last-child')?.textContent).toBe("0.001 KWD");
+  });
+
   it("has no footer unless asked", () => {
     const { container } = render(<ListView columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} />);
     expect(container.querySelector("tfoot")).toBeNull();
