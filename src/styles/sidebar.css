@@ -320,96 +320,74 @@
   padding: 4px var(--sb-pad);
 }
 .nobo-sidebar .nobo-sb-section + .nobo-sb-section {
-  margin-top: 14px;
+  margin-top: 6px;
 }
 /* A section whose items are all hidden by permissions renders no children: hide its title too. */
 .nobo-sidebar .nobo-sb-section:has(> .nobo-sb-items:empty) {
   display: none;
 }
-/* Section titles are dropdown buttons that fold the items under them. */
-.nobo-sidebar .nobo-sb-title {
+/* Section headings: plain labels (nothing folds). How much room they take follows data-fit on the nav
+   (useFitLevel): 0 = text, 1 = a thin divider, 2 = a thin divider and tighter rows. */
+.nobo-sidebar .nobo-sb-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  margin: 0 0 4px;
+  height: 20px;
+  margin: 0;
   padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--sb-title) !important;
-  text-align: start;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  color: var(--sb-title);
 }
-.nobo-sidebar .nobo-sb-title:hover {
-  background: var(--sb-hover);
-  color: var(--sb-text) !important;
-}
-.nobo-sidebar .nobo-sb-title:focus-visible {
-  outline: 2px solid var(--sb-accent, var(--sb-blue));
-  outline-offset: 1px;
-}
-.nobo-sidebar .nobo-sb-title-text {
+.nobo-sidebar .nobo-sb-heading-text {
   flex-shrink: 0;
-  max-width: 80%;
-  min-width: 0;
-  white-space: nowrap;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* A thin rule and a small faint chevron set section titles apart from groups (Kitchen, CRM...),
-   whose chevrons are full size. */
-.nobo-sidebar .nobo-sb-title-rule {
+.nobo-sidebar .nobo-sb-heading-rule {
   flex: 1;
-  min-width: 12px;
   height: 1px;
   background: var(--sb-line);
 }
-.nobo-sidebar .nobo-sb-title-chevron {
-  flex-shrink: 0;
-  opacity: 0.6;
-  transition: transform 150ms ease, opacity 120ms ease;
+/* Letter-spacing breaks Arabic letter joining, so only Latin gets it. */
+html:not([lang="ar"]) .nobo-sidebar .nobo-sb-heading {
+  letter-spacing: 0.06em;
 }
-.nobo-sidebar .nobo-sb-title:hover .nobo-sb-title-chevron {
-  opacity: 1;
+.nobo-sidebar .nobo-sb-nav:not([data-fit="0"]) .nobo-sb-heading {
+  height: 1px;
+  margin: 0;
 }
-.nobo-sidebar .nobo-sb-section[data-open="false"] .nobo-sb-title-chevron {
-  transform: rotate(-90deg);
-}
-html[dir="rtl"] .nobo-sidebar .nobo-sb-section[data-open="false"] .nobo-sb-title-chevron {
-  transform: rotate(90deg);
-}
-/* Folded: the items stay in the DOM (so the "all hidden by permissions" rule above still works),
-   just not shown. */
-.nobo-sidebar .nobo-sb-section[data-open="false"] > .nobo-sb-items {
+.nobo-sidebar .nobo-sb-nav:not([data-fit="0"]) .nobo-sb-heading-text {
   display: none;
 }
-.nobo-sidebar[data-collapsed="true"] .nobo-sb-section[data-open="false"] > .nobo-sb-items {
-  display: flex;
+.nobo-sidebar .nobo-sb-nav:not([data-fit="0"]) .nobo-sb-section + .nobo-sb-section,
+.nobo-sidebar .nobo-sb-nav:not([data-fit="0"]) .nobo-sb-heading + .nobo-sb-items {
+  margin-top: 5px;
 }
-/* Letter-spacing breaks Arabic letter joining, so only Latin gets it. */
-html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {
-  letter-spacing: 0.06em;
+.nobo-sidebar .nobo-sb-nav[data-fit="2"] .nobo-sb-item {
+  height: 33px;
+}
+.nobo-sidebar .nobo-sb-nav[data-fit="2"] .nobo-sb-section + .nobo-sb-section,
+.nobo-sidebar .nobo-sb-nav[data-fit="2"] .nobo-sb-heading + .nobo-sb-items {
+  margin-top: 3px;
+}
+.nobo-sidebar[data-collapsed="true"] .nobo-sb-nav[data-fit="2"] .nobo-sb-section + .nobo-sb-section {
+  padding-top: 3px;
 }
 .nobo-sidebar .nobo-sb-items {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.nobo-sidebar[data-collapsed="true"] .nobo-sb-title {
+.nobo-sidebar[data-collapsed="true"] .nobo-sb-heading {
   display: none;
 }
 .nobo-sidebar[data-collapsed="true"] .nobo-sb-section + .nobo-sb-section {
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 5px;
+  padding-top: 5px;
   border-top: 1px solid var(--sb-line);
 }
 
@@ -420,7 +398,7 @@ html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
+  height: 38px;
   padding: 0 12px;
   border: 0;
   border-radius: 10px;
@@ -532,7 +510,7 @@ html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {
 .nobo-sidebar[data-collapsed="true"] .nobo-sb-item {
   justify-content: center;
   width: 44px;
-  height: 44px;
+  height: 38px;
   margin-inline: auto;
   padding: 0;
 }
@@ -627,23 +605,6 @@ html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {
   font-size: 12px;
   color: var(--sb-title);
 }
-.nobo-sidebar .nobo-sb-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--brand-green-tint);
-  font-size: 12px;
-  color: var(--sb-muted);
-}
-.nobo-sidebar .nobo-sb-status strong {
-  display: block;
-  font-weight: 500;
-  color: var(--sb-status-text);
-}
 .nobo-sidebar .nobo-sb-dot {
   flex-shrink: 0;
   width: 8px;
@@ -713,5 +674,281 @@ html:not([lang="ar"]) .nobo-sidebar .nobo-sb-title {
   .nobo-sidebar.nobo-sidebar-drawer,
   .nobo-sidebar-backdrop {
     display: none;
+  }
+}
+
+/* ---- flyout panels, counters and the bottom block (sidebar/SidebarView.jsx) ---- */
+
+/* An entry that opens a panel: a small chevron pointing away from the sidebar, and a held state while open. */
+.nobo-sidebar .nobo-sb-more {
+  flex-shrink: 0;
+  color: var(--sb-title);
+}
+.nobo-sidebar .nobo-sb-more:dir(ltr) {
+  transform: scaleX(-1);
+}
+.nobo-sidebar .nobo-sb-item[data-open="true"] {
+  background: var(--sb-hover);
+  color: var(--sb-text);
+}
+
+/* Pending-count badge (approvals). On the icon-only rail it shrinks to a dot on the icon. */
+.nobo-sidebar .nobo-sb-count {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brand-pink-strong);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  direction: ltr;
+}
+.nobo-sidebar .nobo-sb-count-dot {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--brand-pink-strong);
+  box-shadow: 0 0 0 2px var(--sb-bg);
+}
+
+/* The panel. position: fixed inside the sidebar (like the rail tooltips), so it keeps the sidebar's own
+   colours and is not clipped by it; SidebarView sets top and the inline side and keeps it in the viewport. */
+.nobo-sidebar .nobo-sb-flyout {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  width: max-content;
+  max-width: calc(100vw - var(--sb-w-collapsed) - 16px);
+  padding: 8px;
+  border: 1px solid var(--sb-line-strong);
+  border-radius: 12px;
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow), 0 8px 24px rgb(0 0 0 / 0.18);
+  color: var(--sb-text);
+  font-size: 14px;
+}
+/* A panel takes the colour of the section its entry sits in. */
+.nobo-sidebar .nobo-sb-flyout[data-accent="yellow"] {
+  --sb-accent: var(--sb-yellow);
+}
+.nobo-sidebar .nobo-sb-flyout[data-accent="green"] {
+  --sb-accent: var(--sb-green);
+}
+.nobo-sidebar .nobo-sb-flyout[data-accent="pink"] {
+  --sb-accent: var(--sb-pink);
+}
+.nobo-sidebar .nobo-sb-flyout-title {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 0 6px;
+  padding: 2px 10px 8px;
+  border-bottom: 1px solid var(--sb-line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sb-strong);
+}
+.nobo-sidebar .nobo-sb-flyout-groups {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nobo-sidebar .nobo-sb-flyout-group + .nobo-sb-flyout-group {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--sb-line);
+}
+.nobo-sidebar .nobo-sb-flyout-heading {
+  padding: 2px 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sb-title);
+}
+.nobo-sidebar .nobo-sb-flyout-list {
+  display: grid;
+  grid-auto-flow: row;
+  gap: 2px;
+  min-width: 200px;
+}
+.nobo-sidebar .nobo-sb-flyout-list[data-columns="2"] {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--sb-rows), auto);
+  column-gap: 6px;
+}
+.nobo-sidebar .nobo-sb-flyout .nobo-sb-item {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  gap: 10px;
+  justify-content: flex-start;
+}
+.nobo-sidebar .nobo-sb-flyout .nobo-sb-item[data-active="true"]::before {
+  display: none;
+}
+.nobo-sidebar .nobo-sb-item[data-tone="danger"]:hover,
+.nobo-sidebar .nobo-sb-iconbtn[data-tone="danger"]:hover {
+  color: var(--sb-pink);
+}
+.nobo-sidebar .nobo-sb-item[data-tone="danger"] svg.nobo-sb-icon {
+  color: var(--sb-pink);
+}
+
+/* Drawer (mobile): pages of an entry open under it; with several groups each one gets a small label. */
+.nobo-sidebar .nobo-sb-sub-title {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sb-title);
+}
+
+/* Bottom block: user + shortcuts / logout, company and branch (with their switches), one time / date line. */
+.nobo-sidebar .nobo-sb-footer {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.nobo-sidebar .nobo-sb-user {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.nobo-sidebar .nobo-sb-user .nobo-sb-profile {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+}
+.nobo-sidebar .nobo-sb-who-mail {
+  flex: 1;
+  min-width: 0;
+}
+/* An email is always left-to-right: in an RTL page it still hugs the avatar and is cut at its end. */
+html[dir="rtl"] .nobo-sidebar .nobo-sb-who-mail {
+  direction: ltr;
+  text-align: right;
+}
+.nobo-sidebar .nobo-sb-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+}
+/* System status: a dot on the avatar (the text is its title and its accessible name). */
+.nobo-sidebar .nobo-sb-avatar .nobo-sb-dot {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 2px var(--sb-bg);
+}
+.nobo-sidebar .nobo-sb-iconbtn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sb-muted);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.nobo-sidebar .nobo-sb-iconbtn[data-size="sm"] {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.nobo-sidebar .nobo-sb-iconbtn:hover {
+  background: var(--sb-hover);
+  color: var(--sb-strong);
+}
+.nobo-sidebar .nobo-sb-iconbtn:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+.nobo-sidebar .nobo-sb-context {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--sb-muted);
+}
+.nobo-sidebar .nobo-sb-context[data-stacked="true"] {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 2px 10px 6px;
+}
+.nobo-sidebar .nobo-sb-context-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+/* The company gets the room; the branch keeps at least a readable part. */
+.nobo-sidebar .nobo-sb-context:not([data-stacked="true"]) .nobo-sb-context-item + .nobo-sb-context-item {
+  flex-shrink: 0;
+  max-width: 45%;
+}
+.nobo-sidebar .nobo-sb-context[data-stacked="true"] .nobo-sb-context-item {
+  justify-content: space-between;
+}
+.nobo-sidebar .nobo-sb-context-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nobo-sidebar .nobo-sb-clock {
+  height: 20px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--sb-title);
+  font-variant-numeric: tabular-nums;
+}
+.nobo-sidebar .nobo-sb-panel-dates {
+  display: grid;
+  gap: 2px;
+  padding: 4px 10px 8px;
+  font-size: 12px;
+  color: var(--sb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.nobo-sidebar .nobo-sb-panel-dates strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sb-strong);
+}
+.nobo-sidebar .nobo-sb-panel-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-block: 1px solid var(--sb-line);
+  font-size: 12px;
+  color: var(--sb-status-text);
+}
+
+/* ---- pages that fill the window (AppLayout `fill`): from 1024px up the page itself does not scroll ---- */
+@media (min-width: 1024px) {
+  .nobo-main-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 }
