@@ -192,36 +192,34 @@ export function SalesOrdersListView({ companyId, branchId, canQuery, onOpenOrder
 
   return (
     <div className="space-y-3">
-      <div className="border border-line">
-        <ControlPanel
-          breadcrumbs={[{ label: t("nav.sales") }, { label: t("salesOrders.tabs.orders") }]}
-          search={{
-            value: searchInput,
-            onChange: setSearchInput,
-            placeholder: t("salesOrders.search.placeholder"),
-            facets,
-            onRemoveFacet: removeFacet,
-            filters: {
-              options: [
-                STATUSES.map((value) => ({ id: `status-${value}`, label: t(statusKey(value)), active: status === value })),
-                FULFILLMENTS.map((value) => ({ id: `type-${value}`, label: t(fulfillmentLabelKey(value)), active: fulfillmentType === value })),
-                [...DATE_PRESETS, "custom"].map((value) => ({
-                  id: `date-${value}`,
-                  label: t(`salesOrders.overview.dateRange.${value}`),
-                  active: datePreset === value,
-                })),
-              ],
-              onToggle: toggleFilter,
-            },
-            groupBy: {
-              options: ["status", "type", "day"].map((value) => ({ id: value, label: t(`salesOrders.list.groupBy.${value}`), active: groupBy === value })),
-              onToggle: (value) => setGroupBy((current) => (current === value ? "" : value)),
-            },
-          }}
-          views={{ views: ["list", "kanban"], current: view, onChange: setView }}
-          pager={{ page: pageNumber, pageSize: PAGE_SIZE, total, onPageChange: setPageNumber }}
-        />
-      </div>
+      <ControlPanel
+        breadcrumbs={[{ label: t("nav.sales") }, { label: t("salesOrders.tabs.orders") }]}
+        search={{
+          value: searchInput,
+          onChange: setSearchInput,
+          placeholder: t("salesOrders.search.placeholder"),
+          facets,
+          onRemoveFacet: removeFacet,
+          filters: {
+            options: [
+              STATUSES.map((value) => ({ id: `status-${value}`, label: t(statusKey(value)), active: status === value })),
+              FULFILLMENTS.map((value) => ({ id: `type-${value}`, label: t(fulfillmentLabelKey(value)), active: fulfillmentType === value })),
+              [...DATE_PRESETS, "custom"].map((value) => ({
+                id: `date-${value}`,
+                label: t(`salesOrders.overview.dateRange.${value}`),
+                active: datePreset === value,
+              })),
+            ],
+            onToggle: toggleFilter,
+          },
+          groupBy: {
+            options: ["status", "type", "day"].map((value) => ({ id: value, label: t(`salesOrders.list.groupBy.${value}`), active: groupBy === value })),
+            onToggle: (value) => setGroupBy((current) => (current === value ? "" : value)),
+          },
+        }}
+        views={{ views: ["list", "kanban"], current: view, onChange: setView }}
+        pager={{ page: pageNumber, pageSize: PAGE_SIZE, total, onPageChange: setPageNumber }}
+      />
 
       {datePreset === "custom" && (
         <div className="flex flex-wrap items-center gap-2 border border-line bg-surface px-3 py-2 text-sm text-muted">

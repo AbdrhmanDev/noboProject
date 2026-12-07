@@ -22,7 +22,7 @@ export function ActivityLog({ events, title, emptyLabel }: ActivityLogProps) {
   const heading = title ?? t("kit.activity.title");
 
   return (
-    <aside aria-label={heading} className="border border-line bg-surface">
+    <aside aria-label={heading} className="kit-frame border border-line kit-surface">
       <h2 className="border-b border-line px-4 py-2 text-sm font-bold text-ink">{heading}</h2>
       {events.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-subtle">{emptyLabel ?? t("kit.activity.empty")}</p>

@@ -23,7 +23,7 @@ export function ControlPanel({ breadcrumbs, actions, search, views, pager }: Con
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2">
+    <div className="kit-frame flex flex-wrap items-center gap-x-4 gap-y-2 border border-line kit-surface px-4 py-2">
       <div className="flex min-w-0 items-center gap-3">
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         <nav aria-label={t("kit.breadcrumbs")} className="min-w-0">

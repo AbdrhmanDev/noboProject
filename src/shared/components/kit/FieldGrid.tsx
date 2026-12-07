@@ -23,7 +23,7 @@ export type FieldGridProps = {
 // so the label points at it.
 export function FieldGrid({ fields, mode = "read" }: FieldGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-x-10 gap-y-1.5 md:grid-cols-2">
+    <div className="kit-frame grid grid-cols-1 gap-x-10 gap-y-1.5 md:grid-cols-2">
       {fields.map((field) => {
         const editing = mode === "edit" && field.editor !== undefined;
         return (
@@ -58,7 +58,7 @@ export function FieldInput({ className = "", ...rest }: InputHTMLAttributes<HTML
   return (
     <input
       {...rest}
-      className={`w-full border-0 border-b border-line-strong bg-transparent px-0 py-0.5 text-sm text-ink outline-none transition placeholder:text-subtle focus:border-accent disabled:opacity-60 ${className}`}
+      className={`kit-frame w-full border-0 border-b border-line-strong bg-transparent px-0 py-0.5 text-sm text-ink outline-none transition placeholder:text-subtle focus:border-accent disabled:opacity-60 ${className}`}
     />
   );
 }

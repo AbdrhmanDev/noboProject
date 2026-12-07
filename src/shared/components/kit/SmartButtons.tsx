@@ -14,7 +14,7 @@ export type SmartButton = {
 export function SmartButtons({ items }: { items: SmartButton[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-wrap">
+    <div className="kit-frame flex flex-wrap">
       {items.map(({ id, label, count, icon: Icon, onClick }) => (
         <button
           key={id}

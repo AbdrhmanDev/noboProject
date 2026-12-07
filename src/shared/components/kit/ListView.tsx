@@ -94,9 +94,9 @@ export function ListView<T>({
     if (selectAllRef.current) selectAllRef.current.indeterminate = headerState === "some";
   }, [headerState]);
 
-  if (status === "loading") return <LoadingState label={t("kit.list.loading")} rows={5} />;
-  if (status === "error") return <ErrorState title={errorTitle ?? t("kit.list.errorTitle")} message={errorMessage ?? t("kit.list.errorMessage")} />;
-  if (allRows.length === 0) return <EmptyState title={emptyTitle ?? t("kit.list.emptyTitle")} message={emptyMessage ?? t("kit.list.emptyMessage")} />;
+  if (status === "loading") return <div className="kit-frame"><LoadingState label={t("kit.list.loading")} rows={5} /></div>;
+  if (status === "error") return <div className="kit-frame"><ErrorState title={errorTitle ?? t("kit.list.errorTitle")} message={errorMessage ?? t("kit.list.errorMessage")} /></div>;
+  if (allRows.length === 0) return <div className="kit-frame"><EmptyState title={emptyTitle ?? t("kit.list.emptyTitle")} message={emptyMessage ?? t("kit.list.emptyMessage")} /></div>;
 
   const hasTotals = columns.some((column) => column.total);
 
@@ -172,7 +172,7 @@ export function ListView<T>({
     const labelSpan = (firstTotal === -1 ? columns.length : Math.max(firstTotal, 1)) + (selectable ? 1 : 0);
     const rest = columns.slice(firstTotal === -1 ? columns.length : Math.max(firstTotal, 1));
     return [
-      <tr key={`group-${group.key}`} data-group-key={group.key} className="border-b border-line bg-raised">
+      <tr key={`group-${group.key}`} data-group-key={group.key} className="border-b border-line kit-raised">
         <th scope="rowgroup" colSpan={labelSpan} className="px-3 py-1.5 text-start text-sm font-bold">
           <button type="button" onClick={toggle} aria-expanded={open} className="kit-focus flex items-center gap-1.5 rounded text-ink">
             <ChevronDown size={14} className={`shrink-0 transition-transform ${open ? "" : "kit-collapsed"}`} aria-hidden="true" />
@@ -191,7 +191,7 @@ export function ListView<T>({
   };
 
   return (
-    <div className="overflow-x-auto border border-line bg-surface">
+    <div className="kit-frame overflow-x-auto border border-line kit-surface">
       <table className="w-full min-w-[640px] border-collapse text-sm" aria-label={label}>
         <thead>
           <tr className="border-b border-line-strong">
@@ -241,7 +241,7 @@ export function ListView<T>({
         <tbody>{groups ? groups.flatMap(renderGroup) : allRows.map(renderRow)}</tbody>
         {showTotals && hasTotals && (
           <tfoot>
-            <tr className="border-t border-line-strong bg-raised">
+            <tr className="border-t border-line-strong kit-raised">
               {selectable && <td />}
               {columns.map((column) => (
                 <td key={column.key} data-total={column.key} className={`px-3 py-2 text-sm font-bold text-ink ${alignClass(column)}`}>

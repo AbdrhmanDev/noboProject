@@ -14,7 +14,7 @@ export type FormSheetProps = {
 // The "sheet": the record's paper on the grey canvas. Everything about one record sits inside it.
 export function FormSheet({ title, eyebrow, smartButtons, children }: FormSheetProps) {
   return (
-    <section className="mx-auto w-full max-w-5xl border border-line bg-surface shadow-[var(--shadow-surface)]">
+    <section className="kit-frame mx-auto w-full max-w-5xl border border-line kit-surface shadow-[var(--shadow-surface)]">
       {smartButtons && <div className="flex justify-end border-b border-line">{smartButtons}</div>}
       <div className="space-y-5 px-6 py-5">
         {(title || eyebrow) && (
@@ -39,7 +39,7 @@ export type FormHeaderProps = {
 // The strip above the sheet: what you can do with the record, and where it is in its life.
 export function FormHeader({ actions, status }: FormHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2">
+    <div className="kit-frame flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line kit-surface px-4 py-2">
       <div className="flex flex-wrap items-center gap-1.5">{actions}</div>
       {status}
     </div>

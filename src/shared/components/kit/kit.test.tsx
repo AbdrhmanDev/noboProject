@@ -418,6 +418,28 @@ describe("numbers in RTL", () => {
   });
 });
 
+describe("own frame", () => {
+  it("kit components carry their own frame and never use the neutral bg-* utilities that borderless pages clear", () => {
+    const { container } = render(
+      <>
+        <ControlPanel
+          breadcrumbs={[{ label: "Sales" }, { label: "Orders" }]}
+          search={{ value: "", onChange: () => undefined, filters: { options: [{ id: "a", label: "A" }], onToggle: () => undefined } }}
+          views={{ views: ["list", "kanban"], current: "list", onChange: () => undefined }}
+          pager={{ page: 1, pageSize: 80, total: 200, onPageChange: () => undefined }}
+        />
+        <ListView columns={COLUMNS} groups={groupRows(ROWS, (row) => row.branch)} getRowKey={(row) => row.id} showTotals />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "kit.search.options" }));
+    expect(container.querySelector('[class*="bg-surface"], [class*="bg-raised"], [class*="bg-canvas"], [class*="bg-inset"]')).toBeNull();
+    expect(screen.getByRole("table").closest(".kit-frame")).not.toBeNull();
+    expect(screen.getByRole("searchbox").closest(".kit-frame")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "kit.pager.next" }).closest(".kit-frame")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "kit.views.list" }).closest(".kit-frame")).not.toBeNull();
+  });
+});
+
 describe("status tone", () => {
   it("maps status codes however they are written, and falls back to neutral", () => {
     expect(statusTone("Paid")).toBe("success");

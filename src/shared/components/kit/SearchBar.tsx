@@ -67,8 +67,8 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, facets = [],
   };
 
   return (
-    <div ref={rootRef} className="relative min-w-0 flex-1" onKeyDown={onRootKeyDown}>
-      <div className="flex min-h-9 items-stretch rounded-md border border-line-strong bg-surface focus-within:border-accent-line">
+    <div ref={rootRef} className="kit-frame relative min-w-0 flex-1" onKeyDown={onRootKeyDown}>
+      <div className="flex min-h-9 items-stretch rounded-md border border-line-strong kit-surface focus-within:border-accent-line">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 px-2 py-1">
           <Search size={15} className="shrink-0 text-subtle" aria-hidden="true" />
           {facets.map((facet) => {
@@ -121,7 +121,7 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, facets = [],
       </div>
 
       {open && hasMenu && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 flex flex-wrap gap-x-2 rounded-md border border-line bg-surface p-2 shadow-[var(--shadow-float)]">
+        <div className="absolute inset-x-0 top-full z-40 mt-1 flex flex-wrap gap-x-2 rounded-md border border-line kit-surface p-2 shadow-[var(--shadow-float)]">
           {filters && <MenuColumn icon={Filter} title={t("kit.search.filters")} menu={filters} tone="text-accent" />}
           {groupBy && <MenuColumn icon={Layers} title={t("kit.search.groupBy")} menu={groupBy} tone="text-success" />}
           {favorites && <MenuColumn icon={Star} title={t("kit.search.favorites")} menu={favorites} tone="text-warning" />}

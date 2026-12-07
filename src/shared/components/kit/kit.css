@@ -3,6 +3,28 @@
  * from the app (--app-font), so every rule here follows the light / dark theme and the page direction.
  */
 
+/*
+ * The kit draws its own lines and surfaces, so a kit component looks the same on a normal page and on a
+ * "borderless" page (styles/borderless.css makes the line tokens transparent and clears every element
+ * whose class names a neutral bg-* utility). Each kit component root carries .kit-frame, which sets the
+ * line tokens again for its own subtree -- the same values as tokens.css, written from the text token --
+ * and kit surfaces use .kit-surface / .kit-raised instead of the bg-surface / bg-raised utilities.
+ */
+.kit-frame {
+  --nobo-line: color-mix(in srgb, var(--nobo-text) 9%, transparent);
+  --nobo-line-strong: color-mix(in srgb, var(--nobo-text) 18%, transparent);
+}
+[data-theme="light"] .kit-frame {
+  --nobo-line: color-mix(in srgb, var(--nobo-text) 11%, transparent);
+  --nobo-line-strong: color-mix(in srgb, var(--nobo-text) 22%, transparent);
+}
+.kit-surface {
+  background-color: var(--nobo-surface);
+}
+.kit-raised {
+  background-color: var(--nobo-raised);
+}
+
 /* Numbers, money and document numbers: always left-to-right and isolated from the surrounding Arabic,
    with equal-width digits so a column lines up. */
 .kit-num {

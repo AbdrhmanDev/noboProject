@@ -17,7 +17,7 @@ export function Pager({ page, pageSize, total, onPageChange }: PagerProps) {
   const range = pageRange(page, pageSize, total);
 
   return (
-    <div className="flex items-center gap-1.5 text-sm text-muted" role="group" aria-label={t("kit.pager.label")}>
+    <div className="kit-frame flex items-center gap-1.5 text-sm text-muted" role="group" aria-label={t("kit.pager.label")}>
       <span className="kit-num whitespace-nowrap" data-testid="kit-pager-range">
         {total > 0 ? `${range.start}-${range.end} / ${total}` : "0"}
       </span>

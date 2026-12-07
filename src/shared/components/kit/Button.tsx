@@ -18,7 +18,7 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "classNa
 // Filled buttons use the brand "-strong" shades: they are the ones that carry white text at AA contrast.
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-[var(--brand-blue-strong)] text-white hover:bg-[var(--brand-blue-strong-hover)] border border-transparent",
-  secondary: "bg-surface text-ink border border-line-strong hover:bg-hover",
+  secondary: "kit-surface text-ink border border-line-strong hover:bg-hover",
   link: "bg-transparent text-accent border border-transparent hover:underline",
   danger: "bg-[var(--brand-pink-strong)] text-white hover:brightness-90 border border-transparent",
 };
@@ -46,7 +46,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       data-variant={variant}
-      className={`kit-focus inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`kit-frame kit-focus inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
     >
       {loading ? <Loader2 size={size === "sm" ? 13 : 15} className="kit-spin" aria-hidden="true" /> : icon}
       {children}

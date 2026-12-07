@@ -19,7 +19,7 @@ export function ViewSwitcher({ views, current, onChange }: ViewSwitcherProps) {
   if (views.length < 2) return null;
 
   return (
-    <div className="flex overflow-hidden rounded-md border border-line-strong" role="group" aria-label={t("kit.views.label")}>
+    <div className="kit-frame flex overflow-hidden rounded-md border border-line-strong" role="group" aria-label={t("kit.views.label")}>
       {views.map((view, index) => {
         const Icon = ICONS[view];
         const active = view === current;

@@ -30,7 +30,7 @@ export function StatusBar({ stages, current, onStageClick, exception, label }: S
     <ol className="flex flex-wrap" aria-label={label ?? t("kit.status.label")}>
       {stages.map((stage) => {
         const isCurrent = stage.id === current;
-        const tone = isCurrent ? "bg-[var(--brand-blue-strong)] text-white" : "bg-raised text-muted";
+        const tone = isCurrent ? "bg-[var(--brand-blue-strong)] text-white" : "kit-raised text-muted";
         return (
           <li key={stage.id} aria-current={isCurrent ? "step" : undefined} data-stage={stage.id} className="flex">
             {onStageClick && !isCurrent ? (

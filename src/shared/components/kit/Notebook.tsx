@@ -46,7 +46,7 @@ export function Notebook({ tabs, defaultTab, activeTab, onTabChange, label }: No
   };
 
   return (
-    <div>
+    <div className="kit-frame">
       <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex flex-wrap border-b border-line-strong">
         {tabs.map((tab) => {
           const selected = tab.id === current?.id;
@@ -63,7 +63,7 @@ export function Notebook({ tabs, defaultTab, activeTab, onTabChange, label }: No
               disabled={tab.disabled}
               onClick={() => select(tab.id)}
               className={`kit-focus -mb-px border border-b-0 px-3.5 py-1.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                selected ? "border-line-strong bg-surface text-ink" : "border-transparent text-accent hover:bg-hover"
+                selected ? "border-line-strong kit-surface text-ink" : "border-transparent text-accent hover:bg-hover"
               }`}
             >
               {tab.label}
