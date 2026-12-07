@@ -115,7 +115,8 @@ export default function AppLayout({ children, onLogout, kit = false }) {
   const location = useLocation();
   const activePath = (location?.hash && location.hash.replace("#", "")) || location?.pathname || ROUTES.DASHBOARD;
   const isPos = activePath === ROUTES.POS;
-  const isBorderless = BORDERLESS_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
+  // A kit page draws its own lines and surfaces (control panel, list, sheet), so it is never "borderless".
+  const isBorderless = !kit && BORDERLESS_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
   const isNoBorder = NO_BORDER_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
   const [collapsed, setCollapsed] = useState(() => {
     try {
