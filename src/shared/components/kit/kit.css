@@ -45,11 +45,17 @@
     flex: 1 1 0%;
     min-height: 0;
   }
+  /* Both are positioned: a scroll box must also be the containing block of what it holds, or positioned
+     content inside it (badges, sticky cells) is counted again by the page shell, which then scrolls. */
+  /* Scrolls up and down only: anything wide inside (a list, a kanban board) has its own sideways scroll. */
   .kit-fill-body {
-    overflow: auto;
+    position: relative;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   /* A list inside a fill body scrolls in its own box, so its header row can stay in view. */
   .kit-list-fill {
+    position: relative;
     max-height: 100%;
     overflow: auto;
   }
