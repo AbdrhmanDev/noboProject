@@ -51,7 +51,7 @@ export default function SalesPage() {
 
   return (
     <AppLayout activePath={ROUTES.SALES} kit={isKit} fill={isKit}>
-      <main className={`${isKit ? "kit-fill " : "odoo-root "}space-y-3`} dir="rtl">
+      <main className={`${isKit ? "kit-fill " : "odoo-root "}space-y-3`}>
         {/* Odoo-style app bar: module name + its menu (Overview / Orders) as tabs. */}
         <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
           <div className="flex items-center gap-2 text-lg font-bold text-ink">
