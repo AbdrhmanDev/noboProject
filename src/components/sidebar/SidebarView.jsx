@@ -347,14 +347,16 @@ function FlyoutShell({ id, anchor, dir, role, label, children, panelRef, ...rest
     const sidebarRect = sidebar.getBoundingClientRect();
     const anchorRect = anchorElement.getBoundingClientRect();
     if (dir === "rtl") {
-      panel.style.right = `${Math.round(window.innerWidth - sidebarRect.left)}px`;
+      // `right` is measured from the viewport without its scrollbar, so use clientWidth, not innerWidth: on a
+      // page that scrolls the panel would otherwise stand a scrollbar's width away from the sidebar.
+      panel.style.right = `${Math.round(document.documentElement.clientWidth - sidebarRect.left)}px`;
       panel.style.left = "auto";
     } else {
       panel.style.left = `${Math.round(sidebarRect.right)}px`;
       panel.style.right = "auto";
     }
     const height = panel.getBoundingClientRect().height;
-    const top = Math.max(margin, Math.min(anchorRect.top, window.innerHeight - height - margin));
+    const top = Math.max(margin, Math.min(anchorRect.top, document.documentElement.clientHeight - height - margin));
     panel.style.top = `${Math.round(top)}px`;
   });
 

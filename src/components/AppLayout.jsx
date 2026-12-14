@@ -101,7 +101,8 @@ export default function AppLayout({ children, onLogout, kit = false, fill = fals
       // only direction where the sidebar (first flex child, so visually at the inline-start side)
       // actually lands on the physical right where those elements anchor -- in `ltr` the sidebar
       // would be on the left instead, nowhere near them, so no offset is needed there.
-      className={`bg-space min-h-screen w-full text-white flex flex-col lg:flex-row ${
+      // nobo-shell: see sidebar.css -- the shell must not be a scroll container, so the sticky sidebar stays put.
+      className={`bg-space nobo-shell min-h-screen w-full text-white flex flex-col lg:flex-row ${
         dir === "rtl" ? (collapsed ? "lg:[--app-sidebar-w:64px]" : "lg:[--app-sidebar-w:240px]") : ""
       }`}
     >

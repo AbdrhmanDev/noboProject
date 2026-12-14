@@ -122,6 +122,14 @@
   --sb-accent: var(--sb-title);
 }
 
+/* The app shell (AppLayout's root, .bg-space) hides sideways overflow. With "overflow-x: hidden" it became a
+   scroll container of its own that never scrolls (the window does), and a sticky element sticks to its nearest
+   scroll container: the sidebar then scrolled away with a long page. "clip" hides the overflow the same way
+   without making a scroll container, so the sidebar sticks to the window at full height on every page. */
+.bg-space.nobo-shell {
+  overflow-x: clip;
+}
+
 /* ---- top: logo + collapse toggle ---- */
 .nobo-sidebar .nobo-sb-top {
   display: flex;
