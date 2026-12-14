@@ -52,7 +52,7 @@ describe("who sees what (same rules as before, new places)", () => {
       zatca: ["nav.generationUnits", "nav.companyComplianceSettings", "nav.complianceMonitoring"],
       platform: ["nav.platformOverview", "nav.platformStaff", "nav.platformRegistrations", "nav.platformZatca", "nav.platformFeatures"],
       crm: ["nav.platformCustomers", "nav.crmLeads", "nav.crmDeals", "nav.crmRegistrationPipeline", "nav.crmOnboarding", "nav.crmHealth", "nav.crmSubscriptions", "nav.crmUpsell"],
-      support: ["nav.supportTickets", "nav.supportAssistant", "header.shortcuts"],
+      support: ["nav.supportTickets", "nav.supportAssistant"],
     });
     expect(Object.keys(shape("max")).length).toBe(12);
     expect(Object.keys(shape("max", { showRegistration: true }))).toEqual(["home", "registration", "pos", "kitchen", "restaurant", "sales", "stock", "products", "company", "zatca", "platform", "crm", "support"]);
@@ -72,18 +72,21 @@ describe("who sees what (same rules as before, new places)", () => {
         "nav.devicesOverview", "nav.devicesList", "nav.edgeAgents", "nav.devicePrinting",
       ],
       zatca: ["nav.generationUnits", "nav.companyComplianceSettings", "nav.complianceMonitoring"],
-      support: ["header.shortcuts"],
     });
   });
 
-  it("cashier limited to their own orders: home, POS and the shortcuts help only (the Sales page stays hidden)", () => {
-    expect(shape("cashier")).toEqual({ home: ["layout.home"], pos: ["nav.pos"], support: ["header.shortcuts"] });
+  it("cashier limited to their own orders: home and POS only (the Sales page stays hidden; no Support entry)", () => {
+    expect(shape("cashier")).toEqual({ home: ["layout.home"], pos: ["nav.pos"] });
     const sections = buildSidebar(MOCK_ROLES.cashier());
-    expect(sections.map((section) => section.id)).toEqual(["home", "operations", "support"]); // empty sections go with their headings
-    // one visible page: the entry goes straight to it, and the support entry takes that page's own name
-    const support = sections.at(-1).entries[0];
-    expect(support.direct.action).toBe("shortcuts");
-    expect(support.labelKey).toBe("header.shortcuts");
+    expect(sections.map((section) => section.id)).toEqual(["home", "operations"]); // empty sections go with their headings
+  });
+
+  it("Support holds no shortcuts help (it is in the bottom block); with one page left the entry takes that page's name", () => {
+    const assistantOnly = { ...MOCK_ROLES.owner(), featureOn: (code) => !code || code === "support.assistant" };
+    const support = buildSidebar(assistantOnly).flatMap((section) => section.entries).find((item) => item.id === "support");
+    expect(support.items.map((item) => item.labelKey)).toEqual(["nav.supportAssistant"]);
+    expect(support.labelKey).toBe("nav.supportAssistant");
+    expect(support.direct.to).toBe("/support/assistant");
   });
 
   it("an entry with one visible page keeps its own name and goes straight there", () => {
@@ -205,15 +208,6 @@ describe("flyout panels", () => {
     expect(entry("kitchen").getAttribute("aria-haspopup")).toBe("menu");
   });
 
-  it("the shortcuts help opens its dialog instead of a page", () => {
-    const onOpenShortcuts = vi.fn();
-    renderSidebar({}, mockSidebarData("max", { onOpenShortcuts }));
-    fireEvent.click(entry("support"), { detail: 1 });
-    fireEvent.click(within(menu()).getByRole("menuitem", { name: "header.shortcuts" }));
-    expect(onOpenShortcuts).toHaveBeenCalledTimes(1);
-    expect(go).not.toHaveBeenCalled();
-  });
-
   it("highlights the current page's entry and its item in the panel", () => {
     renderSidebar({ activePath: "/kitchen/admin" });
     expect(entry("kitchen").getAttribute("data-active")).toBe("true");
@@ -250,7 +244,7 @@ describe("keyboard", () => {
     expect(document.activeElement).toBe(entry("pos"));
     fireEvent.keyDown(entry("pos"), { key: "ArrowUp" });
     fireEvent.keyDown(entry("home"), { key: "ArrowUp" });
-    expect(document.activeElement).toBe(entry("support"));
+    expect(document.activeElement).toBe(entry("support")); // the last entry for this user (tickets + assistant)
     fireEvent.keyDown(entry("support"), { key: "Home" });
     expect(document.activeElement).toBe(entry("home"));
     fireEvent.keyDown(entry("home"), { key: "End" });
@@ -345,7 +339,6 @@ describe("collapsed rail, drawer and bottom block", () => {
   it("expanded: user, shortcuts and logout buttons, company / branch with switches only when offered, one date line with the full forms as its title", () => {
     const actions = { onLogout: vi.fn(), onOpenShortcuts: vi.fn(), onSwitchCompany: undefined, onSwitchBranch: vi.fn() };
     renderSidebar({}, mockSidebarData("owner", actions));
-    // (this user also has the shortcuts help as a menu entry; the bottom block has its own button)
     const footer = within(document.querySelector(".nobo-sb-footer"));
     fireEvent.click(footer.getByRole("button", { name: "header.shortcuts" }));
     fireEvent.click(footer.getByRole("button", { name: "header.logout" }));
@@ -385,7 +378,7 @@ describe("after a new login", () => {
   it("the menu follows the access it is given, with no reload: cashier -> owner -> cashier", () => {
     const view = renderSidebar({}, mockSidebarData("cashier"));
     const ids = () => [...document.querySelectorAll(".nobo-sb-nav [data-sb-entry]")].map((button) => button.dataset.sbEntry);
-    expect(ids()).toEqual(["home", "pos", "support"]);
+    expect(ids()).toEqual(["home", "pos"]);
     const rerender = (role) =>
       view.rerender(
         <aside className="nobo-sidebar">
@@ -393,9 +386,9 @@ describe("after a new login", () => {
         </aside>,
       );
     rerender("owner");
-    expect(ids()).toEqual(["home", "pos", "kitchen", "restaurant", "sales", "stock", "products", "company", "zatca", "support"]);
+    expect(ids()).toEqual(["home", "pos", "kitchen", "restaurant", "sales", "stock", "products", "company", "zatca"]);
     rerender("cashier");
-    expect(ids()).toEqual(["home", "pos", "support"]);
+    expect(ids()).toEqual(["home", "pos"]);
   });
 });
 

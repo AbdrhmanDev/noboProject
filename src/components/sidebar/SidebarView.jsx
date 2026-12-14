@@ -41,8 +41,7 @@ export function SidebarView({ data, collapsed = false, variant = "desktop", acti
 
   const activate = (item) => {
     close();
-    if (item.action === "shortcuts") data.onOpenShortcuts?.();
-    else go(item.to);
+    go(item.to);
   };
 
   // Close on a route change, when the sidebar folds / unfolds, and when the window is resized.
@@ -426,8 +425,8 @@ function Flyout({ entry, accent, anchor, showTitle, focusOnOpen, activePath, dir
                     role="menuitem"
                     tabIndex={-1}
                     onClick={() => onActivate(item)}
-                    aria-current={item.to && item.to === activePath ? "page" : undefined}
-                    data-active={Boolean(item.to) && item.to === activePath}
+                    aria-current={item.to === activePath ? "page" : undefined}
+                    data-active={item.to === activePath}
                     className="nobo-sb-item"
                   >
                     <item.icon size={16} className="nobo-sb-icon" />

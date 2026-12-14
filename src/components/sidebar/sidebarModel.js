@@ -99,13 +99,13 @@ const SECTIONS = [
     accent: "blue",
     entries: [
       { id: "crm", labelKey: "nav.crm", icon: Headset, groups: [{ id: "crm", items: getCrmNavItems }] },
-      // For most users the only page here is the shortcuts help: the entry then shows that page's own name.
+      // With one page left (e.g. only the assistant), the entry shows that page's own name.
       { id: "support", labelKey: "nav.section.support", icon: LifeBuoy, directAsItem: true, groups: [{ id: "support", items: getSupportNavItems }] },
     ],
   },
 ];
 
-const itemId = (item) => item.to || `action:${item.action}`;
+const itemId = (item) => item.to;
 
 // What this user's sidebar holds. An entry with no visible page is dropped; an entry with exactly one goes
 // straight to it (`direct`), without a flyout; a section with no entries is dropped with its heading.

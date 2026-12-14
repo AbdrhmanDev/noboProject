@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, CalendarClock, ClipboardCheck, ClipboardList, Contact, Cpu, FileText, Flag, Flame, Handshake, HardDrive,
-  HeartPulse, Keyboard, LayoutDashboard, LayoutGrid, Layers3, MessagesSquare, Printer, Radar, ReceiptText, Settings, ShieldAlert,
+  HeartPulse, LayoutDashboard, LayoutGrid, Layers3, MessagesSquare, Printer, Radar, ReceiptText, Settings, ShieldAlert,
   Ticket, TrendingUp, Truck, Users, Workflow, Wrench,
 } from "lucide-react";
 import { ROUTES } from "../../utils/routes";
@@ -133,12 +133,11 @@ export function getCrmNavItems(access) {
   ];
 }
 
-// Support: the tickets page (platform staff, crm flag), the assistant chat (its flag) and the keyboard-shortcuts
-// help (everyone; it opens a dialog, so it has an `action` instead of a route).
+// Support: the tickets page (platform staff, crm flag) and the assistant chat (its flag). The keyboard-shortcuts
+// help is a button in the sidebar's bottom block, so it is not repeated here.
 export function getSupportNavItems(access) {
   return [
     { to: ROUTES.CRM_SUPPORT, labelKey: "nav.supportTickets", icon: Ticket, visible: access.isPlatformStaff && access.featureOn(FEATURE_CRM) },
     { to: ROUTES.SUPPORT_ASSISTANT, labelKey: "nav.supportAssistant", icon: MessagesSquare, visible: access.featureOn(FEATURE_SUPPORT_ASSISTANT) },
-    { action: "shortcuts", labelKey: "header.shortcuts", icon: Keyboard, visible: true },
   ];
 }
