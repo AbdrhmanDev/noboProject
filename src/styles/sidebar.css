@@ -50,7 +50,7 @@
   /* sticky makes this its own stacking context, so the collapsed-rail tooltips (position: fixed) are
      trapped inside it: it needs a z-index to paint above the page content next to it. Below modals. */
   position: sticky;
-  z-index: 40;
+  z-index: var(--z-sidebar);
   top: 0;
   align-self: flex-start;
   flex-shrink: 0;
@@ -178,10 +178,11 @@
   overflow: hidden;
   flex-shrink: 0;
 }
+/* The crop shows the logo's four bars (at 116px wide they span 38-76px across, 10-31px down), centred. */
 .nobo-sidebar .nobo-sb-mark img {
   position: absolute;
-  left: -33px;
-  top: -6px;
+  left: -37px;
+  top: -8px;
   width: 116px;
   height: auto;
   max-width: none;
@@ -686,6 +687,14 @@ html:not([lang="ar"]) .nobo-sidebar .nobo-sb-heading {
 }
 
 /* ---- flyout panels, counters and the bottom block (sidebar/SidebarView.jsx) ---- */
+
+/* The sidebar is a stacking context of its own (sticky + z-index), so whatever it shows -- a flyout panel, a
+   rail tooltip -- can only be as high as the sidebar itself. While one is showing, the sidebar is lifted
+   above every page element (the POS floating button, sticky bars, POS panels) and stays under dialogs and
+   toasts. The mobile drawer has its own, higher layer. */
+.nobo-sidebar:not(.nobo-sidebar-drawer):has(.nobo-sb-flyout, .nobo-sb-item:hover, .nobo-sb-item:focus-visible, .nobo-sb-profile:hover) {
+  z-index: var(--z-sidebar-raised);
+}
 
 /* An entry that opens a panel: a small chevron pointing away from the sidebar, and a held state while open. */
 .nobo-sidebar .nobo-sb-more {

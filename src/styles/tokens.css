@@ -109,6 +109,22 @@
   --shadow-float: 0 18px 40px rgb(15 23 42 / 0.2), 0 2px 6px rgb(15 23 42 / 0.1);
 }
 
+/*
+ * Stacking order of everything that floats over a page, lowest first. Use these instead of a bare number.
+ * Existing components still carry their own number; it is the same value as here.
+ */
+:root {
+  --z-sidebar: 40; /* the app sidebar (sticky beside the page) */
+  --z-pos-fab: 80; /* POS floating "open order" button */
+  --z-pos-status-bar: 85; /* POS bottom status bar */
+  --z-pos-sheet: 90; /* POS order bottom sheet (95 for its panel) */
+  --z-sidebar-raised: 98; /* the sidebar while a flyout panel or tooltip is showing: above every page element */
+  --z-modal: 100; /* dialogs */
+  --z-pos-toast: 110; /* POS notice */
+  --z-drawer: 130; /* mobile navigation drawer (125 for its backdrop) */
+  /* toasts (sonner) sit above all of these */
+}
+
 @theme inline {
   --color-canvas: var(--nobo-canvas);
   --color-surface: var(--nobo-surface);
