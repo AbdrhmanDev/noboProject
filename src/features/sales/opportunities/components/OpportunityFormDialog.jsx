@@ -96,7 +96,6 @@ export function OpportunityFormDialog({ opportunity, initialStage, currencyCode,
         onSubmit={submit}
         noValidate
         className="odoo-root flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-float)]"
-        dir="rtl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 id={`${baseId}-title`} className="sales-display text-lg font-black text-ink">
