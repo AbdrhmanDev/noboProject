@@ -9,6 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { ROUTES } from "../utils/routes";
 import { SidebarView } from "./sidebar/SidebarView";
 import { useSidebarData } from "./sidebar/useSidebarData";
+import { ErrorBoundary, PageErrorCard } from "./ErrorBoundary";
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = "nobo-sidebar-collapsed";
 // Pages drawn flat, without borders or box backgrounds (see styles/borderless.css): kitchen,
@@ -142,7 +143,10 @@ export default function AppLayout({ children, onLogout, kit = false, fill = fals
           <ChevronsLeft size={16} />
         </button>
 
-        <SidebarView data={sidebar} collapsed={collapsed} activePath={activePath} go={navigate} />
+        {/* Its own boundary: a sidebar error never touches the page (a POS cart, the KDS board ...). */}
+        <ErrorBoundary name="sidebar" resetKey={activePath}>
+          <SidebarView data={sidebar} collapsed={collapsed} activePath={activePath} go={navigate} />
+        </ErrorBoundary>
       </aside>
 
       {/* Mobile drawer (below lg): the same sidebar, always expanded, sliding in over a backdrop.
@@ -173,7 +177,9 @@ export default function AppLayout({ children, onLogout, kit = false, fill = fals
             <X size={16} />
           </button>
         </div>
-        <SidebarView data={sidebar} variant="drawer" activePath={activePath} go={navigateFromDrawer} />
+        <ErrorBoundary name="sidebar" resetKey={activePath}>
+          <SidebarView data={sidebar} variant="drawer" activePath={activePath} go={navigateFromDrawer} />
+        </ErrorBoundary>
       </aside>
 
       {/* main */}
@@ -197,7 +203,11 @@ export default function AppLayout({ children, onLogout, kit = false, fill = fals
           <NoboLogo className="h-7 w-auto" />
         </div>
       
-        {children}
+        {/* A page that fails to render shows an error card here; the sidebar keeps working and going to another
+            page clears it. */}
+        <ErrorBoundary name="page" resetKey={activePath} fallback={<PageErrorCard />}>
+          {children}
+        </ErrorBoundary>
       </main>
     </div>
   );

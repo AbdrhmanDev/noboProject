@@ -105,6 +105,7 @@ import SupportAssistantPage from "./features/support/pages/SupportAssistantPage"
 import NotFound from "./Pages/NotFound/notFound";
 import { ROUTES } from "./utils/routes";
 import { PlatformOwnerGate } from "./features/platform/components/PlatformOwnerGate";
+import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { ShortcutProvider } from "./features/shortcuts/ShortcutProvider";
 import { ShortcutHelpDialog } from "./features/shortcuts/components/ShortcutHelpDialog";
 
@@ -129,6 +130,7 @@ export default function App() {
         <ShortcutProvider>
           <div className="nobo-root">
             <GlobalStyle />
+            <AppErrorBoundary>
             <Routes>
               <Route path={ROUTES.LOGIN} element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
               <Route path={ROUTES.REGISTER} element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
@@ -218,6 +220,7 @@ export default function App() {
               <Route path={ROUTES.UI_KIT} element={protectedPage(<PlatformOwnerGate><Suspense fallback={null}><UiKitPage /></Suspense></PlatformOwnerGate>)} />
               <Route path={ROUTES.NOT_FOUND} element={<NotFound />} />
             </Routes>
+            </AppErrorBoundary>
             <ShortcutHelpDialog />
           </div>
         </ShortcutProvider>

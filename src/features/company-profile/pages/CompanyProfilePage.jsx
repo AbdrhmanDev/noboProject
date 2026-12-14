@@ -379,8 +379,10 @@ export function CompanyProfilePage() {
 
             <div className="rounded-xl border border-line bg-surface p-4">
               {tab === "profile" ? (
-                profileQuery.isLoading ? (
-                  <LoadingState label="Loading company profile..." />
+                // Decided by what is there, not by "not loading": a query can also be waiting (paused while the
+                // device is offline, or before a retry while the tab is in the background) with no data and no error.
+                !profileQuery.data && !profileQuery.isError ? (
+                  <LoadingState label={profileQuery.fetchStatus === "paused" ? "Waiting for a connection..." : "Loading company profile..."} />
                 ) : profileQuery.isError ? (
                   profileQuery.error?.code === "CompanyProfile.NotFound" ? (
                     <EmptyState

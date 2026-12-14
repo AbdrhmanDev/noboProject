@@ -16,6 +16,8 @@ export function useApprovedCompanyProfile(companyId: string | null | undefined, 
     queryKey: companyProfileQueryKeys.current(companyId || ""),
     queryFn: () => getApprovedCompanyProfile(companyId as string),
     enabled: Boolean(companyId) && enabled,
+    // "No approved profile yet" is a 404 and an answer, not a failure: asking again changes nothing.
+    retry: (failureCount: number, error: unknown) => (error as { status?: number } | null)?.status !== 404 && failureCount < 1,
   });
 }
 
