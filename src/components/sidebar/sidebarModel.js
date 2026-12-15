@@ -10,6 +10,7 @@ import {
   getPlatformNavItems,
   getProcurementNavItems,
   getRestaurantNavItems,
+  getSalesDisplaysNavItems,
   getSupportNavItems,
 } from "./navGroups";
 
@@ -55,7 +56,7 @@ const SECTIONS = [
     titleKey: "nav.section.backOffice",
     accent: "green",
     entries: [
-      { id: "sales", labelKey: "nav.sales", icon: navItem("nav.sales").icon, groups: [{ id: "sales", items: leaf("nav.sales") }] },
+      { id: "sales", labelKey: "nav.sales", icon: navItem("nav.sales").icon, groups: [{ id: "sales", items: (access) => [...leaf("nav.sales")(access), ...getSalesDisplaysNavItems(access)] }] },
       {
         id: "stock",
         labelKey: "nav.stockAndPurchases",

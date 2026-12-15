@@ -1,0 +1,145 @@
+/*
+ * Promo screen stage: designed at 1920x1080 (portrait 1080x1920) and scaled to its box, so the TV and the admin preview are the same
+ * picture. Dark frame like the KDS, NOBO colours, the app font, type sized for 3-5 m. Nothing scrolls; nothing is clickable.
+ * Plain .dsp-* classes so the app-wide light-theme rules never reach it.
+ */
+.dsp-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0b0f;
+}
+.dsp-stage {
+  --dsp-yellow: #ffe000;
+  --dsp-pink: #d6145f;
+  --dsp-blue: #0066ff;
+  --dsp-green: #00b050;
+  --dsp-frame: #0b0b0f;
+  --dsp-panel: #16161d;
+  --dsp-ink: #ffffff;
+  --dsp-muted: #b9bccb;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: center center;
+  overflow: hidden;
+  background: var(--dsp-frame);
+  color: var(--dsp-ink);
+  font-family: var(--app-font, "Harmattan", sans-serif);
+  user-select: none;
+  pointer-events: none;
+}
+.dsp-stage *, .dsp-stage *::before, .dsp-stage *::after { box-sizing: border-box; }
+
+.dsp-fade { position: absolute; inset: 0; animation: dsp-in 900ms ease both; }
+@keyframes dsp-in { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dsp-fade { animation: none; } }
+
+.dsp-slide { position: absolute; inset: 0; display: flex; }
+
+/* ---- product / promo ---- */
+.dsp-product { flex-direction: row; }
+.dsp-media { flex: 0 0 56%; position: relative; background: var(--dsp-panel); }
+.dsp-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dsp-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 80px 90px;
+}
+.dsp-noimage .dsp-text { align-items: center; text-align: center; padding: 120px; }
+.dsp-title { margin: 0; font-size: 112px; line-height: 1.08; font-weight: 800; overflow-wrap: anywhere; }
+.dsp-title-alt { font-size: 52px; margin-top: -12px; }
+.dsp-subtitle { margin: 0; font-size: 56px; line-height: 1.25; color: var(--dsp-muted); }
+.dsp-alt { font-size: 40px; color: var(--dsp-muted); font-weight: 600; }
+.dsp-price {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 14px 44px;
+  border-radius: 28px;
+  background: var(--dsp-yellow);
+  color: #0b0b0f;
+  font-size: 104px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.dsp-noimage .dsp-price { align-self: center; }
+.dsp-counter {
+  align-self: flex-start;
+  margin-top: 18px;
+  padding: 18px 36px;
+  border-radius: 24px;
+  background: var(--dsp-green);
+  color: #0b0b0f;
+  font-size: 64px;
+  font-weight: 800;
+}
+.dsp-counter .dsp-alt { color: #0b0b0f; opacity: 0.8; font-size: 36px; }
+.dsp-noimage .dsp-counter { align-self: center; }
+
+/* ---- best sellers ---- */
+.dsp-best { flex-direction: column; padding: 70px 110px; gap: 18px; }
+.dsp-best .dsp-title { color: var(--dsp-yellow); }
+.dsp-ranks { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.dsp-ranks li {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 18px 40px;
+  border-radius: 26px;
+  background: var(--dsp-panel);
+  font-size: 70px;
+  font-weight: 700;
+}
+.dsp-rank {
+  flex: 0 0 110px;
+  height: 110px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dsp-blue);
+  font-size: 66px;
+}
+.dsp-ranks li:first-child .dsp-rank { background: var(--dsp-pink); }
+.dsp-rank-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsp-rank-count { flex: 0 0 auto; color: var(--dsp-green); }
+
+.dsp-empty { align-items: center; justify-content: center; font-size: 72px; color: var(--dsp-muted); }
+
+/* ---- portrait: image on top, text under it ---- */
+.dsp-portrait .dsp-product { flex-direction: column; }
+.dsp-portrait .dsp-media { flex: 0 0 48%; }
+.dsp-portrait .dsp-text { padding: 70px 80px; }
+.dsp-portrait .dsp-title { font-size: 104px; }
+.dsp-portrait .dsp-ranks li { font-size: 64px; }
+
+/* ---- the TV page around the stage ---- */
+.dsp-screen { position: fixed; inset: 0; z-index: 50; background: #0b0b0f; cursor: none; overflow: hidden; }
+.dsp-offline {
+  position: fixed;
+  bottom: 14px;
+  inset-inline-start: 14px;
+  z-index: 51;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25);
+}
+.dsp-pairing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  text-align: center;
+  padding: 80px;
+}
+.dsp-pairing-code { font-size: 220px; font-weight: 800; letter-spacing: 24px; color: var(--dsp-yellow); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.dsp-pairing-hint { font-size: 56px; color: var(--dsp-muted); max-width: 1500px; }

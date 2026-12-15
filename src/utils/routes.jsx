@@ -24,6 +24,9 @@ export const ROUTES = {
   KITCHEN_ADMIN: "/kitchen/admin",
   KITCHEN_ANALYTICS: "/kitchen/analytics",
   SALES: "/sales",
+  SALES_DISPLAYS: "/sales/displays",
+  // The promo TV itself: no sign-in, its own paired credential.
+  DISPLAY_SCREEN: "/display",
   SALES_ORDER_DETAILS: "/sales/orders/:orderId",
   PURCHASES: "/purchases",
   PURCHASE_ORDER_NEW: "/purchases/new",

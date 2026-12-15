@@ -15,3 +15,4 @@ export const FEATURE_SCALE_BRIDGE = "pos.scaleBridge";
 export const FEATURE_SCALE_SIMULATOR = "pos.scaleSimulator";
 export const FEATURE_PRODUCT_IMAGE_UPLOAD = "catalog.productImageUpload";
 export const FEATURE_KITCHEN_ANALYTICS = "kitchen.analytics";
+export const FEATURE_SALES_DISPLAYS = "sales.displays";

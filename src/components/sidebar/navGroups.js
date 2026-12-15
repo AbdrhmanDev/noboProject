@@ -1,7 +1,7 @@
 import {
   BarChart3, Building2, CalendarClock, ClipboardCheck, ClipboardList, Contact, Cpu, FileText, Flag, Flame, Handshake, HardDrive,
   HeartPulse, LayoutDashboard, LayoutGrid, Layers3, MessagesSquare, Printer, Radar, ReceiptText, Settings, ShieldAlert,
-  Ticket, TrendingUp, Truck, Users, Workflow, Wrench,
+  Ticket, TrendingUp, Truck, Tv, Users, Workflow, Wrench,
 } from "lucide-react";
 import { ROUTES } from "../../utils/routes";
 import {
@@ -14,6 +14,7 @@ import {
   FEATURE_CRM,
   FEATURE_DEVICE_DISCOVERY,
   FEATURE_KITCHEN_ANALYTICS,
+  FEATURE_SALES_DISPLAYS,
   FEATURE_RESTAURANT_RESERVATIONS,
   FEATURE_SUPPORT_ASSISTANT,
 } from "../../features/feature-flags/constants/featureCodes";
@@ -42,6 +43,18 @@ export function getKitchenNavItems(access) {
     { to: ROUTES.KITCHEN, labelKey: "nav.kitchenOperations", icon: Flame, visible: canViewOperations },
     { to: ROUTES.KITCHEN_ANALYTICS, labelKey: "nav.kitchenAnalytics", icon: BarChart3, visible: canViewAnalytics },
     { to: ROUTES.KITCHEN_ADMIN, labelKey: "nav.kitchenConfiguration", icon: Settings, visible: canViewConfiguration },
+  ];
+}
+
+// Promo displays (TV screens): Displays.Manage + the sales.displays flag. No entitlement: any company that sells can have one.
+export function getSalesDisplaysNavItems(access) {
+  return [
+    {
+      to: ROUTES.SALES_DISPLAYS,
+      labelKey: "nav.salesDisplays",
+      icon: Tv,
+      visible: access.hasCompany && access.hasPermission("Displays.Manage") && access.featureOn(FEATURE_SALES_DISPLAYS),
+    },
   ];
 }
 

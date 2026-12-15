@@ -1,7 +1,7 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
-  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS,
+  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS,
 } from "./features/feature-flags/constants/featureCodes";
 import { lazy, Suspense } from "react";
 import { HashRouter, Routes, Route } from "react-router-dom";
@@ -103,6 +103,8 @@ import MorePage from "./Pages/MorePage/MorePage";
 import ProfilePage from "./Pages/ProfilePage/ProfilePage";
 import SupportAssistantPage from "./features/support/pages/SupportAssistantPage";
 import NotFound from "./Pages/NotFound/notFound";
+import DisplaysAdminPage from "./features/displays/pages/DisplaysAdminPage";
+import DisplayScreenPage from "./features/displays/pages/DisplayScreenPage";
 import { ROUTES } from "./utils/routes";
 import { PlatformOwnerGate } from "./features/platform/components/PlatformOwnerGate";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
@@ -170,6 +172,9 @@ export default function App() {
               <Route path={ROUTES.KITCHEN_ADMIN} element={accessGatedPage(<KitchenAdminPage />, { permission: "Kitchen.Manage", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.KITCHEN_ANALYTICS} element={accessGatedPage(<KitchenAnalyticsPage />, { feature: FEATURE_KITCHEN_ANALYTICS, permission: "Kitchen.Analytics", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.SALES} element={accessGatedPage(<SalesPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
+              <Route path={ROUTES.SALES_DISPLAYS} element={accessGatedPage(<DisplaysAdminPage />, { permission: "Displays.Manage", feature: FEATURE_SALES_DISPLAYS })} />
+              {/* The promo TV: never behind a sign-in (it pairs with a code and uses its own credential). */}
+              <Route path={ROUTES.DISPLAY_SCREEN} element={<DisplayScreenPage />} />
               <Route path={ROUTES.SALES_ORDER_DETAILS} element={accessGatedPage(<SalesOrderDetailsPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.PURCHASES} element={accessGatedPage(<PurchasesPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />
               <Route path={ROUTES.PURCHASE_ORDER_NEW} element={accessGatedPage(<PurchaseOrderEditorPage />, { permission: "Purchases.Manage", entitlement: ENTITLEMENT_PROCUREMENT })} />
