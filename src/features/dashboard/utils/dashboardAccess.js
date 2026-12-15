@@ -1,0 +1,29 @@
+import {
+  ENTITLEMENT_INVENTORY,
+  ENTITLEMENT_POS,
+  ENTITLEMENT_PROCUREMENT,
+  ENTITLEMENT_RESTAURANT_KITCHEN,
+} from "../../companies/constants/entitlementCodes";
+import { FEATURE_KITCHEN_ANALYTICS } from "../../feature-flags/constants/featureCodes";
+
+// Which dashboard blocks this user sees. There is no page-level gate: each block asks for what the page it
+// summarizes asks for (the same rules as the sidebar / routes), and the backend re-checks every call anyway.
+export function dashboardBlocks(access) {
+  const company = Boolean(access?.hasCompany);
+  const can = (permission) => company && access.hasPermission(permission);
+  const owns = (code) => company && access.hasEntitlement(code);
+  return {
+    sales: can("SalesOrders.View"),
+    kitchen: owns(ENTITLEMENT_RESTAURANT_KITCHEN) && access.featureOn(FEATURE_KITCHEN_ANALYTICS) && can("Kitchen.Analytics"),
+    kitchenLate: owns(ENTITLEMENT_RESTAURANT_KITCHEN) && can("Kitchen.View"),
+    shifts: owns(ENTITLEMENT_POS) && can("Pos.View"),
+    purchases: owns(ENTITLEMENT_PROCUREMENT) && can("Purchases.View"),
+    edgeAgents: can("EdgeAgents.View"),
+    compliance: can("Compliance.Manage"),
+    stock: owns(ENTITLEMENT_INVENTORY) && can("Inventory.View"),
+  };
+}
+
+/** Is there anything at all for the "needs attention" block to check? (approvals are counted separately) */
+export const hasAttentionSources = (blocks) =>
+  blocks.sales || blocks.kitchenLate || blocks.shifts || blocks.purchases || blocks.edgeAgents || blocks.compliance || blocks.stock;

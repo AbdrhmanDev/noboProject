@@ -12,7 +12,7 @@ import { SalesFulfillmentBreakdown } from "./SalesFulfillmentBreakdown";
 import { SalesStatusBreakdown } from "./SalesStatusBreakdown";
 import { SalesRankingTable } from "./SalesRankingTable";
 import { SalesCategoryTreemap } from "./SalesCategoryTreemap";
-import { useSalesRankings } from "../../hooks/useSalesRankings";
+import { RANKINGS_TOO_LONG, useSalesRankings } from "../../hooks/useSalesRankings";
 import { previousPeriod } from "../../utils/salesRankings";
 
 function Section({ title, children, aside }) {
@@ -60,7 +60,9 @@ export function SalesOverviewView({ companyId, branchId, canQuery }) {
   const rankingsBody = (render) => {
     if (rankingsQuery.isLoading) return <LoadingState label={t("salesOrders.overview.rankings.loading")} />;
     if (rankingsQuery.isError || !rankings) {
-      return <p className="py-6 text-center text-xs text-subtle">{t("salesOrders.overview.rankings.error")}</p>;
+      // The backend ranks at most 92 days; a longer custom period says so instead of a generic error.
+      const key = rankingsQuery.error?.code === RANKINGS_TOO_LONG ? "salesOrders.overview.rankings.tooLong" : "salesOrders.overview.rankings.error";
+      return <p className="py-6 text-center text-xs text-subtle">{t(key)}</p>;
     }
     return render(rankings);
   };

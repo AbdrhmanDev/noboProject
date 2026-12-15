@@ -10,6 +10,10 @@ export {
   type CellValue, type ListGroup, type PageRange, type SelectionState, type SortDirection, type SortState,
 } from "./listUtils";
 export { FillPage, FillBody } from "./FillPage";
+export { BlockState, type BlockStateProps, type BlockStatus } from "./BlockState";
+export { KpiTile, percentChange, type KpiTileProps, type KpiDelta } from "./KpiTile";
+export { ChartCard, chartColors, type ChartCardProps } from "./ChartCard";
+export { CompactTable, type CompactTableProps, type CompactColumn } from "./CompactTable";
 export { FormSheet, FormHeader, type FormSheetProps, type FormHeaderProps } from "./FormSheet";
 export { StatusBar, type StatusBarProps, type Stage } from "./StatusBar";
 export { SmartButtons, type SmartButton } from "./SmartButtons";

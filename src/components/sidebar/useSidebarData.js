@@ -23,7 +23,7 @@ const REFRESH_MS = 60 * 1000;
 // for its totalCount. Each action is counted only when the Approvals page would show its tab to this user
 // (Refund: Payments.Refund + POS.REFUNDS; Discount: SalesOrders.ApplyDiscount + POS). Refreshed every minute
 // and when the window gets the focus back; approving / rejecting already invalidates ["approvals", company].
-function usePendingApprovalsCount(access) {
+export function usePendingApprovalsCount(access) {
   const companyId = access.companyId;
   const canRefund = access.hasCompany && access.hasPermission(PAYMENTS_REFUND_PERMISSION) && access.hasEntitlement("POS.REFUNDS");
   const canDiscount = access.hasCompany && access.hasPermission(SALES_ORDERS_APPLY_DISCOUNT_PERMISSION) && access.hasEntitlement(ENTITLEMENT_POS);

@@ -1,5 +1,7 @@
 import { httpClient } from "../../../shared/api/httpClient";
 import type {
+  SalesByHour,
+  SalesRankingsDto,
   SalesOverview,
   SalesOverviewFilters,
   SalesOrdersListFilters,
@@ -57,5 +59,25 @@ export async function getSalesOverview(
     { params: compactParams(filters) },
   );
 
+  return response.data;
+}
+
+// GET /sales/hourly -- one local day of the branch, hour by hour (company time zone). throughTime
+// ("HH:mm") cuts the day: the same weekday last week until the same time.
+export async function getSalesByHour(companyId: string, branchId: string, date: string, throughTime?: string) {
+  const response = await httpClient.get<SalesByHour>(
+    `/api/companies/${companyId}/branches/${branchId}/sales/hourly`,
+    { params: compactParams({ date, throughTime }) },
+  );
+  return response.data;
+}
+
+// GET /sales/rankings -- top products / categories / customers / salespeople of a period of at most
+// 92 days (400 SalesReport.RankingsPeriodTooLong otherwise).
+export async function getSalesRankings(companyId: string, branchId: string, filters: SalesOverviewFilters & { top?: number }) {
+  const response = await httpClient.get<SalesRankingsDto>(
+    `/api/companies/${companyId}/branches/${branchId}/sales/rankings`,
+    { params: compactParams(filters) },
+  );
   return response.data;
 }

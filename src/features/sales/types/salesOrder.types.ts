@@ -70,9 +70,14 @@ export type SalesOrdersListResponse = {
 // Monetary scope is Confirmed + Closed only (backend-enforced); orderCount
 // in statusBreakdown covers every status for operational visibility.
 
+// Either fromUtc/toUtc (instants), or fromDate/toDate ("YYYY-MM-DD", inclusive) in the company's own
+// calendar, optionally cut at throughTime ("HH:mm", company local time) on toDate.
 export type SalesOverviewFilters = {
   fromUtc?: string;
   toUtc?: string;
+  fromDate?: string;
+  toDate?: string;
+  throughTime?: string;
 };
 
 export type SalesOverviewPaymentMethodBreakdown = {
@@ -118,4 +123,40 @@ export type SalesOverview = {
   fulfillmentBreakdown: SalesOverviewFulfillmentBreakdown[];
   trend: SalesOverviewTrendPoint[];
   statusBreakdown: SalesOverviewStatusBreakdown[];
+  // Refunds MADE in the period (refund / credit note date); net = payable - refunds.
+  timeZone: string;
+  refundedAmount: number;
+  netSalesAmount: number;
+  netSalesAmountExcludingTax: number;
+};
+
+export type SalesHour = { hour: number; orderCount: number; salesAmount: number; refundedAmount: number; netSalesAmount: number };
+
+export type SalesByHour = {
+  date: string;
+  timeZone: string;
+  fromUtc: string;
+  toUtc: string;
+  currencyCode: string | null;
+  orderCount: number;
+  salesAmount: number;
+  refundedAmount: number;
+  netSalesAmount: number;
+  hours: SalesHour[];
+};
+
+// label null = the client's own wording: walk-in customer (key "__walk_in__"), no category
+// ("__uncategorized__") or an unknown user (key = user id).
+export type SalesRankingRowDto = { key: string; label: string | null; quantity: number; amount: number };
+
+export type SalesRankingsDto = {
+  fromUtc: string | null;
+  toUtc: string | null;
+  timeZone: string;
+  currencyCode: string | null;
+  orderCount: number;
+  products: SalesRankingRowDto[];
+  categories: SalesRankingRowDto[];
+  customers: SalesRankingRowDto[];
+  salespeople: SalesRankingRowDto[];
 };
