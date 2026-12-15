@@ -21,6 +21,8 @@ export function fromAdmin(slide) {
     durationSeconds: slide.durationSeconds,
     showCounter: slide.showCounter,
     windows: slide.windows.map((window) => ({ ...window })),
+    priceText: slide.priceText ?? "",
+    componentVariantIds: (slide.components ?? []).map((item) => item.productVariantId),
   };
 }
 
@@ -36,12 +38,14 @@ export function newDraft(type) {
     subtitleAr: "",
     subtitleAlt: "",
     priceOverride: "",
-    imageSource: type === "BestSellers" ? "None" : "Product",
+    imageSource: type === "BestSellers" || type === "Combo" ? "None" : "Product",
     hasCustomImage: false,
     imageUrl: null,
     durationSeconds: 10,
-    showCounter: type !== "Promo",
+    showCounter: type === "Spotlight" || type === "BestSellers",
     windows: [],
+    priceText: "",
+    componentVariantIds: type === "Combo" ? ["", ""] : [],
   };
 }
 
@@ -63,7 +67,28 @@ export function toInput(draft) {
     durationSeconds: Number(draft.durationSeconds) || 10,
     showCounter: draft.showCounter,
     windows: draft.windows,
+    priceText: draft.type === "BestSellers" ? null : text(draft.priceText),
+    componentVariantIds: draft.type === "Combo" ? (draft.componentVariantIds ?? []).filter(Boolean) : [],
   };
+}
+
+export const COMBO_MIN = 2;
+export const COMBO_MAX = 4;
+
+/** A combo with its own price (number or words) but no catalog product behind it: the cashier cannot charge that today. */
+export const comboPriceNotInPos = (draft) =>
+  draft.type === "Combo" && !draft.productVariantId && (String(draft.priceOverride ?? "").trim() !== "" || String(draft.priceText ?? "").trim() !== "");
+
+/** "Instead of": the combo items' POS prices added up, only when more than the combo's own price. */
+export function comboInsteadOf(draft, products) {
+  if (draft.type !== "Combo") return null;
+  const items = (draft.componentVariantIds ?? []).map((id) => products.find((item) => item.productVariantId === id)).filter(Boolean);
+  if (items.length < COMBO_MIN) return null;
+  const linked = products.find((item) => item.productVariantId === draft.productVariantId);
+  const price = String(draft.priceOverride ?? "").trim() !== "" ? Number(draft.priceOverride) : linked?.posPrice;
+  if (price === undefined || price === null || Number.isNaN(price)) return null;
+  const total = items.reduce((sum, item) => sum + Number(item.posPrice), 0);
+  return total > price ? total : null;
 }
 
 /**

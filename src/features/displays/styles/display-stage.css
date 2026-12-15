@@ -1,24 +1,21 @@
 /*
- * Promo screen stage: designed at 1920x1080 (portrait 1080x1920) and scaled to its box, so the TV and the admin preview are the same
- * picture. Dark frame like the KDS, NOBO colours, the app font, type sized for 3-5 m. Nothing scrolls; nothing is clickable.
+ * Promo screen. Designed at 1920x1080 and scaled to its box, so the TV and the admin preview are the same picture.
+ * Dark stage, NOBO accents (yellow price, pink "#1" / offer, green counters, blue details), full-bleed food photos under
+ * gradients, a 96 px safe margin, type sized for 3-5 m (nothing under 40 px). Motion is slow and calm: a gentle zoom on photos,
+ * a staggered entrance, a cross-fade between slides -- and none of it with prefers-reduced-motion. Nothing scrolls or clicks.
  * Plain .dsp-* classes so the app-wide light-theme rules never reach it.
  */
-.dsp-box {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #0b0b0f;
-}
+.dsp-box { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b0b0f; }
 .dsp-stage {
   --dsp-yellow: #ffe000;
   --dsp-pink: #d6145f;
   --dsp-blue: #0066ff;
   --dsp-green: #00b050;
   --dsp-frame: #0b0b0f;
-  --dsp-panel: #16161d;
+  --dsp-panel: #17171f;
   --dsp-ink: #ffffff;
-  --dsp-muted: #b9bccb;
+  --dsp-muted: #c3c6d4;
+  --dsp-safe: 96px;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -31,115 +28,147 @@
   pointer-events: none;
 }
 .dsp-stage *, .dsp-stage *::before, .dsp-stage *::after { box-sizing: border-box; }
+.dsp-num { font-variant-numeric: tabular-nums; }
 
-.dsp-fade { position: absolute; inset: 0; animation: dsp-in 900ms ease both; }
-@keyframes dsp-in { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .dsp-fade { animation: none; } }
+/* ---------- slide layers and motion ---------- */
+.dsp-layer { position: absolute; inset: 0; }
+.dsp-entering { animation: dsp-fade-in 900ms ease both; z-index: 2; }
+.dsp-leaving { animation: dsp-fade-out 900ms ease both; z-index: 1; }
+@keyframes dsp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsp-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-.dsp-slide { position: absolute; inset: 0; display: flex; }
+.dsp-in { animation: dsp-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(250ms + var(--i, 0) * 120ms); }
+@keyframes dsp-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
-/* ---- product / promo ---- */
-.dsp-product { flex-direction: row; }
-.dsp-media { flex: 0 0 56%; position: relative; background: var(--dsp-panel); }
-.dsp-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.dsp-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 28px;
-  padding: 80px 90px;
+.dsp-kenburns { animation: dsp-zoom var(--dsp-dur, 12s) linear both; transform-origin: 60% 45%; }
+@keyframes dsp-zoom { from { transform: scale(1); } to { transform: scale(1.08) translate(-1%, -1%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dsp-entering, .dsp-leaving, .dsp-in, .dsp-kenburns { animation: none; }
+  .dsp-leaving { display: none; }
 }
-.dsp-noimage .dsp-text { align-items: center; text-align: center; padding: 120px; }
-.dsp-title { margin: 0; font-size: 112px; line-height: 1.08; font-weight: 800; overflow-wrap: anywhere; }
-.dsp-title-alt { font-size: 52px; margin-top: -12px; }
-.dsp-subtitle { margin: 0; font-size: 56px; line-height: 1.25; color: var(--dsp-muted); }
-.dsp-alt { font-size: 40px; color: var(--dsp-muted); font-weight: 600; }
-.dsp-price {
-  align-self: flex-start;
-  margin-top: 12px;
-  padding: 14px 44px;
-  border-radius: 28px;
-  background: var(--dsp-yellow);
-  color: #0b0b0f;
-  font-size: 104px;
-  font-weight: 800;
-  line-height: 1.05;
-}
-.dsp-noimage .dsp-price { align-self: center; }
-.dsp-counter {
-  align-self: flex-start;
-  margin-top: 18px;
-  padding: 18px 36px;
-  border-radius: 24px;
-  background: var(--dsp-green);
-  color: #0b0b0f;
-  font-size: 64px;
-  font-weight: 800;
-}
-.dsp-counter .dsp-alt { color: #0b0b0f; opacity: 0.8; font-size: 36px; }
-.dsp-noimage .dsp-counter { align-self: center; }
 
-/* ---- best sellers ---- */
-.dsp-best { flex-direction: column; padding: 70px 110px; gap: 18px; }
-.dsp-best .dsp-title { color: var(--dsp-yellow); }
-.dsp-ranks { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
-.dsp-ranks li {
-  display: flex;
-  align-items: center;
-  gap: 40px;
-  padding: 18px 40px;
-  border-radius: 26px;
-  background: var(--dsp-panel);
-  font-size: 70px;
-  font-weight: 700;
-}
-.dsp-rank {
-  flex: 0 0 110px;
-  height: 110px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--dsp-blue);
-  font-size: 66px;
-}
-.dsp-ranks li:first-child .dsp-rank { background: var(--dsp-pink); }
-.dsp-rank-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsp-rank-count { flex: 0 0 auto; color: var(--dsp-green); }
+.dsp-slide { position: absolute; inset: 0; overflow: hidden; }
 
-.dsp-empty { align-items: center; justify-content: center; font-size: 72px; color: var(--dsp-muted); }
+/* ---------- photos and the designed fallback ---------- */
+.dsp-photo { position: relative; overflow: hidden; background: var(--dsp-panel); }
+.dsp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dsp-stage .dsp-fill { position: absolute; inset: 0; }
+.dsp-fallback { position: relative; overflow: hidden; display: grid; place-items: center; }
+.dsp-fallback-pattern { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dsp-fallback-pattern circle { fill: rgba(255, 255, 255, 0.08); }
+.dsp-fallback-initial { position: relative; font-weight: 800; line-height: 1; font-size: clamp(60px, 38cqmin, 420px); color: rgba(255, 255, 255, 0.92); }
+.dsp-fallback { container-type: size; }
+.dsp-tone-blue { background: radial-gradient(circle at 70% 25%, #3d8bff, #0047b3 60%, #001f52); }
+.dsp-tone-pink { background: radial-gradient(circle at 70% 25%, #ff4f8f, #a50f49 60%, #4a0520); }
+.dsp-tone-green { background: radial-gradient(circle at 70% 25%, #34d27a, #008a3e 60%, #003d1b); }
+.dsp-tone-yellow { background: radial-gradient(circle at 70% 25%, #fff07a, #e0b800 60%, #6b5200); }
+.dsp-tone-yellow .dsp-fallback-initial { color: rgba(11, 11, 15, 0.85); }
 
-/* ---- portrait: image on top, text under it ---- */
-.dsp-portrait .dsp-product { flex-direction: column; }
-.dsp-portrait .dsp-media { flex: 0 0 48%; }
-.dsp-portrait .dsp-text { padding: 70px 80px; }
-.dsp-portrait .dsp-title { font-size: 104px; }
-.dsp-portrait .dsp-ranks li { font-size: 64px; }
+/* ---------- shared type and badges ---------- */
+.dsp-title { margin: 0; padding-bottom: 0.08em; font-size: 128px; line-height: 1.28; font-weight: 800; letter-spacing: -0.5px; text-wrap: balance; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dsp-title-alt { font-size: 56px; margin-top: -6px; }
+.dsp-subtitle { margin: 0; font-size: 54px; line-height: 1.25; color: var(--dsp-muted); max-width: 900px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dsp-alt { font-size: 42px; color: var(--dsp-muted); font-weight: 600; }
+.dsp-tag { align-self: flex-start; padding: 10px 34px; border-radius: 999px; font-size: 46px; font-weight: 800; letter-spacing: 1px; }
+.dsp-tag-pink { background: var(--dsp-pink); color: #fff; }
+.dsp-tag-yellow { background: var(--dsp-yellow); color: #0b0b0f; }
 
-/* ---- the TV page around the stage ---- */
+.dsp-pricebox { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 10px; }
+.dsp-price { display: inline-block; border-radius: 28px; background: var(--dsp-yellow); color: #0b0b0f; font-weight: 800; line-height: 1.3;
+  box-shadow: 0 18px 50px rgba(255, 224, 0, 0.22); white-space: nowrap; }
+.dsp-price-lg { padding: 4px 48px 10px; font-size: 104px; }
+.dsp-price-xl { padding: 4px 56px 12px; font-size: 128px; }
+.dsp-price-md { padding: 2px 30px 6px; font-size: 60px; border-radius: 22px; }
+.dsp-instead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 18px; font-size: 52px; color: var(--dsp-muted); }
+.dsp-instead s { text-decoration-thickness: 4px; text-decoration-color: var(--dsp-pink); }
+.dsp-save { padding: 6px 24px; border-radius: 999px; background: var(--dsp-green); color: #0b0b0f; font-weight: 800; }
+
+.dsp-ordered { display: flex; align-items: center; gap: 22px; align-self: flex-start; margin-top: 8px; padding: 18px 40px 18px 30px;
+  border-radius: 26px; background: rgba(0, 176, 80, 0.16); border: 3px solid var(--dsp-green); }
+.dsp-ordered-icon { width: 84px; height: 84px; flex-shrink: 0; }
+.dsp-ordered-line { font-size: 66px; font-weight: 800; }
+.dsp-ordered-line .dsp-num { color: var(--dsp-green); font-size: 92px; margin: 0 6px; }
+
+/* ---------- promo / spotlight: full-bleed photo, text on the reading side ---------- */
+.dsp-shade { position: absolute; inset: 0;
+  background: linear-gradient(to left, rgba(11, 11, 15, 0.96) 0%, rgba(11, 11, 15, 0.86) 34%, rgba(11, 11, 15, 0.2) 66%, rgba(11, 11, 15, 0) 100%); }
+.dsp-shade-bottom { background: linear-gradient(to top, rgba(11, 11, 15, 0.95) 0%, rgba(11, 11, 15, 0.55) 38%, rgba(11, 11, 15, 0) 70%); }
+.dsp-copy { position: absolute; inset: var(--dsp-safe); inset-inline-end: auto; width: 920px; display: flex; flex-direction: column;
+  justify-content: center; gap: 26px; }
+.dsp-hero .dsp-fallback + .dsp-shade { background: linear-gradient(to left, rgba(11, 11, 15, 0.88), rgba(11, 11, 15, 0.25) 75%); }
+
+/* A promo with no image at all: a NOBO backdrop and the words in the middle. */
+.dsp-brand { overflow: hidden; background: radial-gradient(1400px 900px at 50% 50%, #15152a 0%, #0b0b0f 70%); }
+.dsp-brand-shapes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dsp-brand-pink { fill: rgba(214, 20, 95, 0.35); }
+.dsp-brand-blue { fill: rgba(0, 102, 255, 0.28); }
+.dsp-brand-yellow { fill: rgba(255, 224, 0, 0.5); }
+.dsp-brand-green { fill: rgba(0, 176, 80, 0.55); }
+.dsp-hero-plain .dsp-shade { background: radial-gradient(1000px 600px at 50% 50%, rgba(11, 11, 15, 0.55), transparent 75%); }
+.dsp-hero-plain .dsp-copy { inset: var(--dsp-safe); width: auto; align-items: center; text-align: center; }
+.dsp-hero-plain .dsp-tag, .dsp-hero-plain .dsp-pricebox, .dsp-hero-plain .dsp-ordered { align-self: center; align-items: center; }
+.dsp-hero-plain .dsp-subtitle { max-width: 1300px; }
+
+/* ---------- combo: plates joined by "+", name and a big price ---------- */
+.dsp-combo { display: flex; align-items: center; padding: var(--dsp-safe); gap: 60px; }
+.dsp-glow { position: absolute; inset: 0;
+  background: radial-gradient(900px 600px at 30% 55%, rgba(0, 102, 255, 0.28), transparent 70%),
+              radial-gradient(700px 500px at 80% 20%, rgba(214, 20, 95, 0.22), transparent 70%); }
+.dsp-combo-copy { position: relative; flex: 0 0 820px; display: flex; flex-direction: column; gap: 26px; }
+.dsp-plates { position: relative; flex: 1 1 auto; display: grid; gap: 40px 70px; align-items: center; justify-items: center; }
+.dsp-plates-2 { grid-template-columns: 1fr 1fr; }
+.dsp-plates-3 { grid-template-columns: 1fr 1fr; }
+.dsp-plates-3 .dsp-plate-wrap:first-child { grid-column: 1 / span 2; }
+.dsp-plates-4 { grid-template-columns: 1fr 1fr; }
+.dsp-plate-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.dsp-plate { width: 340px; height: 340px; border-radius: 50%; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 0 10px rgba(255, 255, 255, 0.06); }
+.dsp-plates-2 .dsp-plate { width: 420px; height: 420px; }
+.dsp-plates-4 .dsp-plate { width: 290px; height: 290px; }
+.dsp-plate-name { font-size: 44px; font-weight: 700; text-align: center; max-width: 440px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsp-plus { position: absolute; top: 40%; inset-inline-end: -64px; font-size: 96px; font-weight: 800; color: var(--dsp-yellow); line-height: 1; }
+.dsp-plates-3 .dsp-plate-wrap:first-child .dsp-plus { top: auto; bottom: -70px; inset-inline-end: 50%; }
+.dsp-plates-4 .dsp-plate-wrap:nth-child(2) .dsp-plus { display: none; }
+
+/* ---------- best sellers: #1 hero, #2-#3 cards, #4-#5 rows ---------- */
+.dsp-best { display: flex; flex-direction: column; padding: 64px var(--dsp-safe) var(--dsp-safe); gap: 36px; }
+.dsp-best-head { display: flex; align-items: center; gap: 26px; }
+.dsp-best-flame { width: 110px; height: 110px; flex-shrink: 0; }
+.dsp-best-title { margin: 0; font-size: 104px; font-weight: 800; line-height: 1.3; padding-bottom: 14px; border-bottom: 8px solid var(--dsp-yellow); }
+.dsp-best-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.dsp-best-solo { grid-template-columns: 1fr; }
+.dsp-best-hero { position: relative; overflow: hidden; border-radius: 36px; background: var(--dsp-panel); }
+.dsp-rank-badge { position: absolute; top: 32px; inset-inline-start: 32px; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--dsp-pink); font-size: 72px; font-weight: 800; box-shadow: 0 16px 40px rgba(214, 20, 95, 0.45); }
+.dsp-best-hero-copy { position: absolute; inset-inline: 40px; bottom: 36px; display: flex; flex-direction: column; gap: 18px; }
+.dsp-best-hero-name { padding-bottom: 0.08em; font-size: 84px; font-weight: 800; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dsp-best-hero-meta { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+.dsp-best-count { display: inline-flex; align-items: center; gap: 10px; font-size: 60px; font-weight: 800; color: var(--dsp-green); }
+.dsp-inline-flame { width: 60px; height: 60px; }
+.dsp-best-side { display: grid; grid-template-rows: 1.35fr 1fr; gap: 28px; min-height: 0; }
+.dsp-best-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; min-height: 0; }
+.dsp-best-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 30px; background: var(--dsp-panel); }
+.dsp-best-card-photo { flex: 1 1 auto; min-height: 0; }
+.dsp-best-card-name { padding: 16px 24px 4px; font-size: 48px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsp-best-card-count { padding: 0 24px 18px; font-size: 42px; font-weight: 700; color: var(--dsp-green); }
+.dsp-rank-chip { position: absolute; top: 18px; inset-inline-start: 18px; padding: 6px 22px; border-radius: 999px; background: var(--dsp-blue); font-size: 42px; font-weight: 800; }
+.dsp-best-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 20px; min-height: 0; }
+.dsp-best-list li { position: relative; display: flex; align-items: center; gap: 26px; padding: 12px 28px 12px 12px; border-radius: 26px; background: var(--dsp-panel); min-height: 0; }
+.dsp-rank-chip-sm { position: static; flex-shrink: 0; }
+.dsp-thumb { width: 130px; height: 130px; flex-shrink: 0; border-radius: 22px; }
+.dsp-thumb .dsp-fallback-initial { font-size: 64px; }
+.dsp-best-row-name { flex: 1 1 auto; min-width: 0; font-size: 50px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsp-best-row-count { flex-shrink: 0; font-size: 44px; font-weight: 700; color: var(--dsp-green); }
+
+.dsp-empty { display: flex; align-items: center; justify-content: center; font-size: 72px; color: var(--dsp-muted); }
+
+/* ---------- the TV page around the stage ---------- */
 .dsp-screen { position: fixed; inset: 0; z-index: 50; background: #0b0b0f; cursor: none; overflow: hidden; }
-.dsp-offline {
-  position: fixed;
-  bottom: 14px;
-  inset-inline-start: 14px;
-  z-index: 51;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #ff3b30;
-  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25);
-}
-.dsp-pairing {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 36px;
-  text-align: center;
-  padding: 80px;
-}
+.dsp-offline { position: fixed; bottom: 14px; inset-inline-start: 14px; z-index: 51; width: 14px; height: 14px; border-radius: 50%;
+  background: #ff3b30; box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25); }
+.dsp-pairing { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+  text-align: center; padding: 80px; }
 .dsp-pairing-code { font-size: 220px; font-weight: 800; letter-spacing: 24px; color: var(--dsp-yellow); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .dsp-pairing-hint { font-size: 56px; color: var(--dsp-muted); max-width: 1500px; }

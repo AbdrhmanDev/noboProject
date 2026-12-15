@@ -7,7 +7,7 @@ export type DisplayWindow = { days: number; start: string; end: string };
 
 export type DisplaySlideContent = {
   slideId: string;
-  type: "Promo" | "Spotlight" | "BestSellers";
+  type: "Promo" | "Spotlight" | "BestSellers" | "Combo";
   durationSeconds: number;
   title: string | null;
   titleAlt: string | null;
@@ -18,6 +18,9 @@ export type DisplaySlideContent = {
   productVariantId: string | null;
   showCounter: boolean;
   windows: DisplayWindow[];
+  priceText?: string | null;
+  insteadOf?: number | null;
+  components?: { productVariantId: string; name: string; imageUrl: string | null; posPrice: number }[] | null;
 };
 
 export type DisplayContent = {
@@ -37,7 +40,7 @@ export type DisplayCounters = {
   date: string;
   asOfUtc: string;
   products: { productVariantId: string; count: number }[];
-  bestSellers: { rank: number; productVariantId: string; name: string; count: number | null }[];
+  bestSellers: { rank: number; productVariantId: string; name: string; count: number | null; imageUrl?: string | null; price?: number | null }[];
 };
 
 export type DisplayScreenView = {
@@ -77,6 +80,9 @@ export type DisplaySlideAdmin = {
   showCounter: boolean;
   windows: DisplayWindow[];
   warnings: string[];
+  priceText?: string | null;
+  components?: { productVariantId: string; name: string | null; posPrice: number | null; sold: boolean }[] | null;
+  insteadOf?: number | null;
 };
 
 export type DisplaySlides = {
@@ -101,6 +107,8 @@ export type DisplaySlideInput = {
   durationSeconds: number;
   showCounter: boolean;
   windows: DisplayWindow[];
+  priceText: string | null;
+  componentVariantIds: string[];
 };
 
 export type DisplayProductOption = { productVariantId: string; name: string; posPrice: number; byWeight: boolean; hasImage: boolean };

@@ -16,6 +16,8 @@ import { fromAdmin, move, newDraft, toInput } from "../utils/slideDraft";
 
 const field = "kit-frame min-h-9 w-full border border-line bg-surface px-2 text-sm text-ink";
 const PREVIEW_MS = 60_000;
+// Warnings that mean the cashier cannot charge what the screen shows (red), the rest are notices (amber).
+const STRONG_WARNINGS = new Set(["ComboPriceNotInPos", "ComboItemNotSold", "ProductNotSold"]);
 const errorText = (error, t) => error?.response?.data?.errors?.[0]?.message || error?.message || t("displays.error.generic");
 
 function useDisplayQueries(companyId, branchId, displayId) {
@@ -52,13 +54,7 @@ function SettingsPanel({ display, onSave, onPair, onRevoke, busy }) {
           {t("displays.name")}
           <input className={field} value={form.name} maxLength={100} onChange={(event) => setForm({ ...form, name: event.target.value })} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-          {t("displays.orientation")}
-          <select className={field} value={form.orientation} onChange={(event) => setForm({ ...form, orientation: event.target.value })}>
-            <option value="Landscape">{t("displays.orientation.Landscape")}</option>
-            <option value="Portrait">{t("displays.orientation.Portrait")}</option>
-          </select>
-        </label>
+        {/* Landscape 1920x1080 only for now: portrait comes with its own design later. */}
         <label className="flex flex-col gap-1 text-xs font-bold text-muted">
           {t("displays.counterMinimum")}
           <input className={field} type="number" min={1} value={form.counterMinimum} onChange={(event) => setForm({ ...form, counterMinimum: Number(event.target.value) })} />
@@ -134,6 +130,7 @@ function SlidesPanel({ companyId, branchId, display, displays, queries, onChange
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => add("Promo")}>{t("displays.type.Promo")}</Button>
           <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => add("Spotlight")}>{t("displays.type.Spotlight")}</Button>
+          <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => add("Combo")}>{t("displays.type.Combo")}</Button>
           <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => add("BestSellers")}>{t("displays.type.BestSellers")}</Button>
           <Button size="sm" icon={<Save size={14} />} loading={busy} disabled={!data} onClick={save}>{t("displays.saveSlides")}</Button>
         </div>
@@ -150,7 +147,7 @@ function SlidesPanel({ companyId, branchId, display, displays, queries, onChange
                     {t(`displays.type.${draft.type}`)} · {draft.titleAr || productName(draft) || t("displays.slide.untitled")}
                   </button>
                   {data?.slides.find((slide) => slide.slideId === draft.slideId)?.warnings.map((warning) => (
-                    <StatusBadge key={warning} tone="warning">{t(`displays.warning.${warning}`)}</StatusBadge>
+                    <StatusBadge key={warning} tone={STRONG_WARNINGS.has(warning) ? "danger" : "warning"}>{t(`displays.warning.${warning}`)}</StatusBadge>
                   ))}
                   <Button variant="link" size="sm" icon={<ArrowUp size={14} />} aria-label={t("displays.moveUp")} onClick={() => setDrafts((list) => move(list, index, -1))} />
                   <Button variant="link" size="sm" icon={<ArrowDown size={14} />} aria-label={t("displays.moveDown")} onClick={() => setDrafts((list) => move(list, index, 1))} />
@@ -254,7 +251,7 @@ export default function DisplaysAdminPage({ onLogout }) {
                 display={display}
                 busy={action.isPending}
                 onSave={(form) => action.mutate(() => displaysAdminApi.update(companyId, branchId, display.displayId, {
-                  name: form.name, orientation: form.orientation, counterMinimum: form.counterMinimum, secondLanguage: form.secondLanguage,
+                  name: form.name, orientation: "Landscape", counterMinimum: form.counterMinimum, secondLanguage: form.secondLanguage,
                 }))}
                 onPair={(code) => action.mutateAsync(() => displaysAdminApi.pair(companyId, branchId, display.displayId, code)).then(() => toast.success(t("displays.toast.paired")))}
                 onRevoke={() => window.confirm(t("displays.revokeConfirm")) && action.mutate(() => displaysAdminApi.revoke(companyId, branchId, display.displayId))}
@@ -264,7 +261,7 @@ export default function DisplaysAdminPage({ onLogout }) {
                 <section className="kit-frame kit-surface flex flex-col border border-line" aria-label={t("displays.preview")}>
                   <header className="border-b border-line px-3 py-2 text-sm font-bold text-ink">{t("displays.preview")}</header>
                   <div className="p-3">
-                    <div className={display.orientation === "Portrait" ? "mx-auto aspect-[9/16] max-h-[560px]" : "aspect-video w-full"} data-testid="display-preview">
+                    <div className="aspect-video w-full" data-testid="display-preview">
                       <BlockState status={queries.preview.isError ? "error" : queries.preview.data ? "ready" : "loading"} errorMessage={t("displays.error.generic")}>
                         <ImageLoaderProvider value={loadImage}>
                           <DisplayPlayer content={queries.preview.data?.content} counters={queries.preview.data?.counters} />

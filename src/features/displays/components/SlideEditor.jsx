@@ -1,8 +1,8 @@
-import { AlertTriangle, ImageUp, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ImageUp, OctagonAlert, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { Button } from "../../../shared/components/kit";
 import { DAY_BITS, formatPrice, toggleDay } from "../utils/displayRules";
-import { priceWarning } from "../utils/slideDraft";
+import { COMBO_MAX, COMBO_MIN, comboInsteadOf, comboPriceNotInPos, priceWarning } from "../utils/slideDraft";
 
 const field = "kit-frame min-h-9 w-full border border-line bg-surface px-2 text-sm text-ink";
 const label = "flex flex-col gap-1 text-xs font-bold text-muted";
@@ -40,6 +40,40 @@ function Windows({ windows, onChange }) {
   );
 }
 
+// A combo's 2-4 products: their images make the slide, their POS prices make the "instead of" total.
+function ComboItems({ draft, set, products, currencyCode }) {
+  const { t } = useI18n();
+  const ids = draft.componentVariantIds ?? [];
+  const update = (index, value) => set({ componentVariantIds: ids.map((id, at) => (at === index ? value : id)) });
+  return (
+    <div className="flex flex-col gap-2" data-testid="combo-items">
+      <div className="text-xs font-bold text-muted">{t("displays.combo.items", { min: COMBO_MIN, max: COMBO_MAX })}</div>
+      {ids.map((id, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <select className={field} value={id} aria-label={t("displays.combo.item", { n: index + 1 })} onChange={(event) => update(index, event.target.value)}>
+            <option value="">{t("displays.slide.noProduct")}</option>
+            {products.filter((item) => !item.byWeight).map((item) => (
+              <option key={item.productVariantId} value={item.productVariantId}>
+                {item.name} — {formatPrice(item.posPrice, currencyCode)}
+              </option>
+            ))}
+          </select>
+          {ids.length > COMBO_MIN && (
+            <Button variant="link" size="sm" icon={<Trash2 size={14} />} aria-label={t("displays.combo.removeItem")} onClick={() => set({ componentVariantIds: ids.filter((_, at) => at !== index) })} />
+          )}
+        </div>
+      ))}
+      {ids.length < COMBO_MAX && (
+        <div>
+          <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => set({ componentVariantIds: [...ids, ""] })}>
+            {t("displays.combo.addItem")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * One slide's form. When the slide's own price differs from what the POS charges for the linked product, a warning says the cashier
  * will charge the POS price and suggests making the offer a real catalog product.
@@ -50,12 +84,16 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
   const product = products.find((item) => item.productVariantId === draft.productVariantId) ?? null;
   const posPrice = priceWarning(draft, product);
   const isBest = draft.type === "BestSellers";
+  const isCombo = draft.type === "Combo";
+  const comboUnpriced = comboPriceNotInPos(draft);
+  const insteadOf = comboInsteadOf(draft, products);
+  const usesPriceText = !isBest && draft.type !== "Spotlight" && String(draft.priceText ?? "").trim() !== "";
 
   return (
     <div className="flex flex-col gap-3" data-testid="slide-editor">
       {!isBest && (
         <label className={label}>
-          {t(draft.type === "Spotlight" ? "displays.slide.productRequired" : "displays.slide.productOptional")}
+          {t(draft.type === "Spotlight" ? "displays.slide.productRequired" : isCombo ? "displays.combo.product" : "displays.slide.productOptional")}
           <select className={field} value={draft.productVariantId ?? ""} onChange={(event) => set({ productVariantId: event.target.value || null })}>
             <option value="">{t("displays.slide.noProduct")}</option>
             {products.map((item) => (
@@ -67,6 +105,7 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
         </label>
       )}
       {product?.byWeight && draft.type === "Spotlight" && <div className="text-xs text-subtle">{t("displays.slide.byWeight")}</div>}
+      {isCombo && <ComboItems draft={draft} set={set} products={products} currencyCode={currencyCode} />}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={label}>
@@ -99,6 +138,12 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
                 aria-describedby={posPrice !== null ? `price-warning-${draft.key}` : undefined}
               />
             </label>
+            {draft.type !== "Spotlight" && (
+              <label className={label}>
+                {t("displays.slide.priceText")}
+                <input className={field} value={draft.priceText ?? ""} maxLength={40} onChange={(event) => set({ priceText: event.target.value })} placeholder={t("displays.slide.priceTextHint")} />
+              </label>
+            )}
           </>
         )}
         <label className={label}>
@@ -106,6 +151,22 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
           <input className={field} type="number" min={5} max={60} value={draft.durationSeconds} onChange={(event) => set({ durationSeconds: event.target.value })} />
         </label>
       </div>
+
+      {comboUnpriced && (
+        <div role="alert" data-testid="combo-price-warning" className="kit-frame flex items-start gap-2 border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-bold text-danger">
+          <OctagonAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{t("displays.combo.priceWarning")}</span>
+        </div>
+      )}
+      {insteadOf !== null && (
+        <div className="text-xs text-muted" data-testid="combo-instead-of">{t("displays.combo.insteadOf", { amount: formatPrice(insteadOf, currencyCode) })}</div>
+      )}
+      {usesPriceText && !comboUnpriced && (
+        <div role="note" data-testid="price-text-notice" className="kit-frame flex items-start gap-2 border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+          <span>{t("displays.slide.priceTextNotice", { pos: product ? formatPrice(product.posPrice, currencyCode) : t("displays.slide.posPrice") })}</span>
+        </div>
+      )}
 
       {posPrice !== null && (
         <div id={`price-warning-${draft.key}`} role="alert" data-testid="price-warning" className="kit-frame flex items-start gap-2 border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
@@ -123,7 +184,7 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
             {t("displays.slide.showCounter")}
           </label>
         )}
-        {!isBest && (
+        {!isBest && !isCombo && (
           <label className="flex items-center gap-2">
             {t("displays.slide.image")}
             <select className={`${field} w-auto`} value={draft.imageSource} onChange={(event) => set({ imageSource: event.target.value })}>
@@ -133,7 +194,7 @@ export function SlideEditor({ draft, onChange, products, currencyCode, customIma
             </select>
           </label>
         )}
-        {!isBest && customImagesAvailable && (
+        {!isBest && !isCombo && customImagesAvailable && (
           draft.slideId ? (
             <span className="flex items-center gap-2">
               <label className="kit-frame inline-flex cursor-pointer items-center gap-1 border border-line px-2 py-1 text-xs font-bold">
