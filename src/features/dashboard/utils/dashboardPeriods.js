@@ -99,9 +99,11 @@ export function mergeOverviews(list) {
   const trend = new Map();
   for (const overview of overviews) {
     for (const point of overview.trend ?? []) {
-      const row = trend.get(point.date) ?? { date: point.date, orderCount: 0, salesAmount: 0 };
+      const row = trend.get(point.date) ?? { date: point.date, orderCount: 0, salesAmount: 0, refundedAmount: 0, netSalesAmount: 0 };
       row.orderCount += point.orderCount;
       row.salesAmount += Number(point.salesAmount) || 0;
+      row.refundedAmount += Number(point.refundedAmount) || 0;
+      row.netSalesAmount += Number(point.netSalesAmount) || 0;
       trend.set(point.date, row);
     }
   }

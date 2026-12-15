@@ -24,14 +24,17 @@ describe("dashboard periods (company calendar)", () => {
   });
 
   it("all branches: totals add up, the average is recomputed, hours and rankings are combined", () => {
-    const a = { orderCount: 2, payableAmount: 100, taxAmount: 13, refundedAmount: 10, netSalesAmount: 90, netSalesAmountExcludingTax: 78, averageOrderValue: 50, paymentMethodBreakdown: [{ paymentMethodId: "cash", paymentMethodName: "Cash", netAmount: 90, transactionCount: 2 }], trend: [{ date: "2026-12-08", orderCount: 2, salesAmount: 100 }], statusBreakdown: [{ status: "Draft", orderCount: 1 }] };
-    const b = { orderCount: 3, payableAmount: 60, taxAmount: 8, refundedAmount: 0, netSalesAmount: 60, netSalesAmountExcludingTax: 52, averageOrderValue: 20, paymentMethodBreakdown: [{ paymentMethodId: "cash", paymentMethodName: "Cash", netAmount: 60, transactionCount: 3 }], trend: [{ date: "2026-12-08", orderCount: 3, salesAmount: 60 }], statusBreakdown: [{ status: "Draft", orderCount: 2 }] };
+    const a = { orderCount: 2, payableAmount: 100, taxAmount: 13, refundedAmount: 10, netSalesAmount: 90, netSalesAmountExcludingTax: 78, averageOrderValue: 50, paymentMethodBreakdown: [{ paymentMethodId: "cash", paymentMethodName: "Cash", netAmount: 90, transactionCount: 2 }], trend: [{ date: "2026-12-08", orderCount: 2, salesAmount: 100, refundedAmount: 10, netSalesAmount: 90 }], statusBreakdown: [{ status: "Draft", orderCount: 1 }] };
+    const b = { orderCount: 3, payableAmount: 60, taxAmount: 8, refundedAmount: 0, netSalesAmount: 60, netSalesAmountExcludingTax: 52, averageOrderValue: 20, paymentMethodBreakdown: [{ paymentMethodId: "cash", paymentMethodName: "Cash", netAmount: 60, transactionCount: 3 }], trend: [{ date: "2026-12-08", orderCount: 3, salesAmount: 60, refundedAmount: 0, netSalesAmount: 60 }, { date: "2026-12-09", orderCount: 0, salesAmount: 0, refundedAmount: 20, netSalesAmount: -20 }], statusBreakdown: [{ status: "Draft", orderCount: 2 }] };
     const merged = mergeOverviews([a, b]);
     expect(merged.orderCount).toBe(5);
     expect(merged.netSalesAmount).toBe(150);
     expect(merged.averageOrderValue).toBe(32);
     expect(merged.paymentMethodBreakdown).toEqual([{ paymentMethodId: "cash", paymentMethodName: "Cash", netAmount: 150, transactionCount: 5 }]);
-    expect(merged.trend).toEqual([{ date: "2026-12-08", orderCount: 5, salesAmount: 160 }]);
+    expect(merged.trend).toEqual([
+      { date: "2026-12-08", orderCount: 5, salesAmount: 160, refundedAmount: 10, netSalesAmount: 150 },
+      { date: "2026-12-09", orderCount: 0, salesAmount: 0, refundedAmount: 20, netSalesAmount: -20 },
+    ]);
     expect(merged.statusBreakdown).toEqual([{ status: "Draft", orderCount: 3 }]);
     expect(mergeOverviews([a])).toBe(a);
 

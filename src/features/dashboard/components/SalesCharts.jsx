@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ChartCard, chartColors } from "../../../shared/components/kit";
 import { hourRows, moneyFormatter } from "../utils/dashboardFormat";
@@ -63,11 +63,12 @@ export function HourlyChart({ sales, height }) {
 
 const shortDate = (date) => `${Number(date.slice(8, 10))}/${Number(date.slice(5, 7))}`;
 
-// What the orders came to each day of the period (or the 7 days ending on a one-day period's day).
+// Net sales each day of the period (or the 7 days ending on a one-day period's day): the day's orders minus
+// the refunds made that day, as on the KPI card -- a day with more refunds than sales goes below zero.
 export function DailyChart({ sales, height }) {
   const { t } = useI18n();
   const money = moneyFormatter(sales.overview?.currencyCode);
-  const rows = (sales.trend ?? []).map((point) => ({ ...point, label: shortDate(point.date), current: Number(point.salesAmount) || 0 }));
+  const rows = (sales.trend ?? []).map((point) => ({ ...point, label: shortDate(point.date), current: Number(point.netSalesAmount) || 0 }));
   const status = sales.status.trend === "ready" && rows.every((row) => row.current === 0) ? "empty" : sales.status.trend;
   return (
     <ChartCard title={t("dash.chart.daily")} status={status} emptyMessage={t("dash.chart.empty")} height={height}>
@@ -78,7 +79,9 @@ export function DailyChart({ sales, height }) {
             <XAxis dataKey="label" {...axisProps} />
             <YAxis tickFormatter={(value) => compact.format(value)} width={40} {...axisProps} />
             <Tooltip content={<ChartTooltip money={money} names={{ current: t("dash.chart.dailyTooltip") }} />} cursor={{ fill: chartColors.grid, opacity: 0.4 }} />
-            <Bar dataKey="current" fill={chartColors.primary} radius={[3, 3, 0, 0]} maxBarSize={26} />
+            <Bar dataKey="current" fill={chartColors.primary} radius={[3, 3, 0, 0]} maxBarSize={26}>
+              {rows.map((row) => <Cell key={row.date} fill={row.current < 0 ? chartColors.negative : chartColors.primary} />)}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>

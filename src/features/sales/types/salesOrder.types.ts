@@ -93,10 +93,13 @@ export type SalesOverviewFulfillmentBreakdown = {
   salesAmount: number;
 };
 
+// salesAmount = the day's orders; refundedAmount = refunds MADE that day; net = sales - refunds.
 export type SalesOverviewTrendPoint = {
   date: string;
   orderCount: number;
   salesAmount: number;
+  refundedAmount: number;
+  netSalesAmount: number;
 };
 
 export type SalesOverviewStatusBreakdown = {
