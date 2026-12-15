@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ChartCard, chartColors } from "../../../shared/components/kit";
-import { hourRows, moneyFormatter } from "../utils/dashboardFormat";
+import { dailyRows, hourRows, moneyFormatter } from "../utils/dashboardFormat";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const axisProps = { stroke: chartColors.axis, tick: { fontSize: 10, fill: chartColors.axis }, axisLine: false, tickLine: false };
@@ -30,11 +30,12 @@ function Legend({ items }) {
   ));
 }
 
-// Net sales of the chart day hour by hour (bars) against the same weekday one week earlier (line).
+// Net sales of the chart day hour by hour (bars) against the same weekday one week earlier (line), on one axis:
+// 00 to now for a day still running, all 24 hours for a finished one.
 export function HourlyChart({ sales, height }) {
   const { t } = useI18n();
   const money = moneyFormatter(sales.hours?.currencyCode ?? sales.overview?.currencyCode);
-  const rows = hourRows(sales.hours, sales.previousHours);
+  const rows = hourRows(sales.hours, sales.previousHours, sales.hourThrough);
   const status = sales.status.hours === "ready" && rows.length === 0 ? "empty" : sales.status.hours;
   const names = { current: sales.hourDay, previous: sales.hourComparisonDay };
   return (
@@ -61,14 +62,12 @@ export function HourlyChart({ sales, height }) {
   );
 }
 
-const shortDate = (date) => `${Number(date.slice(8, 10))}/${Number(date.slice(5, 7))}`;
-
 // Net sales each day of the period (or the 7 days ending on a one-day period's day): the day's orders minus
 // the refunds made that day, as on the KPI card -- a day with more refunds than sales goes below zero.
 export function DailyChart({ sales, height }) {
   const { t } = useI18n();
   const money = moneyFormatter(sales.overview?.currencyCode);
-  const rows = (sales.trend ?? []).map((point) => ({ ...point, label: shortDate(point.date), current: Number(point.netSalesAmount) || 0 }));
+  const rows = dailyRows(sales.trend, sales.trendFrom, sales.trendTo);
   const status = sales.status.trend === "ready" && rows.every((row) => row.current === 0) ? "empty" : sales.status.trend;
   return (
     <ChartCard title={t("dash.chart.daily")} status={status} emptyMessage={t("dash.chart.empty")} height={height}>

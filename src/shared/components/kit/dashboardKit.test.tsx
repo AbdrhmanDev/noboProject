@@ -26,12 +26,14 @@ describe("KpiTile", () => {
     expect(delta().textContent).toContain("-20.0%");
   });
 
-  it("no fair comparison (previous 0 or missing): a dash, no tone", () => {
-    render(<KpiTile label="Orders" value="3" delta={{ current: 3, previous: 0, label: "vs Tue" }} />);
+  it("no fair comparison (previous 0 or missing): a short text instead of the change, no tone", () => {
+    const { rerender } = render(<KpiTile label="Orders" value="3" delta={{ current: 3, previous: 0, label: "vs Tue", noComparisonLabel: "No sales to compare with" }} />);
     expect(delta().dataset.direction).toBe("flat");
     expect(delta().dataset.good).toBeUndefined();
-    expect(delta().textContent).toContain("—");
-    expect(delta().textContent).toContain("vs Tue");
+    expect(delta().textContent).toBe("No sales to compare with");
+    expect(delta().textContent).not.toContain("—");
+    rerender(<KpiTile label="Orders" value="3" delta={{ current: 3, previous: null }} />);
+    expect(delta().textContent).toBe("kit.kpi.noComparison");
     expect(percentChange(5, null)).toBeNull();
   });
 

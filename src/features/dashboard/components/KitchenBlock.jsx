@@ -9,13 +9,17 @@ import { statusOf } from "../hooks/useDashboardSales";
 
 function Figure({ label, value, change, goodWhenUp = true }) {
   const good = change == null || Math.abs(change) < 0.05 ? null : (change > 0) === goodWhenUp;
+  // The label, the value and the change share one start edge. Only the numbers are isolated as LTR, on an inline
+  // span: a block with dir="ltr" would align itself to the LEFT in RTL and sit under the neighbouring label.
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 text-start" data-figure={label}>
       <div className="truncate text-xs font-bold text-muted">{label}</div>
-      <div className="kit-num text-lg font-bold text-ink" dir="ltr">{value}</div>
+      <div className="text-lg font-bold text-ink">
+        <span className="kit-num" dir="ltr" data-figure-value>{value}</span>
+      </div>
       {change != null && (
-        <div className={`kit-num text-xs ${good === null ? "text-subtle" : good ? "text-success" : "text-danger"}`} dir="ltr">
-          {`${change > 0 ? "+" : ""}${change.toFixed(1)}%`}
+        <div className={`text-xs ${good === null ? "text-subtle" : good ? "text-success" : "text-danger"}`}>
+          <span className="kit-num" dir="ltr">{`${change > 0 ? "+" : ""}${change.toFixed(1)}%`}</span>
         </div>
       )}
     </div>

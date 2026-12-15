@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dashboardBlocks, hasAttentionSources } from "./dashboardAccess";
 import { complianceProblems, draftOrders, lateKitchenTickets, longOpenShifts, offlineEdgeAgents, outOfStockItems } from "./attention";
 import { comparisonLabel, comparisonOf, resolvePeriod, weekdayName } from "./dashboardPeriods";
-import { hourRows } from "./dashboardFormat";
+import { dailyRows, hourRows } from "./dashboardFormat";
 import { statusOf } from "../hooks/useDashboardSales";
 
 const access = ({ permissions = [], entitlements = [], features = [] } = {}) => ({
@@ -88,13 +88,24 @@ describe("comparison wording and hours", () => {
     expect(comparisonLabel(comparisonOf(month), month, "en", t)).toBe('dash.compare.weeksUntil|{"weeks":5,"time":"14:30"}');
   });
 
-  it("draws only the busy hours, at least six, and nothing for an empty day", () => {
+  it("hours: 00 to the current hour for a running day, all 24 for a finished one, one axis for both days", () => {
     const day = (values) => ({ hours: Array.from({ length: 24 }, (_, hour) => ({ hour, netSalesAmount: values[hour] ?? 0 })) });
-    expect(hourRows(day({}), day({}))).toEqual([]);
-    const rows = hourRows(day({ 12: 100 }), day({ 14: 50 }));
-    expect(rows.map((row) => row.label)).toEqual(["12", "13", "14", "15", "16", "17"]);
-    expect(rows[0]).toMatchObject({ current: 100, previous: 0 });
-    expect(hourRows(day({ 23: 5 }), null).map((row) => row.hour)).toEqual([18, 19, 20, 21, 22, 23]);
+    expect(hourRows(day({}), day({}), "12:10")).toEqual([]);
+    // Today at 12:10, sales only at 03 and 05: the axis still runs to 12, not to the last busy hour.
+    const today = hourRows(day({ 3: 40, 5: 76 }), day({ 11: 50, 14: 9 }), "12:10");
+    expect(today.map((row) => row.label)).toEqual(["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]);
+    expect(today[5]).toMatchObject({ current: 76, previous: 0 });
+    expect(today[11]).toMatchObject({ current: 0, previous: 50 });
+    const finished = hourRows(day({ 23: 5 }), null, undefined);
+    expect(finished).toHaveLength(24);
+    expect(finished[23]).toMatchObject({ label: "23", current: 5, previous: 0 });
+  });
+
+  it("days: every day of the window, zero on a day without sales", () => {
+    const rows = dailyRows([{ date: "2026-12-15", orderCount: 2, netSalesAmount: 116 }, { date: "2026-12-10", orderCount: 1, netSalesAmount: -20 }], "2026-12-09", "2026-12-15");
+    expect(rows.map((row) => row.label)).toEqual(["9/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12"]);
+    expect(rows.map((row) => row.current)).toEqual([0, -20, 0, 0, 0, 0, 116]);
+    expect(dailyRows([], "2026-11-16", "2026-12-15")).toHaveLength(30);
   });
 
   it("a block's status: an error wins, then anything still loading", () => {

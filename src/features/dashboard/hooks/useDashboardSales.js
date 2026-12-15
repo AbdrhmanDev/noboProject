@@ -25,7 +25,9 @@ const shared = { staleTime: 60_000, placeholderData: keepPreviousData };
 export function useDashboardSales(companyId, branchIds, span, enabled) {
   const on = enabled && Boolean(companyId) && branchIds.length > 0;
   const comparison = useMemo(() => comparisonOf(span), [span]);
+  // The daily chart: the period itself from 7 days up, else the 7 days ending on its (last) day.
   const trend = useMemo(() => (span.days >= 7 ? null : trendWindow(span)), [span]);
+  const trendSpan = trend ?? span;
   const hourDay = span.chartDay;
   const hourComparisonDay = addDays(span.chartDay, -7);
   const top = branchIds.length > 1 ? TOP_PER_BRANCH_WHEN_MERGED : TOP;
@@ -76,6 +78,9 @@ export function useDashboardSales(companyId, branchIds, span, enabled) {
         previous: previous[index]?.data ?? null,
       })),
       trend: trendSource?.trend ?? [],
+      trendFrom: trendSpan.from,
+      trendTo: trendSpan.to,
+      hourThrough: span.through,
       hours: mergeHours(pick(hours)),
       previousHours: mergeHours(pick(previousHours)),
       hourDay,
@@ -92,5 +97,5 @@ export function useDashboardSales(companyId, branchIds, span, enabled) {
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the results arrays are new on every render; their data stamps are the real input
-  }, [keys, branchKey, trend, hourDay, hourComparisonDay, comparison]);
+  }, [keys, branchKey, trend, trendSpan, span.through, hourDay, hourComparisonDay, comparison]);
 }

@@ -11,8 +11,10 @@ export function SalesKpis({ sales, span }) {
   const money = moneyFormatter(overview?.currencyCode ?? previous?.currencyCode);
   const status = sales.status.current;
   const label = comparisonLabel(sales.comparison, span, lang, t);
-  const delta = (current, before, goodWhenUp = true) =>
-    previous ? { current, previous: before, goodWhenUp, label } : undefined;
+  // Nothing sold in the comparison period: say so instead of a bare dash (refunds: no refunds to compare).
+  const noSales = t("dash.compare.noSales");
+  const delta = (current, before, goodWhenUp = true, noComparisonLabel = noSales) =>
+    previous ? { current, previous: before, goodWhenUp, label, noComparisonLabel } : undefined;
   const net = overview?.netSalesAmount ?? 0;
   const orders = overview?.orderCount ?? 0;
 
@@ -30,7 +32,7 @@ export function SalesKpis({ sales, span }) {
       <KpiTile
         label={t("dash.kpi.refunds")}
         value={money(overview?.refundedAmount ?? 0)}
-        delta={delta(overview?.refundedAmount ?? 0, previous?.refundedAmount, false)}
+        delta={delta(overview?.refundedAmount ?? 0, previous?.refundedAmount, false, t("dash.compare.noRefunds"))}
         status={status}
       />
     </div>
