@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Layers, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import { EmptyState } from "../../../shared/components/ui";
+import { Button, ControlPanel, FieldInput, ListView } from "../../../shared/components/kit";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useActiveUnitsOfMeasure } from "../../catalog/hooks/useCatalog";
 import {
@@ -12,11 +13,12 @@ import {
 import { parsePositiveQuantity } from "../utils/inventoryQuantity";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 
-function getErrorMessage(error, t) {
-  return error?.message || t("inventory.common.requestFailed");
-}
+const SELECT_CLASS = "h-8 w-56 border-b border-line bg-transparent text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
+const errorMessage = (error, t) => error?.message || t("inventory.common.requestFailed");
 
-export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
+// What one product variant consumes per sales unit (its recipe), on the kit: pick the variant, then an editable list
+// of components (quantity saved on leaving the field) and a line to add one. Same rules as before.
+export function VariantConsumptionPanel({ companyId, canView, canConfigure, breadcrumbs = [] }) {
   const { t } = useI18n();
   const [productId, setProductId] = useState(null);
   const [productVariantId, setProductVariantId] = useState(null);
@@ -26,16 +28,9 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
 
   const unitsOfMeasureQuery = useActiveUnitsOfMeasure(canView);
   const activeItemsQuery = useActiveInventoryItems(companyId, canView);
-  const consumptionQuery = useProductVariantInventoryConsumption(
-    companyId,
-    productVariantId,
-    canView && Boolean(productVariantId),
-  );
+  const consumptionQuery = useProductVariantInventoryConsumption(companyId, productVariantId, canView && Boolean(productVariantId));
   const setComponentMutation = useSetProductVariantInventoryComponent(companyId, productVariantId);
-  const removeComponentMutation = useRemoveProductVariantInventoryComponent(
-    companyId,
-    productVariantId,
-  );
+  const removeComponentMutation = useRemoveProductVariantInventoryComponent(companyId, productVariantId);
 
   const uomAllowsFractional = useMemo(() => {
     const map = new Map((unitsOfMeasureQuery.data || []).map((uom) => [uom.id, uom]));
@@ -53,7 +48,6 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
     setSelectedInventoryItemId("");
     setQuantityInput("");
   };
-
   const selectVariant = (nextVariantId) => {
     setProductVariantId(nextVariantId);
     setSelectedInventoryItemId("");
@@ -65,28 +59,20 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
       showNotice(t("inventory.variantConsumption.validation.selectItem"));
       return;
     }
-
-    const item = (activeItemsQuery.data || []).find(
-      (candidate) => candidate.inventoryItemId === inventoryItemId,
-    );
+    const item = (activeItemsQuery.data || []).find((candidate) => candidate.inventoryItemId === inventoryItemId);
     const allowsFractional = item ? uomAllowsFractional(item.baseUnitOfMeasure.id) : true;
     const parsed = parsePositiveQuantity(quantityValue, allowsFractional);
-
     if (parsed.amount === null) {
       showNotice(parsed.error);
       return;
     }
-
     try {
-      await setComponentMutation.mutateAsync({
-        inventoryItemId,
-        payload: { quantityPerSalesUnit: parsed.amount },
-      });
+      await setComponentMutation.mutateAsync({ inventoryItemId, payload: { quantityPerSalesUnit: parsed.amount } });
       setSelectedInventoryItemId("");
       setQuantityInput("");
       showNotice(t("inventory.variantConsumption.notice.componentSaved"));
     } catch (error) {
-      showNotice(getErrorMessage(error, t));
+      showNotice(errorMessage(error, t));
     }
   };
 
@@ -95,39 +81,77 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
       await removeComponentMutation.mutateAsync({ inventoryItemId });
       showNotice(t("inventory.variantConsumption.notice.componentRemoved"));
     } catch (error) {
-      showNotice(getErrorMessage(error, t));
+      showNotice(errorMessage(error, t));
     }
   };
 
   const components = consumptionQuery.data?.components || [];
   const configuredItemIds = new Set(components.map((component) => component.inventoryItemId));
-  const availableItemsToAdd = (activeItemsQuery.data || []).filter(
-    (item) => !configuredItemIds.has(item.inventoryItemId),
-  );
+  const availableItemsToAdd = (activeItemsQuery.data || []).filter((item) => !configuredItemIds.has(item.inventoryItemId));
+
+  const columns = [
+    { key: "code", header: t("inventory.stock.col.code"), render: (component) => <span className="text-muted">{component.code}</span> },
+    { key: "name", header: t("inventory.stock.col.item"), render: (component) => <span className="font-bold">{component.name}</span> },
+    {
+      key: "qty",
+      header: t("inventory.variantConsumption.field.quantityPerSalesUnit"),
+      render: (component) => (
+        <span className="flex items-center gap-2">
+          <FieldInput
+            type="text"
+            inputMode="decimal"
+            dir="ltr"
+            defaultValue={String(component.quantityPerSalesUnit)}
+            disabled={!canConfigure || setComponentMutation.isPending}
+            aria-label={`${t("inventory.variantConsumption.field.quantityPerSalesUnit")} ${component.name}`}
+            onClick={(event) => event.stopPropagation()}
+            onBlur={(event) => {
+              if (event.target.value === String(component.quantityPerSalesUnit)) return;
+              submitComponent(component.inventoryItemId, event.target.value);
+            }}
+            className="w-28 text-end"
+          />
+          <span className="text-sm text-subtle">{component.baseUnitOfMeasure.symbol}</span>
+        </span>
+      ),
+    },
+    {
+      key: "remove",
+      header: "",
+      render: (component) => (
+        <Button
+          size="sm"
+          variant="link"
+          disabled={!canConfigure || removeComponentMutation.isPending}
+          aria-label={t("inventory.phase1.removeLine")}
+          title={t("inventory.phase1.removeLine")}
+          icon={<Trash2 size={14} />}
+          onClick={() => removeComponent(component.inventoryItemId)}
+        />
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-ink">{t("inventory.variantConsumption.heading")}</h2>
-        {productVariantId && (
-          <button
-            type="button"
-            onClick={() => consumptionQuery.refetch()}
-            className="flex items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-bold text-ink"
-          >
-            <RefreshCw size={14} />
-            {t("inventory.common.refresh")}
-          </button>
-        )}
-      </div>
+      <ControlPanel
+        breadcrumbs={[...breadcrumbs, { label: t("inventory.variantConsumption.heading") }]}
+        actions={
+          productVariantId && (
+            <Button size="sm" icon={<RefreshCw size={14} />} onClick={() => consumptionQuery.refetch()}>
+              {t("inventory.common.refresh")}
+            </Button>
+          )
+        }
+      />
 
       {notice && (
-        <div className="rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-sm text-accent">
+        <div role="status" className="rounded-lg border border-accent-line bg-accent-soft px-3 py-2 text-sm text-accent">
           {notice}
         </div>
       )}
 
-      <section className="rounded-xl border border-line bg-surface p-4">
+      <section className="kit-frame rounded-lg border border-line bg-surface p-4">
         <ProductVariantPicker
           companyId={companyId}
           enabled={canView}
@@ -139,80 +163,25 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
       </section>
 
       {!productVariantId ? (
-        <EmptyState
-          title={t("inventory.variantConsumption.emptySelectVariant.title")}
-          message={t("inventory.variantConsumption.emptySelectVariant.message")}
-        />
+        <EmptyState title={t("inventory.variantConsumption.emptySelectVariant.title")} message={t("inventory.variantConsumption.emptySelectVariant.message")} />
       ) : (
-        <section className="rounded-xl border border-line bg-surface p-4">
-          <div className="mb-3 flex items-center gap-2 text-sm text-muted">
-            <Layers size={15} className="text-accent" />
-            {t("inventory.variantConsumption.subheading")}
-          </div>
-
-          {consumptionQuery.isLoading && <LoadingState label={t("inventory.variantConsumption.loading")} />}
-          {consumptionQuery.isError && (
-            <ErrorState
-              title={t("inventory.variantConsumption.loadError")}
-              message={getErrorMessage(consumptionQuery.error, t)}
-            />
-          )}
-
-          {!consumptionQuery.isLoading && !consumptionQuery.isError && (
-            <div className="space-y-2">
-              {components.length === 0 && (
-                <div className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-subtle">
-                  {t("inventory.variantConsumption.emptyComponents")}
-                </div>
-              )}
-              {components.map((component) => (
-                <div
-                  key={component.inventoryItemId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-ink">{component.name}</div>
-                    <div className="text-sm text-muted">{component.code}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      defaultValue={String(component.quantityPerSalesUnit)}
-                      disabled={!canConfigure || setComponentMutation.isPending}
-                      onBlur={(event) => {
-                        if (event.target.value === String(component.quantityPerSalesUnit)) return;
-                        submitComponent(component.inventoryItemId, event.target.value);
-                      }}
-                      className="h-9 w-28 rounded-lg border border-line bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-accent-line disabled:opacity-50"
-                    />
-                    <span className="text-sm text-subtle">
-                      {component.baseUnitOfMeasure.symbol}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!canConfigure || removeComponentMutation.isPending}
-                      onClick={() => removeComponent(component.inventoryItemId)}
-                      className="rounded-lg border border-danger p-2 text-danger disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {canConfigure && (
-            <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
-              <label className="text-sm font-semibold text-muted">
+        <section className="space-y-3">
+          <h3 className="text-sm font-bold text-muted">{t("inventory.variantConsumption.subheading")}</h3>
+          <ListView
+            columns={columns}
+            rows={components}
+            getRowKey={(component) => component.inventoryItemId}
+            status={consumptionQuery.isLoading ? "loading" : consumptionQuery.isError ? "error" : "ready"}
+            errorTitle={t("inventory.variantConsumption.loadError")}
+            errorMessage={errorMessage(consumptionQuery.error, t)}
+            emptyTitle={t("inventory.variantConsumption.emptyComponents")}
+            emptyMessage=""
+          />
+          {canConfigure ? (
+            <div className="kit-frame flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3">
+              <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.variantConsumption.field.addItem")}
-                <select
-                  value={selectedInventoryItemId}
-                  onChange={(event) => setSelectedInventoryItemId(event.target.value)}
-                  disabled={activeItemsQuery.isLoading}
-                  className="mt-1 h-10 w-56 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-accent-line disabled:opacity-50"
-                >
+                <select value={selectedInventoryItemId} onChange={(event) => setSelectedInventoryItemId(event.target.value)} disabled={activeItemsQuery.isLoading} className={SELECT_CLASS}>
                   <option value="">{t("inventory.variantConsumption.field.selectItemPlaceholder")}</option>
                   {availableItemsToAdd.map((item) => (
                     <option key={item.inventoryItemId} value={item.inventoryItemId}>
@@ -221,32 +190,16 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure }) {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-muted">
+              <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.variantConsumption.field.quantityPerSalesUnit")}
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={quantityInput}
-                  onChange={(event) => setQuantityInput(event.target.value)}
-                  className="mt-1 h-10 w-40 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-accent-line"
-                  placeholder="0.00"
-                />
+                <FieldInput type="text" inputMode="decimal" dir="ltr" value={quantityInput} onChange={(event) => setQuantityInput(event.target.value)} placeholder="0.00" className="w-40" />
               </label>
-              <button
-                type="button"
-                disabled={setComponentMutation.isPending}
-                onClick={() => submitComponent(selectedInventoryItemId, quantityInput)}
-                className="flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Plus size={15} />
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setComponentMutation.isPending} onClick={() => submitComponent(selectedInventoryItemId, quantityInput)}>
                 {t("inventory.variantConsumption.action.addComponent")}
-              </button>
+              </Button>
             </div>
-          )}
-          {!canConfigure && (
-            <div className="mt-4 rounded-xl border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">
-              {t("inventory.variantConsumption.notice.configurePermissionRequired")}
-            </div>
+          ) : (
+            <div className="rounded-lg border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">{t("inventory.variantConsumption.notice.configurePermissionRequired")}</div>
           )}
         </section>
       )}

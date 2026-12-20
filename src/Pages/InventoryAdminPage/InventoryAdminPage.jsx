@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Boxes, Layers3, MapPin, SlidersHorizontal } from "lucide-react";
+import { Boxes, Layers3, MapPin, Settings2, SlidersHorizontal } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../shared/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
+import { useI18n } from "../../i18n/I18nContext";
 import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
@@ -9,85 +10,70 @@ import { InventoryItemsPanel } from "../../features/inventory/components/Invento
 import { InventoryLocationsPanel } from "../../features/inventory/components/InventoryLocationsPanel";
 import { ConsumptionRulesPanel } from "../../features/inventory/components/ConsumptionRulesPanel";
 import { InventorySettingsPanel } from "../../features/inventory/components/InventoryPhase0Panels";
+import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
 const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
 
 const TABS = [
-  ["items", "Items", Boxes],
-  ["locations", "Locations", MapPin],
-  ["consumption", "Consumption Rules", Layers3],
-  ["settings", "Settings", SlidersHorizontal],
+  ["items", "inventory.admin.tabs.items", Boxes],
+  ["locations", "inventory.admin.tabs.locations", MapPin],
+  ["consumption", "inventory.admin.tabs.consumption", Layers3],
+  ["settings", "inventory.admin.tabs.settings", SlidersHorizontal],
 ];
 
+// Inventory configuration, on the back-office kit: items, locations, consumption rules and settings.
 export default function InventoryAdminPage() {
+  const { t } = useI18n();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
   const [tab, setTab] = useState("items");
 
   const viewPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_VIEW_PERMISSION);
-  const configurePermissionQuery = useHasPermission(
-    currentCompanyId,
-    INVENTORY_CONFIGURE_PERMISSION,
-  );
-  const canView =
-    Boolean(currentCompanyId) && !viewPermissionQuery.isLoading && viewPermissionQuery.hasPermission;
-  const canConfigure =
-    Boolean(currentCompanyId) &&
-    !configurePermissionQuery.isLoading &&
-    configurePermissionQuery.hasPermission;
+  const configurePermissionQuery = useHasPermission(currentCompanyId, INVENTORY_CONFIGURE_PERMISSION);
+  const canView = Boolean(currentCompanyId) && !viewPermissionQuery.isLoading && viewPermissionQuery.hasPermission;
+  const canConfigure = Boolean(currentCompanyId) && !configurePermissionQuery.isLoading && configurePermissionQuery.hasPermission;
 
   return (
-    <AppLayout>
-      <main className="odoo-root space-y-3" dir="rtl">
-        <PageHeader title="Inventory Configuration" />
-
-        <div className="flex flex-wrap gap-2 rounded-xl border border-line bg-surface p-2">
-          {TABS.map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setTab(value)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-                tab === value ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover hover:text-ink"
-              }`}
-            >
-              <Icon size={15} />
-              {label}
-            </button>
-          ))}
-        </div>
+    <AppLayout activePath={ROUTES.INVENTORY_ADMIN} kit>
+      <main className="space-y-3">
+        <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
+          <div className="flex items-center gap-2 text-lg font-bold text-ink">
+            <Settings2 size={18} className="text-accent" />
+            {t("inventory.admin.title")}
+          </div>
+          <nav className="flex flex-wrap gap-1" aria-label={t("inventory.admin.title")}>
+            {TABS.map(([value, labelKey, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setTab(value)}
+                aria-current={tab === value ? "page" : undefined}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-bold transition ${
+                  tab === value ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover hover:text-ink"
+                }`}
+              >
+                <Icon size={15} />
+                {t(labelKey)}
+              </button>
+            ))}
+          </nav>
+        </header>
 
         {!currentCompanyId ? (
-          <EmptyState title="Company required" message="Select a company to configure inventory." />
+          <EmptyState title={t("inventory.admin.gate.companyRequired.title")} message={t("inventory.admin.gate.companyRequired.message")} />
         ) : viewPermissionQuery.isLoading ? (
-          <LoadingState label="Checking Inventory permissions..." />
+          <LoadingState label={t("inventory.gate.checkingPermissions")} />
         ) : !canView ? (
-          <ErrorState
-            title="Permission required"
-            message="Inventory.View permission is required to view inventory configuration."
-          />
+          <ErrorState title={t("inventory.gate.permissionRequired.title")} message={t("inventory.admin.gate.permissionRequired.message")} />
         ) : tab === "items" ? (
-          <InventoryItemsPanel
-            companyId={currentCompanyId}
-            canView={canView}
-            canConfigure={canConfigure}
-          />
+          <InventoryItemsPanel companyId={currentCompanyId} canView={canView} canConfigure={canConfigure} />
         ) : tab === "locations" ? (
-          <InventoryLocationsPanel
-            companyId={currentCompanyId}
-            branchId={currentBranchId}
-            canView={canView}
-            canConfigure={canConfigure}
-          />
+          <InventoryLocationsPanel companyId={currentCompanyId} branchId={currentBranchId} canView={canView} canConfigure={canConfigure} />
         ) : tab === "settings" ? (
           <InventorySettingsPanel companyId={currentCompanyId} canConfigure={canConfigure} />
         ) : (
-          <ConsumptionRulesPanel
-            companyId={currentCompanyId}
-            canView={canView}
-            canConfigure={canConfigure}
-          />
+          <ConsumptionRulesPanel companyId={currentCompanyId} canView={canView} canConfigure={canConfigure} />
         )}
       </main>
     </AppLayout>
