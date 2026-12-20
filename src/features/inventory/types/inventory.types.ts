@@ -153,6 +153,11 @@ export type InventoryStockItem = {
   name: string;
   quantityOnHand: number;
   baseUnitOfMeasure: InventoryUnitOfMeasure;
+  // Inventory Phase 1: the costed balance and the classification.
+  stockValue?: number;
+  averageUnitCost?: number;
+  isCosted?: boolean;
+  classification?: string | null;
 };
 
 export type InventoryLocationStock = {

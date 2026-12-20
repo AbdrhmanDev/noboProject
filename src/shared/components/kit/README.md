@@ -74,12 +74,10 @@ This applies from 1024px wide and up; below that the page scrolls normally.
 
 `shared/components/odoo` (ControlPanel, ListView, StatusBar, StatusPill, `odoo.css`) is the first version
 of these components. It stays untouched until its pages move to the kit, in steps 3 and 5 of the UI
-refresh. The 11 files that still import it:
+refresh. The 9 files that still import it:
 
 - `src/components/AppLayout.jsx` (imports `odoo.css` only)
 - `src/features/catalog/components/ProductsListView.jsx`
-- `src/features/inventory/components/InventoryOverviewPanel.jsx`
-- `src/features/inventory/components/StockPanel.jsx`
 - `src/features/sales/components/orders/SalesOrdersKanban.jsx`
 - `src/features/sales/components/orders/SalesOrdersListView.jsx`
 - `src/features/sales/opportunities/components/OpportunitiesView.jsx`

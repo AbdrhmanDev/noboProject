@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, MapPin, PackageCheck, PackageX, RotateCcw, ShoppingCart, Boxes, TriangleAlert } from "lucide-react";
+import { ArrowLeftRight, Coins, MapPin, PackageCheck, PackageX, RotateCcw, ShoppingCart, Boxes, TriangleAlert } from "lucide-react";
 import { subDays } from "date-fns";
 import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/ui";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useI18n } from "../../../i18n/I18nContext";
-import { ListView } from "../../../shared/components/odoo/ListView";
-import { StatusPill } from "../../../shared/components/odoo/StatusBar";
+import { ListView, StatusBadge, formatNumber } from "../../../shared/components/kit";
 import {
   useInventoryLocationStock,
   useInventoryLocations,
@@ -15,11 +14,12 @@ import {
 const ATTENTION_LIMIT = 8;
 const RECENT_LIMIT = 8;
 
-// One card per stock movement type, like Odoo Inventory's operation-type cards.
+// One card per stock movement type (operation-type cards).
 const OPERATIONS = [
   { type: "ManualAdjustment", icon: ArrowLeftRight, tone: "info" },
   { type: "SalesConsumption", icon: ShoppingCart, tone: "warning" },
   { type: "SalesReversal", icon: RotateCcw, tone: "success" },
+  { type: "PurchaseReceipt", icon: PackageCheck, tone: "success" },
 ];
 const TYPE_TONE = Object.fromEntries(OPERATIONS.map((operation) => [operation.type, operation.tone]));
 
@@ -39,8 +39,8 @@ function KpiCard({ icon: Icon, label, value, tone = "ink" }) {
         <Icon size={20} />
       </span>
       <div className="min-w-0">
-        <div className="odoo-title truncate text-sm">{label}</div>
-        <div className={`pos-num text-2xl font-normal ${toneClass}`}>{value}</div>
+        <div className="truncate text-sm font-bold text-muted">{label}</div>
+        <div className={`kit-num text-2xl font-normal ${toneClass}`} dir="ltr">{value}</div>
       </div>
     </div>
   );
@@ -49,7 +49,7 @@ function KpiCard({ icon: Icon, label, value, tone = "ink" }) {
 function Panel({ title, children }) {
   return (
     <section className="min-w-0 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-surface)]">
-      <h2 className="odoo-title mb-2.5 border-b border-line pb-2 text-base">{title}</h2>
+      <h2 className="mb-2.5 border-b border-line pb-2 text-base font-bold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -81,7 +81,7 @@ function OperationCard({ companyId, branchId, canView, operation, sinceUtc, onOp
           {t("inventory.overview.viewMovements")}
         </button>
         <div className="text-end">
-          <div className="pos-num text-xl font-black text-ink">{query.isLoading ? "…" : (query.data?.totalCount ?? "—")}</div>
+          <div className="kit-num text-xl font-black text-ink" dir="ltr">{query.isLoading ? "…" : (query.data?.totalCount ?? "—")}</div>
           <div className="text-[11px] text-subtle">{t("inventory.overview.last7Days")}</div>
         </div>
       </div>
@@ -94,7 +94,7 @@ function OperationCard({ companyId, branchId, canView, operation, sinceUtc, onOp
 // the lowest positive balances, and the latest movements. Read-only, built only on existing
 // endpoints (location stock + stock transactions). "Low" is shown as "lowest balances" on purpose:
 // items have no reorder level to compare against.
-export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLedger }) {
+export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLedger, currencyCode = "" }) {
   const { t } = useI18n();
   const locationsQuery = useInventoryLocations(companyId, branchId, {}, canView);
   const locations = useMemo(
@@ -122,6 +122,7 @@ export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLed
   const stats = useMemo(() => {
     const inStock = items.filter((item) => quantity(item) > 0);
     return {
+      value: items.reduce((sum, item) => sum + Number(item.stockValue ?? 0), 0),
       total: items.length,
       inStock: inStock.length,
       out: items.filter((item) => quantity(item) === 0).length,
@@ -144,7 +145,7 @@ export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLed
       <span className="min-w-0 truncate text-sm text-ink" title={item.name}>
         {item.name} <span className="text-xs text-subtle">· {item.code}</span>
       </span>
-      <span className={`pos-num shrink-0 text-sm font-bold ${tone}`}>{formatQuantity(item)}</span>
+      <span className={`kit-num shrink-0 text-sm font-bold ${tone}`} dir="ltr">{formatQuantity(item)}</span>
     </li>
   );
 
@@ -170,14 +171,15 @@ export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLed
 
       {stockQuery.isError && <ErrorState title={t("inventory.overview.stockError")} message={stockQuery.error?.message} />}
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <KpiCard icon={Coins} label={`${t("inventory.phase1.stockValue")}${currencyCode ? ` (${currencyCode})` : ""}`} value={stockQuery.isLoading ? "…" : formatNumber(stats.value, 2)} />
         <KpiCard icon={Boxes} label={t("inventory.overview.kpi.tracked")} value={stockQuery.isLoading ? "…" : stats.total} />
         <KpiCard icon={PackageCheck} label={t("inventory.overview.kpi.inStock")} value={stockQuery.isLoading ? "…" : stats.inStock} tone="success" />
         <KpiCard icon={PackageX} label={t("inventory.overview.kpi.outOfStock")} value={stockQuery.isLoading ? "…" : stats.out} tone={stats.out ? "warning" : "ink"} />
         <KpiCard icon={TriangleAlert} label={t("inventory.overview.kpi.negative")} value={stockQuery.isLoading ? "…" : stats.negative} tone={stats.negative ? "danger" : "ink"} />
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {OPERATIONS.map((operation) => (
           <OperationCard
             key={operation.type}
@@ -218,16 +220,17 @@ export function InventoryOverviewPanel({ companyId, branchId, canView, onOpenLed
               {
                 key: "type",
                 header: t("inventory.overview.col.type"),
-                render: (row) => <StatusPill tone={TYPE_TONE[row.transactionType] ?? "neutral"}>{t(`inventory.type.${row.transactionType}`)}</StatusPill>,
+                render: (row) => <StatusBadge tone={TYPE_TONE[row.transactionType] ?? "neutral"}>{t(`inventory.type.${row.transactionType}`)}</StatusBadge>,
               },
               { key: "location", header: t("inventory.overview.location"), render: (row) => row.inventoryLocationName },
-              { key: "lines", header: t("inventory.overview.col.lines"), align: "end", render: (row) => row.lineCount },
+              { key: "lines", header: t("inventory.overview.col.lines"), type: "number", value: (row) => row.lineCount },
               { key: "reason", header: t("inventory.overview.col.reason"), render: (row) => <span className="text-muted">{row.reason || "—"}</span> },
             ]}
             rows={recentQuery.data?.items ?? []}
             getRowKey={(row) => row.inventoryStockTransactionId}
             onRowClick={(row) => onOpenLedger(row.transactionType)}
-            emptyLabel={t("inventory.overview.noMovements")}
+            emptyTitle={t("inventory.overview.noMovements")}
+            emptyMessage=""
           />
         )}
       </Panel>

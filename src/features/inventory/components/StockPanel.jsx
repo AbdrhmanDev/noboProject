@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpDown, MapPin, PackageSearch, RefreshCw } from "lucide-react";
-import { ErrorState, LoadingState } from "../../../shared/components/ui";
 import { useI18n } from "../../../i18n/I18nContext";
-import { ControlPanel } from "../../../shared/components/odoo/ControlPanel";
-import { ListView } from "../../../shared/components/odoo/ListView";
+import { Button, ControlPanel, FillBody, FillPage, ListView, StatusBadge, useListState } from "../../../shared/components/kit";
 import {
   useActiveInventoryItems,
   useInventoryLocations,
@@ -13,6 +11,7 @@ import {
 import { StockAdjustmentDialog } from "./StockAdjustmentDialog";
 
 const STOCK_STATES = ["inStock", "out", "negative"];
+const GROUPS = ["state", "classification", "uom"];
 
 function stockState(item) {
   const quantity = Number(item.quantityOnHand);
@@ -23,15 +22,13 @@ function stockState(item) {
 
 const QUANTITY_TONE = { negative: "text-danger", out: "text-subtle", inStock: "text-ink" };
 
-// Stock on hand, Odoo style: control panel (location, search, Filters by stock state, Group By
-// stock state / unit) over a list. Everything filters the one location's stock already loaded --
-// the stock endpoint has no server-side search. Adjustments keep using StockAdjustmentDialog.
-export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) {
+// Stock on hand (Inventory Phase 1, on the kit): one location's balances with their value at weighted average.
+// Control panel: search, Filters by stock state, Group by state / classification / unit. A row opens the item form.
+export function StockPanel({ companyId, branchId, canView, canAdjust, notify, currencyCode = "", onOpenItem, locationId: controlledLocationId, onLocationChange }) {
   const { t } = useI18n();
   const [pickedLocationId, setPickedLocationId] = useState("");
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState("");
-  const [groupBy, setGroupBy] = useState("");
   const [adjustDialog, setAdjustDialog] = useState(null);
 
   const locationsQuery = useInventoryLocations(companyId, branchId, {}, canView);
@@ -41,76 +38,113 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
   const locations = useMemo(() => locationsQuery.data || [], [locationsQuery.data]);
   // Defaults to the branch's default location (else the first one) instead of an empty page.
   const locationId =
+    controlledLocationId ||
     pickedLocationId ||
     locations.find((location) => location.isDefault && location.status !== "Suspended")?.inventoryLocationId ||
     locations[0]?.inventoryLocationId ||
     "";
+  const pickLocation = (id) => (onLocationChange ? onLocationChange(id) : setPickedLocationId(id));
 
   const stockQuery = useInventoryLocationStock(companyId, branchId, locationId, canView && Boolean(locationId));
+  const allItems = useMemo(() => stockQuery.data?.items || [], [stockQuery.data]);
 
   const visibleItems = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return (stockQuery.data?.items || []).filter(
+    return allItems.filter(
       (item) =>
         (!stateFilter || stockState(item) === stateFilter) &&
         (!term || item.code.toLowerCase().includes(term) || item.name.toLowerCase().includes(term)),
     );
-  }, [stockQuery.data, search, stateFilter]);
+  }, [allItems, search, stateFilter]);
   // Inventory Phase 0: selling never waits for the stock records, so items can go below zero -- shown here as an alert.
-  const negativeCount = (stockQuery.data?.items || []).filter((item) => stockState(item) === "negative").length;
+  const negativeCount = allItems.filter((item) => stockState(item) === "negative").length;
+  const uncostedCount = allItems.filter((item) => item.isCosted === false && Number(item.quantityOnHand) !== 0).length;
 
-  const groups = useMemo(() => {
-    if (!groupBy) return null;
-    const map = new Map();
-    for (const item of visibleItems) {
-      const key = groupBy === "state" ? stockState(item) : item.baseUnitOfMeasure?.symbol || "—";
-      const label = groupBy === "state" ? t(`inventory.stock.state.${key}`) : key;
-      if (!map.has(key)) map.set(key, { key, label, rows: [] });
-      map.get(key).rows.push(item);
-    }
-    return [...map.values()];
-  }, [groupBy, visibleItems, t]);
+  const list = useListState({
+    rows: visibleItems,
+    sortValues: {
+      code: (item) => item.code,
+      name: (item) => item.name,
+      qty: (item) => Number(item.quantityOnHand),
+      average: (item) => Number(item.averageUnitCost ?? 0),
+      value: (item) => Number(item.stockValue ?? 0),
+    },
+    groupers: {
+      state: { key: (item) => stockState(item), label: (key) => t(`inventory.stock.state.${key}`) },
+      classification: { key: (item) => item.classification || "Raw", label: (key) => t(`inventory.classification.${key}`) },
+      uom: { key: (item) => item.baseUnitOfMeasure?.symbol || "—" },
+    },
+    pageSize: 200,
+  });
 
   const openAdjustDialog = (initialInventoryItemId) => {
     setAdjustDialog({ initialLocationId: locationId || "", initialInventoryItemId: initialInventoryItemId || "" });
   };
 
   const facets = [
-    stateFilter && { id: "state", label: t(`inventory.stock.state.${stateFilter}`), onRemove: () => setStateFilter("") },
-    groupBy && {
-      id: "group",
-      label: `${t("odoo.groupBy")}: ${t(`inventory.stock.groupBy.${groupBy}`)}`,
-      onRemove: () => setGroupBy(""),
-    },
+    stateFilter && { id: "state", kind: "filter", label: t(`inventory.stock.state.${stateFilter}`) },
+    list.groupBy && { id: "group", kind: "groupBy", label: t(`inventory.stock.groupBy.${list.groupBy}`) },
   ].filter(Boolean);
+  const removeFacet = (id) => (id === "state" ? setStateFilter("") : list.setGroupBy(null));
 
+  const money = currencyCode ? ` (${currencyCode})` : "";
   const columns = [
-    { key: "code", header: t("inventory.stock.col.code"), render: (item) => <span className="text-muted">{item.code}</span> },
-    { key: "name", header: t("inventory.stock.col.item"), render: (item) => <span className="font-bold">{item.name}</span> },
-    { key: "uom", header: t("inventory.stock.col.uom"), render: (item) => <span className="text-muted">{item.baseUnitOfMeasure.symbol}</span> },
+    { key: "code", header: t("inventory.stock.col.code"), value: (item) => item.code, sortable: true, render: (item) => <span className="text-muted">{item.code}</span> },
+    { key: "name", header: t("inventory.stock.col.item"), value: (item) => item.name, sortable: true, render: (item) => <span className="font-bold">{item.name}</span> },
+    {
+      key: "classification",
+      header: t("inventory.phase1.col.classification"),
+      render: (item) => <span className="text-muted">{t(`inventory.classification.${item.classification || "Raw"}`)}</span>,
+    },
+    { key: "uom", header: t("inventory.stock.col.uom"), render: (item) => <span className="text-muted">{item.baseUnitOfMeasure?.symbol}</span> },
     {
       key: "qty",
       header: t("inventory.stock.col.onHand"),
-      align: "end",
+      type: "number",
+      sortable: true,
+      value: (item) => Number(item.quantityOnHand),
       render: (item) => <span className={`font-bold ${QUANTITY_TONE[stockState(item)]}`}>{item.quantityOnHand}</span>,
+    },
+    {
+      key: "average",
+      header: `${t("inventory.phase1.col.averageCost")}${money}`,
+      type: "currency",
+      fractionDigits: 4,
+      sortable: true,
+      value: (item) => Number(item.averageUnitCost ?? 0),
+    },
+    {
+      key: "value",
+      header: `${t("inventory.phase1.col.value")}${money}`,
+      type: "currency",
+      sortable: true,
+      total: true,
+      value: (item) => Number(item.stockValue ?? 0),
+    },
+    {
+      key: "costed",
+      header: t("inventory.phase1.col.cost"),
+      render: (item) =>
+        item.isCosted === false && Number(item.quantityOnHand) !== 0 ? (
+          <StatusBadge tone="warning">{t("inventory.phase1.costMissing")}</StatusBadge>
+        ) : null,
     },
     ...(canAdjust
       ? [
           {
             key: "adjust",
             header: "",
-            align: "end",
             render: (item) => (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="link"
                 onClick={(event) => {
                   event.stopPropagation();
                   openAdjustDialog(item.inventoryItemId);
                 }}
-                className="rounded-md border border-line px-2.5 py-1 text-xs font-bold text-accent transition hover:bg-accent-soft"
               >
                 {t("inventory.stock.adjust")}
-              </button>
+              </Button>
             ),
           },
         ]
@@ -118,70 +152,73 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
   ];
 
   return (
-    <div className="space-y-3">
+    <FillPage className="space-y-3">
       <ControlPanel
-        breadcrumbs={[t("nav.inventory"), t("inventory.tabs.stock")]}
+        breadcrumbs={[{ label: t("nav.inventory") }, { label: t("inventory.tabs.stock") }]}
         actions={
           <>
             {canAdjust && (
-              <button
-                type="button"
-                onClick={() => openAdjustDialog()}
-                className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-bold text-white transition hover:bg-accent-strong"
-              >
-                <ArrowUpDown size={14} />
+              <Button variant="primary" size="sm" icon={<ArrowUpDown size={14} />} onClick={() => openAdjustDialog()}>
                 {t("inventory.stock.adjustStock")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => stockQuery.refetch()}
               disabled={!locationId}
               aria-label={t("inventory.stock.refresh")}
               title={t("inventory.stock.refresh")}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted transition hover:bg-hover disabled:opacity-40"
-            >
-              <RefreshCw size={14} />
-            </button>
+              icon={<RefreshCw size={14} />}
+            />
           </>
         }
-        search={{ value: search, onChange: setSearch, placeholder: t("inventory.stock.searchPlaceholder") }}
-        facets={facets}
-        filters={STOCK_STATES.map((value) => ({
-          id: value,
-          label: t(`inventory.stock.state.${value}`),
-          active: stateFilter === value,
-          onToggle: () => setStateFilter((current) => (current === value ? "" : value)),
-        }))}
-        groupBy={["state", "uom"].map((value) => ({
-          id: value,
-          label: t(`inventory.stock.groupBy.${value}`),
-          active: groupBy === value,
-          onSelect: () => setGroupBy((current) => (current === value ? "" : value)),
-        }))}
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("inventory.stock.searchPlaceholder"),
+          facets,
+          onRemoveFacet: removeFacet,
+          filters: {
+            options: STOCK_STATES.map((value) => ({ id: value, label: t(`inventory.stock.state.${value}`), active: stateFilter === value })),
+            onToggle: (id) => setStateFilter((current) => (current === id ? "" : id)),
+          },
+          groupBy: {
+            options: GROUPS.map((value) => ({ id: value, label: t(`inventory.stock.groupBy.${value}`), active: list.groupBy === value })),
+            onToggle: (id) => list.setGroupBy(list.groupBy === id ? null : id),
+          },
+        }}
+        pager={{ page: list.page, pageSize: list.pageSize, total: list.total, onPageChange: list.setPage }}
       />
 
-      {locations.length > 0 && (
-        <label className="flex w-fit items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-muted">
-          <MapPin size={15} className="text-accent" />
-          {t("inventory.overview.location")}
-          <select
-            value={locationId}
-            onChange={(event) => setPickedLocationId(event.target.value)}
-            className="h-8 rounded-md border border-line bg-canvas px-2 text-ink outline-none"
-          >
-            {locations.map((location) => (
-              <option key={location.inventoryLocationId} value={location.inventoryLocationId}>
-                {location.name} ({location.code})
-                {location.status === "Suspended" ? ` · ${t("inventory.stock.suspended")}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {locations.length > 0 && (
+          <label className="flex w-fit items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-muted">
+            <MapPin size={15} className="text-accent" />
+            {t("inventory.overview.location")}
+            <select
+              value={locationId}
+              onChange={(event) => pickLocation(event.target.value)}
+              className="h-8 rounded-md border border-line bg-canvas px-2 text-ink outline-none"
+            >
+              {locations.map((location) => (
+                <option key={location.inventoryLocationId} value={location.inventoryLocationId}>
+                  {location.name} ({location.code})
+                  {location.status === "Suspended" ? ` · ${t("inventory.stock.suspended")}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {uncostedCount > 0 && (
+          <span className="rounded-lg border border-warning bg-warning-soft px-3 py-1.5 text-xs font-bold text-warning">
+            {t("inventory.phase1.uncostedHint", { count: uncostedCount })}
+          </span>
+        )}
+      </div>
 
       {negativeCount > 0 && (
-        <div role="alert" data-testid="negative-stock-alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
+        <div role="alert" data-testid="negative-stock-alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           <PackageSearch size={15} className="shrink-0" aria-hidden="true" />
           <span className="font-bold">{t("inventory.stock.negativeAlert", { count: negativeCount })}</span>
           <span className="text-xs text-muted">{t("inventory.stock.negativeAlertHint")}</span>
@@ -193,16 +230,22 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
         </div>
       )}
 
-      {(locationsQuery.isLoading || stockQuery.isLoading) && <LoadingState label={t("inventory.overview.loading")} />}
-      {stockQuery.isError && <ErrorState title={t("inventory.overview.stockError")} message={stockQuery.error?.message} />}
-
-      {!stockQuery.isLoading && !stockQuery.isError && (
+      <FillBody>
         <ListView
+          fill
           columns={columns}
-          rows={groups ? undefined : visibleItems}
-          groups={groups ?? undefined}
+          rows={list.rows}
+          groups={list.groups}
           getRowKey={(item) => item.inventoryItemId}
-          emptyLabel={
+          sort={list.sort}
+          onSortChange={list.setSort}
+          onRowClick={onOpenItem ? (item) => onOpenItem(item.inventoryItemId, locationId) : undefined}
+          showTotals
+          status={locationsQuery.isLoading || stockQuery.isLoading ? "loading" : stockQuery.isError ? "error" : "ready"}
+          errorTitle={t("inventory.overview.stockError")}
+          errorMessage={stockQuery.error?.message}
+          emptyTitle={t("inventory.phase1.stockEmptyTitle")}
+          emptyMessage={
             !locationId
               ? t("inventory.overview.noLocations.message")
               : search.trim() || stateFilter
@@ -210,10 +253,10 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
                 : t("inventory.stock.empty")
           }
         />
-      )}
+      </FillBody>
 
       {!canAdjust && (
-        <div className="flex items-center gap-2 rounded-xl border border-warning bg-warning-soft px-3 py-2 text-xs text-warning">
+        <div className="flex items-center gap-2 rounded-lg border border-warning bg-warning-soft px-3 py-2 text-xs text-warning">
           <PackageSearch size={14} className="shrink-0" />
           {t("inventory.stock.adjustPermission")}
         </div>
@@ -231,6 +274,6 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
           onSuccess={notify}
         />
       )}
-    </div>
+    </FillPage>
   );
 }

@@ -1,14 +1,8 @@
-import { Boxes, History, LayoutDashboard, PackageSearch, Undo2 } from "lucide-react";
+import { Boxes } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
+import { INVENTORY_TABS } from "../utils/inventoryTabs";
 
-const TABS = [
-  ["overview", "inventory.tabs.overview", LayoutDashboard],
-  ["stock", "inventory.tabs.stock", PackageSearch],
-  ["ledger", "inventory.tabs.ledger", History],
-  ["refunds", "inventory.tabs.refunds", Undo2],
-];
-
-// Odoo-style app bar for the Inventory module: module name + its menu as tabs. Theme-aware.
+// App bar for the Inventory module: module name + its menu as tabs. Theme-aware, direction from the page.
 export function InventoryOperationsHeader({ tab, setTab }) {
   const { t } = useI18n();
 
@@ -19,7 +13,7 @@ export function InventoryOperationsHeader({ tab, setTab }) {
         {t("nav.inventory")}
       </div>
       <nav className="flex flex-wrap gap-1" aria-label={t("nav.inventory")}>
-        {TABS.map(([value, labelKey, Icon]) => (
+        {INVENTORY_TABS.map(([value, labelKey, Icon]) => (
           <button
             key={value}
             type="button"
