@@ -56,6 +56,8 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
         (!term || item.code.toLowerCase().includes(term) || item.name.toLowerCase().includes(term)),
     );
   }, [stockQuery.data, search, stateFilter]);
+  // Inventory Phase 0: selling never waits for the stock records, so items can go below zero -- shown here as an alert.
+  const negativeCount = (stockQuery.data?.items || []).filter((item) => stockState(item) === "negative").length;
 
   const groups = useMemo(() => {
     if (!groupBy) return null;
@@ -176,6 +178,19 @@ export function StockPanel({ companyId, branchId, canView, canAdjust, notify }) 
             ))}
           </select>
         </label>
+      )}
+
+      {negativeCount > 0 && (
+        <div role="alert" data-testid="negative-stock-alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
+          <PackageSearch size={15} className="shrink-0" aria-hidden="true" />
+          <span className="font-bold">{t("inventory.stock.negativeAlert", { count: negativeCount })}</span>
+          <span className="text-xs text-muted">{t("inventory.stock.negativeAlertHint")}</span>
+          {stateFilter !== "negative" && (
+            <button type="button" onClick={() => setStateFilter("negative")} className="ms-auto rounded-lg border border-danger px-2 py-1 text-xs font-bold">
+              {t("inventory.stock.showNegative")}
+            </button>
+          )}
+        </div>
       )}
 
       {(locationsQuery.isLoading || stockQuery.isLoading) && <LoadingState label={t("inventory.overview.loading")} />}

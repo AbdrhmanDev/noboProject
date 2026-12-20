@@ -1,10 +1,11 @@
-import { Boxes, History, LayoutDashboard, PackageSearch } from "lucide-react";
+import { Boxes, History, LayoutDashboard, PackageSearch, Undo2 } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 
 const TABS = [
   ["overview", "inventory.tabs.overview", LayoutDashboard],
   ["stock", "inventory.tabs.stock", PackageSearch],
   ["ledger", "inventory.tabs.ledger", History],
+  ["refunds", "inventory.tabs.refunds", Undo2],
 ];
 
 // Odoo-style app bar for the Inventory module: module name + its menu as tabs. Theme-aware.

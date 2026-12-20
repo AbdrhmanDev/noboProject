@@ -9,6 +9,7 @@ import { InventoryOperationsHeader } from "../../features/inventory/components/I
 import { StockPanel } from "../../features/inventory/components/StockPanel";
 import { InventoryLedgerPanel } from "../../features/inventory/components/InventoryLedgerPanel";
 import { InventoryOverviewPanel } from "../../features/inventory/components/InventoryOverviewPanel";
+import { InventoryRefundsPanel } from "../../features/inventory/components/InventoryPhase0Panels";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
 const INVENTORY_ADJUST_STOCK_PERMISSION = "Inventory.AdjustStock";
@@ -81,6 +82,8 @@ export default function InventoryPage() {
             canView={canView}
             onOpenLedger={openLedger}
           />
+        ) : tab === "refunds" ? (
+          <InventoryRefundsPanel companyId={currentCompanyId} branchId={currentBranchId} canAdjust={canAdjust} />
         ) : tab === "stock" ? (
           <StockPanel
             companyId={currentCompanyId}

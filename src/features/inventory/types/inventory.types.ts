@@ -15,6 +15,8 @@ export type InventoryItem = {
   baseUnitOfMeasure: InventoryUnitOfMeasure;
   status: InventoryStatus;
   createdAtUtc: string | null;
+  // Inventory Phase 0: raw / prep / finished (made in-house) or goods for resale (decides what a refund does).
+  classification?: "Raw" | "Prep" | "Finished" | "GoodsForResale";
 };
 
 export type InventoryItemFilters = {

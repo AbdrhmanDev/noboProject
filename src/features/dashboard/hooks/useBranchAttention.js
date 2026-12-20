@@ -7,7 +7,7 @@ import { useEdgeAgents } from "../../devices/hooks/useEdgeAgents";
 import { useAllOpenKitchenTickets, useOperationalKitchenStations } from "../../kitchen/hooks/useKitchen";
 import { useInventoryLocations, useInventoryLocationStock } from "../../inventory/hooks/useInventory";
 import { ROUTES } from "../../../utils/routes";
-import { lateKitchenTickets, longOpenShifts, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
+import { lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
 import { statusOf } from "./useDashboardSales";
 
 const OPEN_SHIFTS = { status: "Open", pageSize: 50 };
@@ -28,7 +28,7 @@ function usePurchaseOrdersAwaiting(companyId, branchId, enabled) {
   });
 }
 
-// Out of stock at the branch's default inventory location (or its first active one), as the old dashboard did.
+// Out of stock (zero) and below zero at the branch's default inventory location (or its first active one), as the old dashboard did.
 function useOutOfStock(companyId, branchId, enabled) {
   const locationsQuery = useInventoryLocations(companyId, branchId, {}, enabled);
   const locations = (locationsQuery.data ?? []).filter((location) => location.status !== "Suspended");
@@ -36,7 +36,11 @@ function useOutOfStock(companyId, branchId, enabled) {
   const stockQuery = useInventoryLocationStock(companyId, branchId, locationId, enabled && Boolean(locationId));
   // A branch without any location has nothing to count: settled, not loading.
   const noLocation = locationsQuery.isSuccess && !locationId;
-  return { count: stockQuery.data ? outOfStockItems(stockQuery.data.items) : 0, queries: noLocation ? [locationsQuery] : [locationsQuery, stockQuery] };
+  return {
+    count: stockQuery.data ? outOfStockItems(stockQuery.data.items) : 0,
+    negative: stockQuery.data ? negativeStockItems(stockQuery.data.items) : 0,
+    queries: noLocation ? [locationsQuery] : [locationsQuery, stockQuery],
+  };
 }
 
 /**
@@ -66,6 +70,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.edgeAgents && { key: "agentsOffline", count: offlineEdgeAgents(agents.data), to: ROUTES.EDGE_AGENTS, tone: "danger" },
     blocks.kitchenLate && { key: "lateTickets", count: lateKitchenTickets(tickets.tickets, stationList, nowMs), to: ROUTES.KITCHEN, tone: "danger" },
     blocks.shifts && { key: "longShifts", count: longOpenShifts(shifts.data?.items, nowMs), to: ROUTES.POS_SHIFT_HISTORY, tone: "warning" },
+    blocks.stock && { key: "negativeStock", count: stock.negative, to: ROUTES.INVENTORY, tone: "danger" },
     blocks.stock && { key: "outOfStock", count: stock.count, to: ROUTES.INVENTORY, tone: "warning" },
     blocks.purchases && { key: "awaitingReceipt", count: purchases.data ?? 0, to: ROUTES.PURCHASES, tone: "info" },
   ].filter((item) => item && item.count > 0);

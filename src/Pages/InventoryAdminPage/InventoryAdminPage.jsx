@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Boxes, Layers3, MapPin } from "lucide-react";
+import { Boxes, Layers3, MapPin, SlidersHorizontal } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../shared/components/ui";
 import { useCompany } from "../../features/companies/context/CompanyContext";
@@ -8,6 +8,7 @@ import { useHasPermission } from "../../features/companies/hooks/useCompanies";
 import { InventoryItemsPanel } from "../../features/inventory/components/InventoryItemsPanel";
 import { InventoryLocationsPanel } from "../../features/inventory/components/InventoryLocationsPanel";
 import { ConsumptionRulesPanel } from "../../features/inventory/components/ConsumptionRulesPanel";
+import { InventorySettingsPanel } from "../../features/inventory/components/InventoryPhase0Panels";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
 const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
@@ -16,6 +17,7 @@ const TABS = [
   ["items", "Items", Boxes],
   ["locations", "Locations", MapPin],
   ["consumption", "Consumption Rules", Layers3],
+  ["settings", "Settings", SlidersHorizontal],
 ];
 
 export default function InventoryAdminPage() {
@@ -78,6 +80,8 @@ export default function InventoryAdminPage() {
             canView={canView}
             canConfigure={canConfigure}
           />
+        ) : tab === "settings" ? (
+          <InventorySettingsPanel companyId={currentCompanyId} canConfigure={canConfigure} />
         ) : (
           <ConsumptionRulesPanel
             companyId={currentCompanyId}

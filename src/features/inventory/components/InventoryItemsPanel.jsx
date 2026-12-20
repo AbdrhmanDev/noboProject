@@ -21,6 +21,7 @@ import {
   useInventoryItems,
   useUpdateInventoryItem,
 } from "../hooks/useInventory";
+import { ClassificationField, ResaleSuggestions } from "./InventoryPhase0Panels";
 
 const EMPTY_ITEM_FORM = { code: "", name: "", baseUnitOfMeasureId: "" };
 
@@ -59,7 +60,10 @@ function ItemCard({ item, selected, onSelect }) {
             </span>
           </div>
         </div>
-        <StatusBadge tone={statusTone(item.status)}>{statusLabel(item.status, t)}</StatusBadge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <StatusBadge tone={statusTone(item.status)}>{statusLabel(item.status, t)}</StatusBadge>
+          <StatusBadge tone={item.classification === "GoodsForResale" ? "info" : "neutral"}>{t(`inventory.classification.${item.classification || "Raw"}`)}</StatusBadge>
+        </div>
       </div>
     </button>
   );
@@ -128,6 +132,9 @@ function ItemForm({ mode, form, setForm, unitsOfMeasureQuery, selectedItem, canM
       <div className="rounded-xl border border-line bg-raised px-3 py-2 text-sm text-muted">
         {t("inventory.items.uomReadOnlyNotice")}
       </div>
+      {mode === "edit" && selectedItem && (
+        <ClassificationField companyId={selectedItem.companyId} item={selectedItem} canConfigure={canManage} />
+      )}
       {!canManage && (
         <div className="rounded-xl border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">
           {t("inventory.items.notice.configurePermissionRequired")}
@@ -286,6 +293,8 @@ export function InventoryItemsPanel({ companyId, canView, canConfigure }) {
           </button>
         </div>
       </div>
+
+      <ResaleSuggestions companyId={companyId} canConfigure={canConfigure} />
 
       {notice && (
         <div className="rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-sm text-accent">

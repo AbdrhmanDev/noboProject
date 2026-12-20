@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dashboardBlocks, hasAttentionSources } from "./dashboardAccess";
-import { complianceProblems, draftOrders, lateKitchenTickets, longOpenShifts, offlineEdgeAgents, outOfStockItems } from "./attention";
+import { complianceProblems, draftOrders, lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "./attention";
 import { comparisonLabel, comparisonOf, resolvePeriod, weekdayName } from "./dashboardPeriods";
 import { dailyRows, hourRows } from "./dashboardFormat";
 import { statusOf } from "../hooks/useDashboardSales";
@@ -66,7 +66,9 @@ describe("attention counts", () => {
 
   it("agents, stock, ZATCA and drafts", () => {
     expect(offlineEdgeAgents([{ healthStatus: "Offline" }, { healthStatus: "Error" }, { healthStatus: "Online" }, { healthStatus: "Unknown" }])).toBe(2);
-    expect(outOfStockItems([{ quantityOnHand: 0 }, { quantityOnHand: "-2" }, { quantityOnHand: 3 }])).toBe(2);
+    // Zero is "out of stock"; below zero is its own, red line (Inventory Phase 0: selling is never blocked by default).
+    expect(outOfStockItems([{ quantityOnHand: 0 }, { quantityOnHand: "-2" }, { quantityOnHand: 3 }])).toBe(1);
+    expect(negativeStockItems([{ quantityOnHand: 0 }, { quantityOnHand: "-2" }, { quantityOnHand: -0.5 }, { quantityOnHand: 3 }])).toBe(2);
     expect(complianceProblems({ tracked: false, rejected: 5 })).toBe(0);
     expect(complianceProblems({ tracked: true, rejected: 1, unresolved: 2, preparationFailed: 0, late: 1, retryingLong: 1 })).toBe(5);
     expect(draftOrders({ statusBreakdown: [{ status: "Draft", orderCount: 3 }] })).toBe(3);

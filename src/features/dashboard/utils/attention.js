@@ -27,9 +27,14 @@ export function offlineEdgeAgents(agents) {
   return (agents ?? []).filter((agent) => agent.healthStatus === "Offline" || agent.healthStatus === "Error").length;
 }
 
-/** Items at zero or below on hand. */
+/** Items with nothing on hand (exactly zero). */
 export function outOfStockItems(stockItems) {
-  return (stockItems ?? []).filter((item) => Number(item.quantityOnHand) <= 0).length;
+  return (stockItems ?? []).filter((item) => Number(item.quantityOnHand) === 0).length;
+}
+
+/** Items below zero: sold while the records said there was not enough (the company allows it); the stock needs a look. */
+export function negativeStockItems(stockItems) {
+  return (stockItems ?? []).filter((item) => Number(item.quantityOnHand) < 0).length;
 }
 
 /** ZATCA documents with a problem (the banner's own list, without the certificate). */

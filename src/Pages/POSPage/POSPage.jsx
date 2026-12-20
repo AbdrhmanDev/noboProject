@@ -89,6 +89,7 @@ import { useScaleBridgeReading } from "../../features/pos/hooks/useScaleBridgeRe
 import { ScaleLabelDuplicateDialog } from "../../features/pos/components/scale/ScaleLabelDuplicateDialog";
 import { SCALE_LABEL_RESOLVED_FROM } from "../../features/pos/api/barcodeApi";
 import { scaleLabelErrorMessage } from "../../features/pos/utils/scaleLabelMessages";
+import { inventoryErrorMessage } from "../../features/inventory/utils/inventoryErrors";
 import {
   getCartItemCount,
   getCashMovementLabel,
@@ -926,6 +927,13 @@ export default function POSPage() {
     // Scale Label Barcodes Phase 1 -- e.g. SalesOrder.ScaleLabelNotEnabled (the company turned scale
     // labels off while this draft still holds label lines): the message tells the cashier to remove
     // those lines. Error toasts stay until dismissed (see notify).
+    // Inventory Phase 0: a company that blocks negative stock -- a clear, translated message.
+    const inventoryMessage = inventoryErrorMessage(error?.code, t);
+    if (inventoryMessage) {
+      notify(inventoryMessage);
+      return;
+    }
+
     const scaleLabelMessage = scaleLabelErrorMessage(error?.code, t);
     if (scaleLabelMessage) {
       notify(scaleLabelMessage);
