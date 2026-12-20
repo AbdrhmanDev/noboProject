@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, FileText } from "lucide-react";
+import { Truck } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
@@ -17,8 +17,11 @@ import {
   useUpdatePurchaseOrder,
 } from "../../features/procurement/hooks/usePurchaseOrders";
 import { PurchaseOrderLineEditor } from "../../features/procurement/components/PurchaseOrderLineEditor";
-import { formatPurchaseAmount, purchaseOrderNumberDisplay } from "../../features/procurement/utils/procurementFormatters";
+import { PURCHASE_ORDER_STATUS_LABEL_KEYS, formatPurchaseAmount, purchaseOrderNumberDisplay } from "../../features/procurement/utils/procurementFormatters";
 import { ROUTES, purchaseOrderDetailsPath } from "../../utils/routes";
+import { Button, ControlPanel, FieldGrid, FieldInput, FormHeader, FormSheet, Notebook, StatusBar, TotalsSummary } from "../../shared/components/kit";
+
+const SELECT_CLASS = "h-8 w-full border-b border-line bg-transparent text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
 
 const PURCHASES_VIEW_PERMISSION = "Purchases.View";
 const PURCHASES_MANAGE_PERMISSION = "Purchases.Manage";
@@ -182,138 +185,119 @@ export default function PurchaseOrderEditorPage() {
     return sum + (Number.isFinite(quantity) && Number.isFinite(unitCost) ? quantity * unitCost : 0);
   }, 0);
 
+  const goBack = () => navigate(isEdit ? purchaseOrderDetailsPath(purchaseOrderId) : ROUTES.PURCHASES);
+  const totalText = previewCurrencyCode
+    ? formatMoney(previewTotal, previewCurrencyCode, previewCurrencyMinorUnitDigits ?? undefined)
+    : formatPurchaseAmount(previewTotal);
+
   return (
-    <AppLayout activePath={ROUTES.PURCHASES}>
-      <main className="odoo-root space-y-3" dir="rtl">
-        <header className="rounded-xl border border-line bg-surface p-4 shadow-xl shadow-black/20">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm text-muted">
-                <FileText size={16} className="text-accent" />
-                {t("nav.purchases")}
-              </div>
-              <h1 className="mt-1 text-2xl font-black text-ink">
-                {isEdit ? t("procurement.po.edit") : t("procurement.po.new")}
-              </h1>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate(isEdit ? purchaseOrderDetailsPath(purchaseOrderId) : ROUTES.PURCHASES)}
-              className="flex items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-bold text-ink hover:bg-hover"
-            >
-              <ArrowRight size={14} />
-              {t("procurement.actions.back")}
-            </button>
+    <AppLayout activePath={ROUTES.PURCHASES} kit>
+      <main className="space-y-3">
+        <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
+          <div className="flex items-center gap-2 text-lg font-bold text-ink">
+            <Truck size={18} className="text-accent" />
+            {t("nav.purchases")}
           </div>
         </header>
+        <ControlPanel
+          breadcrumbs={[
+            { label: t("nav.purchases"), onClick: () => navigate(ROUTES.PURCHASES) },
+            { label: t("procurement.po.title"), onClick: () => navigate(ROUTES.PURCHASES) },
+            { label: isEdit ? t("procurement.po.edit") : t("procurement.po.new") },
+          ]}
+        />
 
         {!currentCompanyId || !currentBranchId ? (
-          <EmptyState
-            title={t("procurement.companyRequired.title")}
-            message={t("procurement.companyRequired.message")}
-          />
+          <EmptyState title={t("procurement.companyRequired.title")} message={t("procurement.companyRequired.message")} />
         ) : viewPermissionQuery.isLoading ? (
           <LoadingState label={t("procurement.loading")} />
         ) : !canManage ? (
-          <ErrorState
-            title={t("procurement.permissionRequired.title")}
-            message={t("procurement.manageRequired.message")}
-          />
+          <ErrorState title={t("procurement.permissionRequired.title")} message={t("procurement.manageRequired.message")} />
         ) : isEdit && poDetailsQuery.isLoading ? (
           <LoadingState label={t("procurement.loading")} />
         ) : isEdit && poDetailsQuery.isError ? (
           <ErrorState title={t("procurement.error.title")} message={t("procurement.error.message")} />
         ) : notEditableAnymore ? (
-          <ErrorState
-            title={t("procurement.po.notEditable.title")}
-            message={t("procurement.po.notEditable.message")}
-          />
+          <ErrorState title={t("procurement.po.notEditable.title")} message={t("procurement.po.notEditable.message")} />
         ) : (
-          <form onSubmit={submit} className="space-y-4">
-            {formError && (
-              <div className="rounded-xl border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
-                {formError}
-              </div>
-            )}
-
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <h2 className="mb-3 text-sm font-black uppercase tracking-wide text-subtle">
-                {t("procurement.po.form.header")}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block text-sm font-semibold text-muted">
-                  {t("procurement.po.form.supplier")}
-                  <select
-                    value={supplierId}
-                    onChange={(event) => setSupplierId(event.target.value)}
-                    disabled={suppliersQuery.isLoading}
-                    className="mt-1 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-accent-line disabled:opacity-50"
-                  >
-                    <option value="">{t("procurement.po.form.supplierSelectPlaceholder")}</option>
-                    {suppliers.map((supplier) => (
-                      <option key={supplier.supplierId} value={supplier.supplierId}>
-                        {supplier.code} — {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-semibold text-muted">
-                  {t("procurement.po.form.expectedDelivery")}
-                  <input
-                    type="date"
-                    value={expectedDeliveryDate}
-                    onChange={(event) => setExpectedDeliveryDate(event.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-accent-line"
-                  />
-                </label>
-                <label className="block text-sm font-semibold text-muted sm:col-span-1">
-                  {t("procurement.po.form.note")}
-                  <input
-                    type="text"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    maxLength={500}
-                    className="mt-1 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-accent-line"
-                  />
-                </label>
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <h2 className="mb-3 text-sm font-black uppercase tracking-wide text-subtle">
-                {t("procurement.po.form.lines")}
-              </h2>
-              {activeItemsQuery.isLoading ? (
-                <LoadingState label={t("procurement.loading")} />
-              ) : (
-                <PurchaseOrderLineEditor
-                  lines={lines}
-                  onChange={setLines}
-                  items={items}
-                  currencyCode={previewCurrencyCode}
-                  currencyMinorUnitDigits={previewCurrencyMinorUnitDigits}
+          <form onSubmit={submit}>
+            <FormHeader
+              actions={
+                <>
+                  <Button type="submit" variant="primary" size="sm" loading={isPending}>
+                    {isPending ? t("procurement.actions.saving") : t("procurement.po.form.saveDraft")}
+                  </Button>
+                  <Button size="sm" variant="link" onClick={goBack}>
+                    {t("procurement.actions.back")}
+                  </Button>
+                </>
+              }
+              status={
+                <StatusBar
+                  stages={["Draft", "Submitted", "Received", "Closed"].map((stage) => ({ id: stage, label: t(PURCHASE_ORDER_STATUS_LABEL_KEYS[stage]) }))}
+                  current="Draft"
+                  label={t("procurement.filters.status")}
                 />
-              )}
-            </section>
-
-            <section className="flex items-center justify-between rounded-xl border border-line bg-surface p-4">
-              <span className="text-sm font-bold uppercase tracking-wide text-subtle">
-                {t("procurement.po.total")}
-              </span>
-              <span className="text-lg font-black text-ink">
-                {previewCurrencyCode
-                  ? formatMoney(previewTotal, previewCurrencyCode, previewCurrencyMinorUnitDigits ?? undefined)
-                  : formatPurchaseAmount(previewTotal)}
-              </span>
-            </section>
-
-            <button
-              type="submit"
-              disabled={isPending}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-black text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isPending ? t("procurement.actions.saving") : t("procurement.po.form.saveDraft")}
-            </button>
+              }
+            />
+            <FormSheet eyebrow={t("procurement.po.title")} title={isEdit ? t("procurement.po.edit") : t("procurement.po.new")}>
+              {formError && <div role="alert" className="rounded-lg border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{formError}</div>}
+              <FieldGrid
+                mode="edit"
+                fields={[
+                  {
+                    id: "po-supplier",
+                    label: t("procurement.po.form.supplier"),
+                    value: supplierId,
+                    editor: (
+                      <select id="po-supplier" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} disabled={suppliersQuery.isLoading} className={SELECT_CLASS}>
+                        <option value="">{t("procurement.po.form.supplierSelectPlaceholder")}</option>
+                        {suppliers.map((supplier) => (
+                          <option key={supplier.supplierId} value={supplier.supplierId}>
+                            {supplier.code} — {supplier.name}
+                          </option>
+                        ))}
+                      </select>
+                    ),
+                  },
+                  {
+                    id: "po-expected",
+                    label: t("procurement.po.form.expectedDelivery"),
+                    value: expectedDeliveryDate,
+                    editor: <FieldInput id="po-expected" type="date" value={expectedDeliveryDate} onChange={(event) => setExpectedDeliveryDate(event.target.value)} />,
+                  },
+                  {
+                    id: "po-note",
+                    label: t("procurement.po.form.note"),
+                    value: note,
+                    wide: true,
+                    editor: <FieldInput id="po-note" type="text" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />,
+                  },
+                ]}
+              />
+              <Notebook
+                tabs={[
+                  {
+                    id: "lines",
+                    label: t("procurement.po.form.lines"),
+                    content: activeItemsQuery.isLoading ? (
+                      <LoadingState label={t("procurement.loading")} />
+                    ) : (
+                      <PurchaseOrderLineEditor
+                        lines={lines}
+                        onChange={setLines}
+                        items={items}
+                        currencyCode={previewCurrencyCode}
+                        currencyMinorUnitDigits={previewCurrencyMinorUnitDigits}
+                      />
+                    ),
+                  },
+                ]}
+              />
+              <div className="flex justify-end">
+                <TotalsSummary rows={[]} total={{ label: t("procurement.po.total"), value: <span className="kit-num" dir="ltr">{totalText}</span> }} />
+              </div>
+            </FormSheet>
           </form>
         )}
       </main>

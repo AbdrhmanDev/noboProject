@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, List, Mail, Phone, Plus, Truck, UserRound, X } from "lucide-react";
+import { ClipboardList, Mail, Phone, Plus, Truck, UserRound, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
@@ -10,8 +11,7 @@ import { useActivateSupplier, useSuppliers, useSuspendSupplier } from "../../fea
 import { SupplierStatusBadge } from "../../features/procurement/components/SupplierStatusBadge";
 import { SupplierFormDialog } from "../../features/procurement/components/SupplierFormDialog";
 import { ConfirmActionDialog } from "../../features/procurement/components/ConfirmActionDialog";
-import { ControlPanel } from "../../shared/components/odoo/ControlPanel";
-import { ListView } from "../../shared/components/odoo/ListView";
+import { Button, ControlPanel, FieldGrid, ListView, SmartButtons } from "../../shared/components/kit";
 import { ROUTES } from "../../utils/routes";
 
 const PURCHASES_VIEW_PERMISSION = "Purchases.View";
@@ -20,22 +20,13 @@ const PURCHASES_MANAGE_PERMISSION = "Purchases.Manage";
 const PAGE_SIZE = 80;
 const STATUS_OPTIONS = ["Active", "Suspended"];
 
-// Odoo form-view field: bold label + value, one per row.
-function FieldRow({ label, children }) {
-  return (
-    <div className="grid grid-cols-[minmax(6rem,40%)_1fr] items-baseline gap-3 border-b border-line py-1.5 last:border-0">
-      <dt className="text-sm font-bold text-ink">{label}</dt>
-      <dd className="min-w-0 break-words text-sm text-ink">{children || <span className="text-subtle">—</span>}</dd>
-    </div>
-  );
-}
-
-// Suppliers, Odoo style (same building blocks as Sales / Purchases): control panel -- search,
+// Suppliers on the back-office kit: control panel -- search,
 // Filters by status, Group By status, list <-> kanban, pager -- over a list or kanban view, and the
 // selected supplier in a side sheet with its actions (edit / suspend / activate / its purchase
 // orders). Same queries, mutations and dialogs as before -- presentation only.
 export default function SuppliersPage() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { currentCompanyId } = useCompany();
 
   const [status, setStatus] = useState("");
@@ -91,22 +82,21 @@ export default function SuppliersPage() {
 
   const statusLabel = (value) => t(`procurement.supplier.status.${value.toLowerCase()}`);
   const facets = [
-    status && {
-      id: "status",
-      label: statusLabel(status),
-      onRemove: () => {
-        setStatus("");
-        setPageNumber(1);
-      },
-    },
-    groupBy && { id: "group", label: `${t("odoo.groupBy")}: ${t("procurement.list.groupBy.status")}`, onRemove: () => setGroupBy("") },
+    status && { id: "status", kind: "filter", label: statusLabel(status) },
+    groupBy && { id: "group", kind: "groupBy", label: t("procurement.list.groupBy.status") },
   ].filter(Boolean);
+  const removeFacet = (id) => {
+    if (id === "status") {
+      setStatus("");
+      setPageNumber(1);
+    } else setGroupBy("");
+  };
 
   const columns = [
     { key: "code", header: t("procurement.supplier.code"), render: (supplier) => <span className="text-muted">{supplier.code}</span> },
     { key: "name", header: t("procurement.supplier.name"), render: (supplier) => <span className="font-bold">{supplier.name}</span> },
     { key: "contact", header: t("procurement.supplier.contactPerson"), render: (supplier) => supplier.contactPerson || "—" },
-    { key: "phone", header: t("procurement.supplier.phone"), render: (supplier) => <span className="pos-num">{supplier.phone || "—"}</span> },
+    { key: "phone", header: t("procurement.supplier.phone"), render: (supplier) => <span className="kit-num" dir="ltr">{supplier.phone || "—"}</span> },
     { key: "email", header: t("procurement.supplier.email"), render: (supplier) => supplier.email || "—" },
     { key: "status", header: t("procurement.filters.status"), render: (supplier) => <SupplierStatusBadge status={supplier.status} /> },
   ];
@@ -121,13 +111,11 @@ export default function SuppliersPage() {
   }, [groupBy, suppliers, t]);
 
   const total = page?.totalCount ?? 0;
-  const start = total ? (pageNumber - 1) * PAGE_SIZE + 1 : 0;
-  const end = Math.min(pageNumber * PAGE_SIZE, total);
 
   return (
-    <AppLayout activePath={ROUTES.SUPPLIERS}>
-      <main className="odoo-root space-y-3" dir="rtl">
-        {/* Odoo-style app bar: module name. */}
+    <AppLayout activePath={ROUTES.SUPPLIERS} kit>
+      <main className="space-y-3">
+        {/* App bar: module name. */}
         <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
           <div className="flex items-center gap-2 text-lg font-bold text-ink">
             <Truck size={18} className="text-accent" />
@@ -144,74 +132,55 @@ export default function SuppliersPage() {
         ) : (
           <>
             <ControlPanel
-              breadcrumbs={[t("nav.purchases"), t("procurement.supplier.title")]}
+              breadcrumbs={[{ label: t("nav.purchases") }, { label: t("procurement.supplier.title") }]}
               actions={
                 canManage && (
-                  <button
-                    type="button"
-                    onClick={() => setDialog({ type: "create" })}
-                    className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-bold text-white transition hover:bg-accent-strong"
-                  >
-                    <Plus size={14} />
+                  <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setDialog({ type: "create" })}>
                     {t("procurement.supplier.new")}
-                  </button>
+                  </Button>
                 )
               }
-              search={{ value: searchInput, onChange: setSearchInput, placeholder: t("procurement.supplier.search") }}
-              facets={facets}
-              filters={STATUS_OPTIONS.map((value) => ({
-                id: value,
-                label: statusLabel(value),
-                active: status === value,
-                onToggle: () => {
-                  setStatus((current) => (current === value ? "" : value));
-                  setPageNumber(1);
+              search={{
+                value: searchInput,
+                onChange: setSearchInput,
+                placeholder: t("procurement.supplier.search"),
+                facets,
+                onRemoveFacet: removeFacet,
+                filters: {
+                  options: STATUS_OPTIONS.map((value) => ({ id: value, label: statusLabel(value), active: status === value })),
+                  onToggle: (id) => {
+                    setStatus((current) => (current === id ? "" : id));
+                    setPageNumber(1);
+                  },
                 },
-              }))}
-              groupBy={[
-                {
-                  id: "status",
-                  label: t("procurement.list.groupBy.status"),
-                  active: groupBy === "status",
-                  onSelect: () => setGroupBy((current) => (current ? "" : "status")),
+                groupBy: {
+                  options: [{ id: "status", label: t("procurement.list.groupBy.status"), active: groupBy === "status" }],
+                  onToggle: () => setGroupBy((current) => (current ? "" : "status")),
                 },
-              ]}
-              views={{
-                current: view,
-                onChange: setView,
-                options: [
-                  { id: "list", label: t("odoo.view.list"), icon: List },
-                  { id: "kanban", label: t("odoo.view.kanban"), icon: LayoutGrid },
-                ],
               }}
-              pager={{
-                start,
-                end,
-                total,
-                onPrev: pageNumber > 1 ? () => setPageNumber((current) => current - 1) : undefined,
-                onNext: page && pageNumber < page.totalPages ? () => setPageNumber((current) => current + 1) : undefined,
-              }}
+              views={{ views: ["list", "kanban"], current: view, onChange: setView }}
+              pager={{ page: pageNumber, pageSize: PAGE_SIZE, total, onPageChange: setPageNumber }}
             />
 
             <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
               <div className="min-w-0 flex-1">
-                {suppliersQuery.isLoading && <LoadingState label={t("procurement.loading")} />}
-                {suppliersQuery.isError && (
-                  <ErrorState
-                    title={t("procurement.error.title")}
-                    message={suppliersQuery.error?.message || t("procurement.error.message")}
-                  />
-                )}
-
-                {!suppliersQuery.isLoading && !suppliersQuery.isError && view === "list" && (
+                {view === "list" && (
                   <ListView
                     columns={columns}
                     rows={groups ? undefined : suppliers}
                     groups={groups ?? undefined}
                     getRowKey={(supplier) => supplier.supplierId}
                     onRowClick={(supplier) => setSelectedSupplierId(supplier.supplierId)}
-                    emptyLabel={t("procurement.supplier.empty.message")}
+                    status={suppliersQuery.isLoading ? "loading" : suppliersQuery.isError ? "error" : "ready"}
+                    errorTitle={t("procurement.error.title")}
+                    errorMessage={suppliersQuery.error?.message || t("procurement.error.message")}
+                    emptyTitle={t("procurement.supplier.empty.title")}
+                    emptyMessage={t("procurement.supplier.empty.message")}
                   />
+                )}
+                {view === "kanban" && suppliersQuery.isLoading && <LoadingState label={t("procurement.loading")} />}
+                {view === "kanban" && suppliersQuery.isError && (
+                  <ErrorState title={t("procurement.error.title")} message={suppliersQuery.error?.message || t("procurement.error.message")} />
                 )}
 
                 {!suppliersQuery.isLoading && !suppliersQuery.isError && view === "kanban" && (
@@ -223,7 +192,7 @@ export default function SuppliersPage() {
                         <div key={group.key}>
                           {group.label && (
                             <div className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
-                              {group.label} <span className="pos-num font-normal text-subtle">({group.rows.length})</span>
+                              {group.label} <span className="kit-num font-normal text-subtle" dir="ltr">({group.rows.length})</span>
                             </div>
                           )}
                           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
@@ -232,7 +201,7 @@ export default function SuppliersPage() {
                                 key={supplier.supplierId}
                                 type="button"
                                 onClick={() => setSelectedSupplierId(supplier.supplierId)}
-                                className={`flex items-start gap-3 rounded-xl border bg-surface p-3 text-start shadow-[var(--shadow-surface)] transition hover:border-accent-line hover:bg-hover ${
+                                className={`kit-frame flex items-start gap-3 rounded-lg border bg-surface p-3 text-start shadow-[var(--shadow-surface)] transition hover:border-accent-line hover:bg-hover ${
                                   selectedSupplierId === supplier.supplierId ? "border-accent-line" : "border-line"
                                 }`}
                               >
@@ -252,7 +221,7 @@ export default function SuppliersPage() {
                                   )}
                                   {supplier.phone && (
                                     <span className="flex items-center gap-1 truncate text-xs text-muted">
-                                      <Phone size={12} className="shrink-0" /> <span className="pos-num">{supplier.phone}</span>
+                                      <Phone size={12} className="shrink-0" /> <span className="kit-num" dir="ltr">{supplier.phone}</span>
                                     </span>
                                   )}
                                   {supplier.email && (
@@ -272,79 +241,65 @@ export default function SuppliersPage() {
               </div>
 
               {selectedSupplier && (
-                <aside className="w-full shrink-0 space-y-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow-surface)] xl:w-[380px]">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-xs text-muted">{selectedSupplier.code}</div>
-                      <h2 className="truncate text-xl font-bold text-ink">{selectedSupplier.name}</h2>
-                      <div className="mt-1">
-                        <SupplierStatusBadge status={selectedSupplier.status} />
+                <aside className="kit-frame w-full shrink-0 space-y-3 rounded-lg border border-line bg-surface shadow-[var(--shadow-surface)] xl:w-[400px]">
+                  <SmartButtons
+                    items={[
+                      {
+                        id: "orders",
+                        label: t("procurement.supplier.viewPurchaseOrders"),
+                        count: "→",
+                        icon: ClipboardList,
+                        onClick: () => navigate(`${ROUTES.PURCHASES}?supplierId=${selectedSupplier.supplierId}`),
+                      },
+                    ]}
+                  />
+                  <div className="space-y-3 px-4 pb-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs text-muted">{selectedSupplier.code}</div>
+                        <h2 className="truncate text-xl font-bold text-ink">{selectedSupplier.name}</h2>
+                        <div className="mt-1">
+                          <SupplierStatusBadge status={selectedSupplier.status} />
+                        </div>
                       </div>
+                      <Button size="sm" variant="link" aria-label={t("procurement.actions.back")} icon={<X size={16} />} onClick={() => setSelectedSupplierId(null)} />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSupplierId(null)}
-                      aria-label={t("procurement.actions.back")}
-                      className="rounded-md p-1 text-muted hover:bg-hover hover:text-ink"
-                    >
-                      <X size={18} />
-                    </button>
+
+                    <FieldGrid
+                      fields={[
+                        { id: "contact", label: t("procurement.supplier.contactPerson"), value: selectedSupplier.contactPerson, wide: true },
+                        { id: "phone", label: t("procurement.supplier.phone"), value: selectedSupplier.phone, numeric: true, wide: true },
+                        { id: "email", label: t("procurement.supplier.email"), value: selectedSupplier.email, wide: true },
+                        { id: "tax", label: t("procurement.supplier.taxNumber"), value: selectedSupplier.taxNumber, numeric: true, wide: true },
+                        { id: "address", label: t("procurement.supplier.address"), value: selectedSupplier.address, wide: true },
+                        { id: "note", label: t("procurement.supplier.note"), value: selectedSupplier.note, wide: true },
+                      ]}
+                    />
+
+                    {canManage && (
+                      <div className="flex gap-2">
+                        <Button variant="primary" size="sm" onClick={() => setDialog({ type: "edit", supplier: selectedSupplier })}>
+                          {t("procurement.actions.editSupplier")}
+                        </Button>
+                        {selectedSupplier.status === "Active" ? (
+                          <Button variant="danger" size="sm" onClick={() => setConfirmAction({ type: "suspend", supplier: selectedSupplier })}>
+                            {t("procurement.actions.suspend")}
+                          </Button>
+                        ) : (
+                          <Button size="sm" onClick={() => setConfirmAction({ type: "activate", supplier: selectedSupplier })}>
+                            {t("procurement.actions.activate")}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  <dl>
-                    <FieldRow label={t("procurement.supplier.contactPerson")}>{selectedSupplier.contactPerson}</FieldRow>
-                    <FieldRow label={t("procurement.supplier.phone")}>
-                      {selectedSupplier.phone && <span className="pos-num">{selectedSupplier.phone}</span>}
-                    </FieldRow>
-                    <FieldRow label={t("procurement.supplier.email")}>{selectedSupplier.email}</FieldRow>
-                    <FieldRow label={t("procurement.supplier.taxNumber")}>{selectedSupplier.taxNumber}</FieldRow>
-                    <FieldRow label={t("procurement.supplier.address")}>{selectedSupplier.address}</FieldRow>
-                    <FieldRow label={t("procurement.supplier.note")}>{selectedSupplier.note}</FieldRow>
-                  </dl>
-
-                  <a
-                    href={`${ROUTES.PURCHASES}?supplierId=${selectedSupplier.supplierId}`}
-                    className="odoo-link block rounded-lg border border-line px-3 py-2 text-center text-sm font-bold hover:bg-hover"
-                  >
-                    {t("procurement.supplier.viewPurchaseOrders")}
-                  </a>
-
-                  {canManage && (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDialog({ type: "edit", supplier: selectedSupplier })}
-                        className="flex h-10 flex-1 items-center justify-center rounded-lg bg-accent text-sm font-bold text-white hover:bg-accent-strong"
-                      >
-                        {t("procurement.actions.editSupplier")}
-                      </button>
-                      {selectedSupplier.status === "Active" ? (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmAction({ type: "suspend", supplier: selectedSupplier })}
-                          className="flex h-10 flex-1 items-center justify-center rounded-lg border border-danger bg-danger-soft text-sm font-bold text-danger hover:brightness-110"
-                        >
-                          {t("procurement.actions.suspend")}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmAction({ type: "activate", supplier: selectedSupplier })}
-                          className="flex h-10 flex-1 items-center justify-center rounded-lg border border-success bg-success-soft text-sm font-bold text-success hover:brightness-110"
-                        >
-                          {t("procurement.actions.activate")}
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </aside>
               )}
             </div>
           </>
         )}
 
-        {/* Dialogs live inside <main> so they take the page's Odoo theme (`.odoo-root`); they're
-            fixed overlays, so their position in the tree doesn't affect layout. */}
+        {/* Dialogs are fixed overlays; their position in the tree doesn't affect layout. */}
         {dialog && (
           <SupplierFormDialog
             companyId={currentCompanyId}

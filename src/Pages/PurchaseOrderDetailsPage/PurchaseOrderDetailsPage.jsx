@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, FileText, PackageCheck } from "lucide-react";
+import { PackageCheck, Truck } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
@@ -15,7 +15,6 @@ import {
   usePurchaseOrderDetails,
   useSubmitPurchaseOrder,
 } from "../../features/procurement/hooks/usePurchaseOrders";
-import { PurchaseOrderStatusBadge } from "../../features/procurement/components/PurchaseOrderStatusBadge";
 import { GoodsReceiptDialog } from "../../features/procurement/components/GoodsReceiptDialog";
 import { ConfirmActionDialog } from "../../features/procurement/components/ConfirmActionDialog";
 import {
@@ -24,21 +23,14 @@ import {
   grnNumberDisplay,
   purchaseOrderNumberDisplay,
 } from "../../features/procurement/utils/procurementFormatters";
-import { StatusBar } from "../../shared/components/odoo/StatusBar";
+import {
+  Button, ControlPanel, FieldGrid, FormHeader, FormSheet, ListView, Notebook, SmartButtons, StatusBar, TotalsSummary,
+} from "../../shared/components/kit";
 import { ROUTES, purchaseOrderEditPath } from "../../utils/routes";
 
 const PURCHASES_VIEW_PERMISSION = "Purchases.View";
 const PURCHASES_MANAGE_PERMISSION = "Purchases.Manage";
 const PURCHASES_RECEIVE_PERMISSION = "Purchases.Receive";
-
-function Field({ label, value }) {
-  return (
-    <div className="rounded-xl border border-line bg-raised p-2.5">
-      <div className="text-xs text-subtle">{label}</div>
-      <div className="mt-0.5 text-sm font-bold text-ink">{value ?? "—"}</div>
-    </div>
-  );
-}
 
 function getErrorMessage(error, t) {
   const key = getProcurementErrorMessageKey(error);
@@ -53,6 +45,7 @@ export default function PurchaseOrderDetailsPage() {
   const { currentBranchId } = useBranch();
   const [confirmAction, setConfirmAction] = useState(null); // "submit" | "cancel" | "close"
   const [showReceiveDialog, setShowReceiveDialog] = useState(false);
+  const [tab, setTab] = useState("lines");
 
   const viewPermissionQuery = useHasPermission(currentCompanyId, PURCHASES_VIEW_PERMISSION);
   const managePermissionQuery = useHasPermission(currentCompanyId, PURCHASES_MANAGE_PERMISSION);
@@ -103,230 +96,189 @@ export default function PurchaseOrderDetailsPage() {
     }
   };
 
+  const number = po ? purchaseOrderNumberDisplay(po.purchaseOrderNumber, po.purchaseOrderNumberFormatted) : "—";
+  const toList = () => navigate(ROUTES.PURCHASES);
+  const orderedTotal = po ? po.lines.reduce((sum, line) => sum + Number(line.orderedQuantity), 0) : 0;
+  const receivedTotal = po ? po.lines.reduce((sum, line) => sum + Number(line.receivedQuantity), 0) : 0;
+
+  const lineColumns = po
+    ? [
+        {
+          key: "item",
+          header: t("procurement.po.form.item"),
+          render: (line) => (
+            <span className="font-bold">
+              {line.inventoryItemName}
+              <span className="ms-1 text-xs font-normal text-subtle">({line.inventoryItemCode})</span>
+            </span>
+          ),
+        },
+        { key: "ordered", header: t("procurement.receipt.ordered"), type: "number", fractionDigits: 3, value: (line) => Number(line.orderedQuantity) },
+        { key: "received", header: t("procurement.receipt.previouslyReceived"), type: "number", fractionDigits: 3, value: (line) => Number(line.receivedQuantity) },
+        {
+          key: "remaining",
+          header: t("procurement.receipt.remaining"),
+          type: "number",
+          fractionDigits: 3,
+          value: (line) => Number(line.remainingQuantity),
+          render: (line) => <span className="font-bold text-warning">{line.remainingQuantity}</span>,
+        },
+        { key: "unitCost", header: t("procurement.po.form.unitCost"), type: "currency", value: (line) => Number(line.unitCost), render: (line) => formatMoney(line.unitCost, po.currencyCode, po.currencyMinorUnitDigits ?? undefined) },
+        {
+          key: "lineTotal",
+          header: t("procurement.po.form.lineTotal"),
+          type: "currency",
+          value: (line) => Number(line.lineTotal),
+          render: (line) => <span className="font-bold">{formatMoney(line.lineTotal, po.currencyCode, po.currencyMinorUnitDigits ?? undefined)}</span>,
+        },
+      ]
+    : [];
+
   return (
-    <AppLayout activePath={ROUTES.PURCHASES}>
-      <main className="odoo-root space-y-3" dir="rtl">
-        {/* Odoo-style breadcrumb bar: the parent levels go back to the purchase orders list. */}
-        <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
-          <nav aria-label="breadcrumb" className="flex min-w-0 items-center gap-1.5 text-base">
-            <FileText size={16} className="shrink-0 text-accent" />
-            <button type="button" onClick={() => navigate(ROUTES.PURCHASES)} className="odoo-link hover:underline">
-              {t("nav.purchases")}
-            </button>
-            <span className="text-subtle">/</span>
-            <button type="button" onClick={() => navigate(ROUTES.PURCHASES)} className="odoo-link hover:underline">
-              {t("procurement.po.title")}
-            </button>
-            <span className="text-subtle">/</span>
-            <h1 className="truncate font-bold text-ink">
-              {po ? purchaseOrderNumberDisplay(po.purchaseOrderNumber, po.purchaseOrderNumberFormatted) : "—"}
-            </h1>
-            {po && <PurchaseOrderStatusBadge status={po.status} />}
-          </nav>
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.PURCHASES)}
-            className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-bold text-ink hover:bg-hover"
-          >
-            <ArrowRight size={14} />
-            {t("procurement.actions.back")}
-          </button>
+    <AppLayout activePath={ROUTES.PURCHASES} kit>
+      <main className="space-y-3">
+        <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
+          <div className="flex items-center gap-2 text-lg font-bold text-ink">
+            <Truck size={18} className="text-accent" />
+            {t("nav.purchases")}
+          </div>
         </header>
+        <ControlPanel
+          breadcrumbs={[
+            { label: t("nav.purchases"), onClick: toList },
+            { label: t("procurement.po.title"), onClick: toList },
+            { label: number },
+          ]}
+        />
 
         {!currentCompanyId || !currentBranchId ? (
-          <EmptyState
-            title={t("procurement.companyRequired.title")}
-            message={t("procurement.companyRequired.message")}
-          />
+          <EmptyState title={t("procurement.companyRequired.title")} message={t("procurement.companyRequired.message")} />
         ) : viewPermissionQuery.isLoading ? (
           <LoadingState label={t("procurement.loading")} />
         ) : !viewPermissionQuery.hasPermission ? (
-          <ErrorState
-            title={t("procurement.permissionRequired.title")}
-            message={t("procurement.permissionRequired.message")}
-          />
+          <ErrorState title={t("procurement.permissionRequired.title")} message={t("procurement.permissionRequired.message")} />
         ) : poQuery.isLoading ? (
           <LoadingState label={t("procurement.loading")} />
         ) : poQuery.isError || !po ? (
-          <ErrorState
-            title={t("procurement.po.notFound.title")}
-            message={poQuery.error?.message || t("procurement.po.notFound.message")}
-          />
+          <ErrorState title={t("procurement.po.notFound.title")} message={poQuery.error?.message || t("procurement.po.notFound.message")} />
         ) : (
-          <div className="space-y-4">
-            {/* Odoo-style status bar. PartiallyReceived only appears as a step while it is the
-                current state; Cancelled replaces the pipeline. */}
-            <StatusBar
-              stages={[
-                "Draft",
-                "Submitted",
-                ...(po.status === "PartiallyReceived" ? ["PartiallyReceived"] : []),
-                "Received",
-                "Closed",
-              ].map((stage) => ({ id: stage, label: t(PURCHASE_ORDER_STATUS_LABEL_KEYS[stage]) }))}
-              current={po.status}
-              exception={po.status === "Cancelled" ? t(PURCHASE_ORDER_STATUS_LABEL_KEYS.Cancelled) : null}
+          <div>
+            <FormHeader
+              actions={
+                <>
+                  {canSubmit && (
+                    <Button variant="primary" size="sm" onClick={() => setConfirmAction("submit")}>
+                      {t("procurement.actions.submit")}
+                    </Button>
+                  )}
+                  {canReceiveGoods && (
+                    <Button variant="primary" size="sm" icon={<PackageCheck size={14} />} onClick={() => setShowReceiveDialog(true)}>
+                      {t("procurement.actions.receiveGoods")}
+                    </Button>
+                  )}
+                  {canEdit && (
+                    <Button size="sm" onClick={() => navigate(purchaseOrderEditPath(purchaseOrderId))}>
+                      {t("procurement.actions.edit")}
+                    </Button>
+                  )}
+                  {canClose && (
+                    <Button size="sm" onClick={() => setConfirmAction("close")}>
+                      {t("procurement.actions.close")}
+                    </Button>
+                  )}
+                  {canCancel && (
+                    <Button variant="danger" size="sm" onClick={() => setConfirmAction("cancel")}>
+                      {t("procurement.actions.cancel")}
+                    </Button>
+                  )}
+                </>
+              }
+              status={
+                // PartiallyReceived only appears as a step while it is the current state; Cancelled replaces the pipeline.
+                <StatusBar
+                  stages={["Draft", "Submitted", ...(po.status === "PartiallyReceived" ? ["PartiallyReceived"] : []), "Received", "Closed"].map((stage) => ({
+                    id: stage,
+                    label: t(PURCHASE_ORDER_STATUS_LABEL_KEYS[stage]),
+                  }))}
+                  current={po.status}
+                  exception={po.status === "Cancelled" ? t(PURCHASE_ORDER_STATUS_LABEL_KEYS.Cancelled) : undefined}
+                  label={t("procurement.filters.status")}
+                />
+              }
             />
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                <Field label={t("procurement.po.form.supplier")} value={po.supplierName} />
-                <Field
-                  label={t("procurement.po.form.expectedDelivery")}
-                  value={po.expectedDeliveryDateUtc ? formatDateTime(po.expectedDeliveryDateUtc) : "—"}
+            <FormSheet
+              eyebrow={t("procurement.po.title")}
+              title={<span className="kit-num" dir="ltr">{number}</span>}
+              smartButtons={
+                <SmartButtons
+                  items={[
+                    { id: "receipts", label: t("procurement.receipt.history"), count: receipts.length, icon: PackageCheck, onClick: () => setTab("receipts") },
+                    { id: "progress", label: t("procurement.receipt.progress"), count: `${receivedTotal} / ${orderedTotal}`, icon: Truck, onClick: () => setTab("lines") },
+                  ]}
                 />
-                <Field label={t("procurement.po.created")} value={formatDateTime(po.createdAtUtc)} />
-                <Field
-                  label={t("procurement.po.submitted")}
-                  value={po.submittedAtUtc ? formatDateTime(po.submittedAtUtc) : "—"}
-                />
-              </div>
-              {po.note && (
-                <div className="mt-2 rounded-xl border border-line bg-raised p-2.5 text-sm text-muted">
-                  {po.note}
-                </div>
-              )}
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => navigate(purchaseOrderEditPath(purchaseOrderId))}
-                    className="flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-raised text-sm font-bold text-ink hover:bg-hover"
-                  >
-                    {t("procurement.actions.edit")}
-                  </button>
-                )}
-                {canSubmit && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmAction("submit")}
-                    className="flex h-10 flex-1 items-center justify-center rounded-xl bg-accent text-sm font-bold text-white hover:brightness-110"
-                  >
-                    {t("procurement.actions.submit")}
-                  </button>
-                )}
-                {canReceiveGoods && (
-                  <button
-                    type="button"
-                    onClick={() => setShowReceiveDialog(true)}
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-success text-sm font-bold text-white hover:brightness-110"
-                  >
-                    <PackageCheck size={14} />
-                    {t("procurement.actions.receiveGoods")}
-                  </button>
-                )}
-                {canClose && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmAction("close")}
-                    className="flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-raised text-sm font-bold text-ink hover:bg-hover"
-                  >
-                    {t("procurement.actions.close")}
-                  </button>
-                )}
-                {canCancel && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmAction("cancel")}
-                    className="flex h-10 flex-1 items-center justify-center rounded-xl border border-danger bg-danger-soft text-sm font-bold text-danger hover:brightness-110"
-                  >
-                    {t("procurement.actions.cancel")}
-                  </button>
-                )}
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <h2 className="mb-3 text-sm font-black uppercase tracking-wide text-subtle">
-                {t("procurement.po.form.lines")}
-              </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-start text-subtle">
-                      <th className="pb-2 text-start font-medium">{t("procurement.po.form.item")}</th>
-                      <th className="pb-2 text-start font-medium">{t("procurement.receipt.ordered")}</th>
-                      <th className="pb-2 text-start font-medium">{t("procurement.receipt.previouslyReceived")}</th>
-                      <th className="pb-2 text-start font-medium">{t("procurement.receipt.remaining")}</th>
-                      <th className="pb-2 text-start font-medium">{t("procurement.po.form.unitCost")}</th>
-                      <th className="pb-2 text-start font-medium">{t("procurement.po.form.lineTotal")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {po.lines.map((line) => (
-                      <tr key={line.purchaseOrderLineId} className="border-t border-line">
-                        <td className="py-2.5 font-bold text-ink">
-                          {line.inventoryItemName}
-                          <span className="ms-1 text-xs text-subtle">({line.inventoryItemCode})</span>
-                        </td>
-                        <td className="py-2.5 text-muted">{line.orderedQuantity}</td>
-                        <td className="py-2.5 text-muted">{line.receivedQuantity}</td>
-                        <td className="py-2.5 font-bold text-warning">{line.remainingQuantity}</td>
-                        <td className="py-2.5 text-muted">
-                          {formatMoney(line.unitCost, po.currencyCode, po.currencyMinorUnitDigits ?? undefined)}
-                        </td>
-                        <td className="py-2.5 font-bold text-ink">
-                          {formatMoney(line.lineTotal, po.currencyCode, po.currencyMinorUnitDigits ?? undefined)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-                <span className="text-sm font-bold uppercase tracking-wide text-subtle">
-                  {t("procurement.po.total")}
-                </span>
-                <span className="text-base font-black text-ink">
-                  {formatMoney(po.totalAmount, po.currencyCode, po.currencyMinorUnitDigits ?? undefined)}
-                </span>
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <h2 className="mb-3 text-sm font-black uppercase tracking-wide text-subtle">
-                {t("procurement.receipt.history")}
-              </h2>
-              {receipts.length === 0 ? (
-                <EmptyState
-                  title={t("procurement.receipt.empty.title")}
-                  message={t("procurement.receipt.empty.message")}
-                />
-              ) : (
-                <div className="space-y-2">
-                  {receipts.map((receipt) => (
-                    <div
-                      key={receipt.purchaseGoodsReceiptId}
-                      className="rounded-xl border border-line bg-raised p-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-black text-ink">
-                          {grnNumberDisplay(receipt.grnNumber, receipt.grnNumberFormatted)}
-                        </span>
-                        <span className="text-xs text-subtle">{formatDateTime(receipt.receivedAtUtc)}</span>
+              }
+            >
+              <FieldGrid
+                fields={[
+                  { id: "supplier", label: t("procurement.po.form.supplier"), value: po.supplierName },
+                  { id: "expected", label: t("procurement.po.form.expectedDelivery"), value: po.expectedDeliveryDateUtc ? formatDateTime(po.expectedDeliveryDateUtc) : "" },
+                  { id: "created", label: t("procurement.po.created"), value: formatDateTime(po.createdAtUtc) },
+                  { id: "submitted", label: t("procurement.po.submitted"), value: po.submittedAtUtc ? formatDateTime(po.submittedAtUtc) : "" },
+                  ...(po.note ? [{ id: "note", label: t("procurement.po.form.note"), value: po.note, wide: true }] : []),
+                ]}
+              />
+              <Notebook
+                activeTab={tab}
+                onTabChange={setTab}
+                tabs={[
+                  {
+                    id: "lines",
+                    label: t("procurement.po.form.lines"),
+                    content: (
+                      <div className="space-y-3">
+                        <ListView columns={lineColumns} rows={po.lines} getRowKey={(line) => line.purchaseOrderLineId} />
+                        <div className="flex justify-end">
+                          <TotalsSummary rows={[]} total={{ label: t("procurement.po.total"), value: <span className="kit-num" dir="ltr">{formatMoney(po.totalAmount, po.currencyCode, po.currencyMinorUnitDigits ?? undefined)}</span> }} />
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs text-muted">
-                        {receipt.inventoryLocationId
-                          ? `${receipt.inventoryLocationCode} — ${receipt.inventoryLocationName}`
-                          : t("procurement.receipt.notInventoryTracked")}
-                      </div>
-                      <div className="mt-2 space-y-1">
-                        {receipt.lines.map((line) => (
-                          <div
-                            key={line.purchaseOrderLineId}
-                            className="flex items-center justify-between text-xs text-muted"
-                          >
-                            <span>{line.inventoryItemName}</span>
-                            <span className="font-bold text-success">+{line.receivedQuantity}</span>
-                          </div>
-                        ))}
-                      </div>
-                      {receipt.note && <p className="mt-2 text-xs text-subtle">{receipt.note}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+                    ),
+                  },
+                  {
+                    id: "receipts",
+                    label: `${t("procurement.receipt.history")} (${receipts.length})`,
+                    content:
+                      receipts.length === 0 ? (
+                        <EmptyState title={t("procurement.receipt.empty.title")} message={t("procurement.receipt.empty.message")} />
+                      ) : (
+                        <div className="space-y-2">
+                          {receipts.map((receipt) => (
+                            <div key={receipt.purchaseGoodsReceiptId} className="rounded-lg border border-line p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="kit-num text-sm font-black text-ink" dir="ltr">{grnNumberDisplay(receipt.grnNumber, receipt.grnNumberFormatted)}</span>
+                                <span className="text-xs text-subtle">{formatDateTime(receipt.receivedAtUtc)}</span>
+                              </div>
+                              <div className="mt-1 text-xs text-muted">
+                                {receipt.inventoryLocationId
+                                  ? `${receipt.inventoryLocationCode} — ${receipt.inventoryLocationName}`
+                                  : t("procurement.receipt.notInventoryTracked")}
+                              </div>
+                              <div className="mt-2 space-y-1">
+                                {receipt.lines.map((line) => (
+                                  <div key={line.purchaseOrderLineId} className="flex items-center justify-between text-xs text-muted">
+                                    <span>{line.inventoryItemName}</span>
+                                    <span className="kit-num font-bold text-success" dir="ltr">+{line.receivedQuantity}</span>
+                                  </div>
+                                ))}
+                              </div>
+                              {receipt.note && <p className="mt-2 text-xs text-subtle">{receipt.note}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      ),
+                  },
+                ]}
+              />
+            </FormSheet>
           </div>
         )}
 
