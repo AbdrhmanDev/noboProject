@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ document: null, saves: [], posts: 0, foodCost: null, card: null, prices: null }));
+const state = vi.hoisted(() => ({ suggested: null, document: null, saves: [], posts: 0, foodCost: null, card: null, prices: null }));
 
 vi.mock("../../../i18n/I18nContext", () => ({
   useI18n: () => ({ t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key), lang: "ar" }),
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 vi.mock("../hooks/useInventory", () => ({
   useInventoryLocations: () => ({ data: [{ inventoryLocationId: "loc", name: "Main", code: "MAIN", isDefault: true, status: "Active" }], isLoading: false }),
 }));
@@ -14,11 +14,11 @@ vi.mock("../api/inventoryPhase1Api", async (importOriginal) => ({
   ...(await importOriginal()),
   useValuation: () => ({ data: state.document, isLoading: false, isError: false }),
   useValuations: () => ({ data: [], isLoading: false, isError: false }),
-  useValuationMutation: (_c, _b, run) => ({ isPending: false, mutate: (args, options) => Promise.resolve(run(args)).then(() => options?.onSuccess?.()) }),
+  useValuationMutation: (_c, _b, run) => ({ isPending: false, mutate: (args, options) => Promise.resolve(run(args)).then((result) => options?.onSuccess?.(result)) }),
   inventoryPhase1Api: {
     saveValuation: async (_c, _b, _id, body) => state.saves.push(body),
     postValuation: async () => (state.posts += 1),
-    suggestValuation: async () => {},
+    suggestValuation: async () => state.suggested,
   },
   useFoodCost: () => ({ data: state.foodCost, isLoading: false, isError: false }),
   useRecipeCosts: () => ({ data: { variants: [], modifiers: [] }, isLoading: false, isError: false }),
@@ -27,6 +27,7 @@ vi.mock("../api/inventoryPhase1Api", async (importOriginal) => ({
   useSetStandardCost: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 
+import { toast } from "sonner";
 import { InventoryValuationForm } from "./InventoryValuationViews";
 import { InventoryReportsView } from "./InventoryReportsView";
 import { InventoryItemForm } from "./InventoryItemForm";
@@ -61,6 +62,42 @@ describe("opening valuation form", () => {
     fireEvent.click(post);
     await vi.waitFor(() => expect(state.posts).toBe(1));
     expect(state.saves[0].lines).toEqual([{ inventoryItemId: "salt", unitCost: 1.25, source: "Manual" }]);
+  });
+
+  it("suggest costs with nothing to suggest says so and highlights every empty line", async () => {
+    state.document = doc("Draft", [line("bun", 0.5, "Manual"), line("salt", null, "None"), line("oil", null, "None")]);
+    state.suggested = state.document; // no receipt, no standard cost: unchanged
+    render(<InventoryValuationForm companyId="c1" branchId="b1" documentId="v1" canAdjust />);
+    expect(screen.getByLabelText("inventory.phase1.col.unitCost salt").closest("tr").className).not.toContain("bg-warning-soft");
+
+    fireEvent.click(screen.getByText("inventory.phase1.suggest").closest("button"));
+    const message = 'inventory.phase1.suggestNone {"missing":2}';
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe(message));
+    expect(toast.warning).toHaveBeenCalledWith(message);
+    expect(screen.getByLabelText("inventory.phase1.col.unitCost salt").closest("tr").className).toContain("bg-warning-soft");
+    expect(screen.getByLabelText("inventory.phase1.col.unitCost oil").closest("tr").className).toContain("bg-warning-soft");
+    expect(screen.getByLabelText("inventory.phase1.col.unitCost bun").closest("tr").className).not.toContain("bg-warning-soft");
+  });
+
+  it("suggest costs reports how many lines got a cost and how many are left to type", async () => {
+    toast.warning.mockClear();
+    toast.success.mockClear();
+    state.document = doc("Draft", [line("bun", null, "None"), line("salt", null, "None"), line("oil", null, "None")]);
+    state.suggested = doc("Draft", [line("bun", 0.5, "LastPurchase"), line("salt", 2, "StandardCost"), line("oil", null, "None")]);
+    render(<InventoryValuationForm companyId="c1" branchId="b1" documentId="v1" canAdjust />);
+    fireEvent.click(screen.getByText("inventory.phase1.suggest").closest("button"));
+    const message = 'inventory.phase1.suggestPartial {"count":2,"missing":1}';
+    await vi.waitFor(() => expect(toast.warning).toHaveBeenCalledWith(message));
+    expect(screen.getByRole("status").textContent).toBe(message);
+  });
+
+  it("suggest costs that fills every line is a success", async () => {
+    toast.success.mockClear();
+    state.document = doc("Draft", [line("bun", null, "None")]);
+    state.suggested = doc("Draft", [line("bun", 0.5, "LastPurchase")]);
+    render(<InventoryValuationForm companyId="c1" branchId="b1" documentId="v1" canAdjust />);
+    fireEvent.click(screen.getByText("inventory.phase1.suggest").closest("button"));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('inventory.phase1.suggestDone {"count":1}'));
   });
 
   it("a posted valuation is read-only", () => {

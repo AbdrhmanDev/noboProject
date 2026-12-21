@@ -1868,6 +1868,11 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- valuation: suggest feedback ----
+    "inventory.phase1.suggestDone": "اتقترحت تكلفة لـ {count} صنف.",
+    "inventory.phase1.suggestPartial": "اتقترحت تكلفة لـ {count} صنف؛ {missing} صنف مالهمش سعر شراء ولا تكلفة معيارية — اكتبها بإيدك.",
+    "inventory.phase1.suggestNone": "مفيش تكلفة تتقترح: {missing} صنف مالهمش سعر شراء ولا تكلفة معيارية — اكتبها بإيدك.",
+    "inventory.phase1.suggestNothingMissing": "كل السطور ليها تكلفة بالفعل.",
     // ---- Inventory configuration (kit) ----
     "inventory.admin.title": "إعدادات المخزون",
     "inventory.admin.tabs.items": "الأصناف",
@@ -6381,6 +6386,11 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- valuation: suggest feedback ----
+    "inventory.phase1.suggestDone": "Suggested costs for {count} items.",
+    "inventory.phase1.suggestPartial": "Suggested costs for {count} items; {missing} have no purchase price or standard cost — enter them manually.",
+    "inventory.phase1.suggestNone": "No costs to suggest: {missing} items have no purchase price or standard cost — enter them manually.",
+    "inventory.phase1.suggestNothingMissing": "Every line already has a cost.",
     // ---- Inventory configuration (kit) ----
     "inventory.admin.title": "Inventory configuration",
     "inventory.admin.tabs.items": "Items",
@@ -10607,6 +10617,11 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- valuation: suggest feedback ----
+    "inventory.phase1.suggestDone": "Se sugirieron costes para {count} artículos.",
+    "inventory.phase1.suggestPartial": "Se sugirieron costes para {count} artículos; {missing} no tienen precio de compra ni coste estándar: introdúcelos a mano.",
+    "inventory.phase1.suggestNone": "No hay costes que sugerir: {missing} artículos no tienen precio de compra ni coste estándar: introdúcelos a mano.",
+    "inventory.phase1.suggestNothingMissing": "Todas las líneas ya tienen coste.",
     // ---- Inventory configuration (kit) ----
     "inventory.admin.title": "Configuración de inventario",
     "inventory.admin.tabs.items": "Artículos",
@@ -14054,6 +14069,11 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- valuation: suggest feedback ----
+    "inventory.phase1.suggestDone": "Kosten für {count} Artikel vorgeschlagen.",
+    "inventory.phase1.suggestPartial": "Kosten für {count} Artikel vorgeschlagen; {missing} haben weder Einkaufspreis noch Standardkosten – bitte manuell eingeben.",
+    "inventory.phase1.suggestNone": "Keine Kosten vorzuschlagen: {missing} Artikel haben weder Einkaufspreis noch Standardkosten – bitte manuell eingeben.",
+    "inventory.phase1.suggestNothingMissing": "Alle Zeilen haben bereits Kosten.",
     // ---- Inventory configuration (kit) ----
     "inventory.admin.title": "Lagerkonfiguration",
     "inventory.admin.tabs.items": "Artikel",

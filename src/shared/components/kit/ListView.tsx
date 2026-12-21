@@ -40,6 +40,8 @@ export type ListViewProps<T> = {
   selectedKeys?: ReadonlySet<string>;
   onSelectionChange?: (keys: Set<string>) => void;
   onRowClick?: (row: T) => void;
+  /** Extra classes for one row, e.g. a warning tint on a row that still needs input. */
+  getRowClassName?: (row: T) => string | undefined;
   status?: "ready" | "loading" | "error";
   /** Footer row with the sum of every `total` column. */
   showTotals?: boolean;
@@ -74,6 +76,7 @@ export function ListView<T>({
   selectedKeys,
   onSelectionChange,
   onRowClick,
+  getRowClassName,
   status = "ready",
   showTotals = false,
   fill = false,
@@ -140,7 +143,7 @@ export function ListView<T>({
         onKeyDown={interactive ? onKeyDown : undefined}
         className={`kit-row border-b border-line last:border-b-0 ${isSelected ? "bg-accent-soft" : ""} ${
           onRowClick ? "cursor-pointer transition-colors hover:bg-hover" : ""
-        }`}
+        } ${getRowClassName?.(row) ?? ""}`}
       >
         {selectable && (
           <td className="w-9 px-3 py-1.5" onClick={(event) => event.stopPropagation()}>

@@ -143,6 +143,33 @@ export function InventoryValuationForm({ companyId, branchId, documentId, canAdj
     return inventoryPhase1Api.postValuation(companyId, branchId, documentId);
   });
 
+  // "Suggest costs" always answers: how many empty lines got a cost, and how many still need one typed (those rows are
+  // highlighted until filled). The server fills only lines without a cost, from the last purchase receipt, else the standard cost.
+  const [suggestion, setSuggestion] = useState(null);
+  const suggestCosts = () => {
+    const emptyBefore = new Set((document?.lines ?? []).filter((line) => line.unitCost === null || line.unitCost === undefined).map((line) => line.inventoryItemId));
+    suggest.mutate(undefined, {
+      onError,
+      onSuccess: (updated) => {
+        const after = updated?.lines ?? [];
+        const suggested = after.filter((line) => emptyBefore.has(line.inventoryItemId) && line.unitCost !== null && line.unitCost !== undefined).length;
+        const remaining = after.filter((line) => line.unitCost === null || line.unitCost === undefined).length;
+        const message =
+          emptyBefore.size === 0
+            ? t("inventory.phase1.suggestNothingMissing")
+            : suggested === 0
+              ? t("inventory.phase1.suggestNone", { missing: remaining })
+              : remaining === 0
+                ? t("inventory.phase1.suggestDone", { count: suggested })
+                : t("inventory.phase1.suggestPartial", { count: suggested, missing: remaining });
+        setSuggestion({ message, warn: remaining > 0 });
+        if (remaining > 0) toast.warning(message);
+        else toast.success(message);
+      },
+    });
+  };
+  const isEmptyCost = (line) => String(costs[line.inventoryItemId] ?? "").trim() === "";
+
   const saveChanges = () =>
     save.mutate({ lines: dirtyLines, note: noteChanged ? note : undefined }, { onSuccess: done(t("inventory.phase1.saved")), onError });
   const removeLine = (itemId) => save.mutate({ removeInventoryItemIds: [itemId] }, { onError });
@@ -260,7 +287,7 @@ export function InventoryValuationForm({ companyId, branchId, documentId, canAdj
                       loading={suggest.isPending}
                       disabled={dirtyLines.length > 0}
                       title={dirtyLines.length > 0 ? t("inventory.phase1.saveFirst") : undefined}
-                      onClick={() => suggest.mutate(undefined, { onError })}
+                      onClick={suggestCosts}
                     >
                       {t("inventory.phase1.suggest")}
                     </Button>
@@ -285,11 +312,20 @@ export function InventoryValuationForm({ companyId, branchId, documentId, canAdj
                 ]}
               />
               {invalid && <div className="text-sm text-danger">{t("inventory.phase1.unitCostInvalid")}</div>}
+              {isDraft && suggestion && (
+                <div
+                  role="status"
+                  className={`rounded-lg border px-3 py-2 text-sm ${suggestion.warn ? "border-warning bg-warning-soft text-warning" : "border-accent-line bg-accent-soft text-accent"}`}
+                >
+                  {suggestion.message}
+                </div>
+              )}
               {isDraft && missing > 0 && <div className="text-sm text-warning">{t("inventory.phase1.missingCosts", { count: missing })}</div>}
               <ListView
                 columns={columns}
                 rows={document.lines}
                 getRowKey={(line) => line.inventoryItemId}
+                getRowClassName={(line) => (isDraft && suggestion && isEmptyCost(line) ? "bg-warning-soft" : undefined)}
                 emptyTitle={t("inventory.phase1.noLinesTitle")}
                 emptyMessage={t("inventory.phase1.noLinesMessage")}
               />
