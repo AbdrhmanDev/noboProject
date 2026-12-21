@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { CompactTable, ControlPanel, FieldInput, KpiTile, ListView, StatusBadge, formatNumber } from "../../../shared/components/kit";
 import { useFoodCost, useRecipeCosts } from "../api/inventoryPhase1Api";
+import { CountHistoryReport, InTransitReport, PriceVarianceReport, UsageVarianceReport, WasteReport } from "./InventoryAnalysisReports";
 
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
 const percent = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 2)}%`);
@@ -199,7 +200,9 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
   );
 }
 
-const REPORTS = ["foodCost", "recipeCost"];
+const REPORTS = ["foodCost", "recipeCost", "usage", "waste", "price", "counts", "transit"];
+const ANALYSIS = { usage: UsageVarianceReport, waste: WasteReport, price: PriceVarianceReport, counts: CountHistoryReport, transit: InTransitReport };
+const reportLabel = (id) => (ANALYSIS[id] ? `inventory.analysis.report.${id}` : `inventory.phase1.report.${id}`);
 
 export function InventoryReportsView({ companyId, branchId, currencyCode = "" }) {
   const { t } = useI18n();
@@ -207,9 +210,9 @@ export function InventoryReportsView({ companyId, branchId, currencyCode = "" })
   return (
     <div className="space-y-3">
       <ControlPanel
-        breadcrumbs={[{ label: t("nav.inventory") }, { label: t("inventory.tabs.reports") }, { label: t(`inventory.phase1.report.${report}`) }]}
+        breadcrumbs={[{ label: t("nav.inventory") }, { label: t("inventory.tabs.reports") }, { label: t(reportLabel(report)) }]}
         actions={
-          <span className="flex gap-1" role="group" aria-label={t("inventory.tabs.reports")}>
+          <span className="flex flex-wrap gap-1" role="group" aria-label={t("inventory.tabs.reports")}>
             {REPORTS.map((id) => (
               <button
                 key={id}
@@ -218,13 +221,18 @@ export function InventoryReportsView({ companyId, branchId, currencyCode = "" })
                 onClick={() => setReport(id)}
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${report === id ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover"}`}
               >
-                {t(`inventory.phase1.report.${id}`)}
+                {t(reportLabel(id))}
               </button>
             ))}
           </span>
         }
       />
-      {report === "foodCost" ? (
+      {ANALYSIS[report] ? (
+        (() => {
+          const Report = ANALYSIS[report];
+          return <Report companyId={companyId} branchId={branchId} currencyCode={currencyCode} />;
+        })()
+      ) : report === "foodCost" ? (
         <FoodCostReport companyId={companyId} branchId={branchId} currencyCode={currencyCode} />
       ) : (
         <RecipeCostReport companyId={companyId} branchId={branchId} currencyCode={currencyCode} />
