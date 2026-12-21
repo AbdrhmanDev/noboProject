@@ -6,6 +6,7 @@ import { purchaseOrderQueryKeys } from "../../procurement/hooks/usePurchaseOrder
 import { useEdgeAgents } from "../../devices/hooks/useEdgeAgents";
 import { useAllOpenKitchenTickets, useOperationalKitchenStations } from "../../kitchen/hooks/useKitchen";
 import { useInventoryLocations, useInventoryLocationStock } from "../../inventory/hooks/useInventory";
+import { useTransferAttention } from "../../inventory/api/inventoryTransfersApi";
 import { ROUTES } from "../../../utils/routes";
 import { lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
 import { statusOf } from "./useDashboardSales";
@@ -55,6 +56,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
   const stationList = useMemo(() => stations.data ?? [], [stations.data]);
   const tickets = useAllOpenKitchenTickets(companyId, branchId, stationList, blocks.kitchenLate && stationList.length > 0, REFRESH_MS);
   const stock = useOutOfStock(companyId, branchId, blocks.stock);
+  const transfers = useTransferAttention(companyId, branchId, Boolean(blocks.transfers));
 
   const used = [
     blocks.shifts && shifts,
@@ -64,6 +66,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     // The open tickets (one query per station) read as one: loading until the first answer, failed if any failed.
     blocks.kitchenLate && stationList.length > 0 && { isError: tickets.failedCount > 0, data: tickets.isLoading ? undefined : true },
     ...(blocks.stock ? stock.queries : []),
+    blocks.transfers && transfers,
   ].filter(Boolean);
 
   const items = [
@@ -72,6 +75,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.shifts && { key: "longShifts", count: longOpenShifts(shifts.data?.items, nowMs), to: ROUTES.POS_SHIFT_HISTORY, tone: "warning" },
     blocks.stock && { key: "negativeStock", count: stock.negative, to: ROUTES.INVENTORY, tone: "danger" },
     blocks.stock && { key: "outOfStock", count: stock.count, to: ROUTES.INVENTORY, tone: "warning" },
+    blocks.transfers && { key: "lateTransfers", count: transfers.data?.overdueCount ?? 0, hours: transfers.data?.transitAlertHours, to: `${ROUTES.INVENTORY}?tab=transfers`, tone: "warning" },
     blocks.purchases && { key: "awaitingReceipt", count: purchases.data ?? 0, to: ROUTES.PURCHASES, tone: "info" },
   ].filter((item) => item && item.count > 0);
 

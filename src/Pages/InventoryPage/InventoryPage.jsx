@@ -17,6 +17,7 @@ import { InventoryValuationForm, InventoryValuationList } from "../../features/i
 import { InventoryReportsView } from "../../features/inventory/components/InventoryReportsView";
 import { InventoryCountCreate, InventoryCountForm, InventoryCountList } from "../../features/inventory/components/InventoryCountViews";
 import { InventoryWasteCreate, InventoryWasteForm, InventoryWasteList } from "../../features/inventory/components/InventoryWasteViews";
+import { InventoryTransferCreate, InventoryTransferForm, InventoryTransferList } from "../../features/inventory/components/InventoryTransferViews";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
@@ -24,6 +25,7 @@ const INVENTORY_ADJUST_STOCK_PERMISSION = "Inventory.AdjustStock";
 const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
 const INVENTORY_COUNT_PERMISSION = "Inventory.Count";
 const INVENTORY_RECORD_WASTE_PERMISSION = "Inventory.RecordWaste";
+const INVENTORY_TRANSFER_PERMISSION = "Inventory.Transfer";
 const TAB_IDS = INVENTORY_TABS.map(([id]) => id);
 
 // Inventory, on the back-office kit. The tab, an open item (?item=&location=) and an open valuation (?valuation=) live in the
@@ -40,6 +42,7 @@ export default function InventoryPage() {
   const valuationId = searchParams.get("valuation");
   const countId = searchParams.get("count");
   const wasteId = searchParams.get("waste");
+  const transferId = searchParams.get("transfer");
 
   const navigate = (next) => {
     const params = new URLSearchParams();
@@ -63,14 +66,16 @@ export default function InventoryPage() {
   const configurePermissionQuery = useHasPermission(currentCompanyId, INVENTORY_CONFIGURE_PERMISSION);
   const countPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_COUNT_PERMISSION);
   const wastePermissionQuery = useHasPermission(currentCompanyId, INVENTORY_RECORD_WASTE_PERMISSION);
+  const transferPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_TRANSFER_PERMISSION);
   const ready = Boolean(currentCompanyId) && Boolean(currentBranchId);
   const canView = ready && !viewPermissionQuery.isLoading && viewPermissionQuery.hasPermission;
   const canAdjust = ready && !adjustPermissionQuery.isLoading && adjustPermissionQuery.hasPermission;
   const canConfigure = ready && !configurePermissionQuery.isLoading && configurePermissionQuery.hasPermission;
   const canCount = ready && !countPermissionQuery.isLoading && countPermissionQuery.hasPermission;
   const canRecordWaste = ready && !wastePermissionQuery.isLoading && wastePermissionQuery.hasPermission;
-  // Without Inventory.View: a counter sees the counts, a waste recorder the waste -- nothing else.
-  const limitedTabs = INVENTORY_TABS.filter(([id]) => (id === "counts" && canCount) || (id === "waste" && canRecordWaste));
+  const canTransfer = ready && !transferPermissionQuery.isLoading && transferPermissionQuery.hasPermission;
+  // Without Inventory.View: a counter sees the counts, a waste recorder the waste, a storekeeper the transfers -- nothing else.
+  const limitedTabs = INVENTORY_TABS.filter(([id]) => (id === "counts" && canCount) || (id === "waste" && canRecordWaste) || (id === "transfers" && canTransfer));
   const limited = !canView && limitedTabs.length > 0;
   const tab = limited ? (limitedTabs.some(([id]) => id === requestedOrDefault) ? requestedOrDefault : limitedTabs[0][0]) : requestedOrDefault;
 
@@ -83,7 +88,7 @@ export default function InventoryPage() {
   };
 
   // List screens keep their header still and scroll only the list; forms and dashboards scroll as a page.
-  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId) || (tab === "counts" && !countId) || (tab === "waste" && !wasteId);
+  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId) || (tab === "counts" && !countId) || (tab === "waste" && !wasteId) || (tab === "transfers" && !transferId);
 
   const body = () => {
     if (tab === "overview")
@@ -161,6 +166,14 @@ export default function InventoryPage() {
       );
     if (tab === "waste")
       return <InventoryWasteList companyId={currentCompanyId} branchId={currentBranchId} canRecord={canRecordWaste || canAdjust} onOpen={(waste) => navigate({ tab: "waste", waste })} />;
+    if (tab === "transfers" && transferId === "new")
+      return <InventoryTransferCreate companyId={currentCompanyId} branchId={currentBranchId} onCreated={(transfer) => navigate({ tab: "transfers", transfer })} onBack={() => navigate({ tab: "transfers" })} />;
+    if (tab === "transfers" && transferId)
+      return (
+        <InventoryTransferForm companyId={currentCompanyId} branchId={currentBranchId} documentId={transferId} currencyCode={currencyCode} onBack={() => navigate({ tab: "transfers" })} />
+      );
+    if (tab === "transfers")
+      return <InventoryTransferList companyId={currentCompanyId} branchId={currentBranchId} canTransfer={canTransfer} onOpen={(transfer) => navigate({ tab: "transfers", transfer })} />;
     if (tab === "reports") return <InventoryReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={currencyCode} />;
     return (
       <InventoryLedgerPanel
@@ -186,9 +199,9 @@ export default function InventoryPage() {
 
         {!ready ? (
           <EmptyState title={t("inventory.gate.companyRequired.title")} message={t("inventory.gate.companyRequired.message")} />
-        ) : viewPermissionQuery.isLoading || countPermissionQuery.isLoading || wastePermissionQuery.isLoading ? (
+        ) : viewPermissionQuery.isLoading || countPermissionQuery.isLoading || wastePermissionQuery.isLoading || transferPermissionQuery.isLoading ? (
           <LoadingState label={t("inventory.gate.checkingPermissions")} />
-        ) : !canView && !canCount && !canRecordWaste ? (
+        ) : !canView && !canCount && !canRecordWaste && !canTransfer ? (
           <ErrorState title={t("inventory.gate.permissionRequired.title")} message={t("inventory.gate.permissionRequired.message")} />
         ) : (
           body()

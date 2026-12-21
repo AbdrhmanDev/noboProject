@@ -1,4 +1,4 @@
-export const INVENTORY_TRANSACTION_TYPES = ["ManualAdjustment", "SalesConsumption", "SalesReversal", "CountAdjustment", "Waste"];
+export const INVENTORY_TRANSACTION_TYPES = ["ManualAdjustment", "SalesConsumption", "SalesReversal", "CountAdjustment", "Waste", "TransferOut", "TransferIn"];
 
 export function getTransactionTypeLabel(type) {
   if (type === "ManualAdjustment") return "Manual Adjustment";
@@ -13,6 +13,8 @@ export function getTransactionTypeTone(type) {
   if (type === "SalesReversal") return "text-success";
   if (type === "CountAdjustment") return "text-accent";
   if (type === "Waste") return "text-danger";
+  if (type === "TransferOut") return "text-warning";
+  if (type === "TransferIn") return "text-success";
   return "text-muted";
 }
 

@@ -21,9 +21,11 @@ export function dashboardBlocks(access) {
     edgeAgents: can("EdgeAgents.View"),
     compliance: can("Compliance.Manage"),
     stock: owns(ENTITLEMENT_INVENTORY) && can("Inventory.View"),
+    // Inventory Phase 2, step 3: transfers in transit too long (for the sending and the receiving branch).
+    transfers: owns(ENTITLEMENT_INVENTORY) && (can("Inventory.View") || can("Inventory.Transfer")),
   };
 }
 
 /** Is there anything at all for the "needs attention" block to check? (approvals are counted separately) */
 export const hasAttentionSources = (blocks) =>
-  blocks.sales || blocks.kitchenLate || blocks.shifts || blocks.purchases || blocks.edgeAgents || blocks.compliance || blocks.stock;
+  blocks.sales || blocks.kitchenLate || blocks.shifts || blocks.purchases || blocks.edgeAgents || blocks.compliance || blocks.stock || blocks.transfers;

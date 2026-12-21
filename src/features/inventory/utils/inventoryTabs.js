@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardCheck, Coins, History, LayoutDashboard, PackageSearch, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeftRight, BarChart3, ClipboardCheck, Coins, History, LayoutDashboard, PackageSearch, Trash2, Undo2 } from "lucide-react";
 
 // The Inventory module's menu: [id, label key, icon].
 export const INVENTORY_TABS = [
@@ -7,6 +7,7 @@ export const INVENTORY_TABS = [
   ["ledger", "inventory.tabs.ledger", History],
   ["counts", "inventory.tabs.counts", ClipboardCheck],
   ["waste", "inventory.tabs.waste", Trash2],
+  ["transfers", "inventory.tabs.transfers", ArrowLeftRight],
   ["valuation", "inventory.tabs.valuation", Coins],
   ["reports", "inventory.tabs.reports", BarChart3],
   ["refunds", "inventory.tabs.refunds", Undo2],

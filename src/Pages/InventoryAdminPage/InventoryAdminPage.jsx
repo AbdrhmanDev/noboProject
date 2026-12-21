@@ -10,7 +10,7 @@ import { InventoryItemsPanel } from "../../features/inventory/components/Invento
 import { InventoryLocationsPanel } from "../../features/inventory/components/InventoryLocationsPanel";
 import { ConsumptionRulesPanel } from "../../features/inventory/components/ConsumptionRulesPanel";
 import { InventorySettingsPanel } from "../../features/inventory/components/InventoryPhase0Panels";
-import { CountThresholdsField, InventoryCategoriesPanel } from "../../features/inventory/components/InventoryCategoryPanels";
+import { CountThresholdsField, InventoryCategoriesPanel, TransitAlertField } from "../../features/inventory/components/InventoryCategoryPanels";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
@@ -78,6 +78,7 @@ export default function InventoryAdminPage() {
           <div className="space-y-3">
             <InventorySettingsPanel companyId={currentCompanyId} canConfigure={canConfigure} />
             <CountThresholdsField companyId={currentCompanyId} canConfigure={canConfigure} />
+            <TransitAlertField companyId={currentCompanyId} canConfigure={canConfigure} />
           </div>
         ) : (
           <ConsumptionRulesPanel companyId={currentCompanyId} canView={canView} canConfigure={canConfigure} />

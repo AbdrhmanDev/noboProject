@@ -32,6 +32,13 @@ describe("dashboardBlocks", () => {
     expect(dashboardBlocks(access({ ...all, permissions: [] })).kitchen).toBe(false);
   });
 
+  it("late transfers need Inventory with View or Transfer (a storekeeper sees them for both sides)", () => {
+    expect(dashboardBlocks(access({ permissions: ["Inventory.Transfer"], entitlements: ["INVENTORY"] })).transfers).toBe(true);
+    expect(dashboardBlocks(access({ permissions: ["Inventory.View"], entitlements: ["INVENTORY"] })).transfers).toBe(true);
+    expect(dashboardBlocks(access({ permissions: ["Inventory.Transfer"] })).transfers).toBe(false);
+    expect(hasAttentionSources(dashboardBlocks(access({ permissions: ["Inventory.Transfer"], entitlements: ["INVENTORY"] })))).toBe(true);
+  });
+
   it("each attention source follows its own page", () => {
     const blocks = dashboardBlocks(
       access({ permissions: ["Pos.View", "Purchases.View", "EdgeAgents.View", "Compliance.Manage", "Inventory.View"], entitlements: ["POS"] }),

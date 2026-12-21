@@ -208,7 +208,7 @@ export default function App() {
               <Route path={ROUTES.CRM_UPSELL} element={featurePage(<CrmUpsellPage />, FEATURE_CRM)} />
               <Route path={ROUTES.CRM_SUPPORT} element={featurePage(<CrmSupportPage />, FEATURE_CRM)} />
               <Route path={ROUTES.PLATFORM_REGISTRATION_DETAILS} element={protectedPage(<RegistrationDetailsPage />)} />
-              <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permissions: ["Inventory.View", "Inventory.Count", "Inventory.RecordWaste"], entitlement: ENTITLEMENT_INVENTORY })} />
+              <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permissions: ["Inventory.View", "Inventory.Count", "Inventory.RecordWaste", "Inventory.Transfer"], entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_COUNT_SHEET} element={accessGatedPage(<InventoryCountSheetPage />, { permission: "Inventory.Count", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.CUSTOMERS} element={accessGatedPage(<CustomersPage />, { permission: CUSTOMERS_VIEW_PERMISSION })} />

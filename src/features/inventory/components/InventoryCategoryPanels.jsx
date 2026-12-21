@@ -5,6 +5,7 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { Button, ControlPanel, FieldInput, ListView, StatusBadge } from "../../../shared/components/kit";
 import { useInventorySettings } from "../api/inventoryPhase0Api";
 import { inventoryCountsApi, useCategories, useCategoryMutation } from "../api/inventoryCountsApi";
+import { inventoryTransfersApi } from "../api/inventoryTransfersApi";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
 const apiError = (error, t) => {
@@ -197,6 +198,44 @@ export function CountThresholdsField({ companyId, canConfigure }) {
               onSuccess: () => {
                 setPercent(null);
                 setValue(null);
+                toast.success(t("inventory.settings.saved"));
+              },
+              onError: (error) => toast.error(apiError(error, t)),
+            })
+          }
+        >
+          {t("inventory.settings.save")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+// In inventory settings: after how many hours a transfer still in transit shows in the dashboard's "Needs attention" (both branches).
+export function TransitAlertField({ companyId, canConfigure }) {
+  const { t } = useI18n();
+  const settings = useInventorySettings(companyId);
+  const [hours, setHours] = useState(null);
+  const current = hours ?? String(settings.data?.transitAlertHours ?? 48);
+  const save = useCategoryMutation(companyId, () => inventoryTransfersApi.setTransitAlertHours(companyId, Number(current)));
+  const invalid = !/^\d+$/.test(current) || Number(current) < 1 || Number(current) > 2160;
+  return (
+    <section className="kit-frame kit-surface max-w-2xl space-y-3 border border-line p-4" aria-label={t("inventory.settings.transitTitle")}>
+      <h2 className="text-sm font-bold text-ink">{t("inventory.settings.transitTitle")}</h2>
+      <p className="text-xs text-muted">{t("inventory.settings.transitHint")}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
+          {t("inventory.settings.transitHours")}
+          <FieldInput type="number" min="1" max="2160" step="1" dir="ltr" value={current} disabled={!canConfigure} onChange={(event) => setHours(event.target.value)} className="w-28" />
+        </label>
+        <Button
+          size="sm"
+          disabled={!canConfigure || invalid || hours === null}
+          loading={save.isPending}
+          onClick={() =>
+            save.mutate(undefined, {
+              onSuccess: () => {
+                setHours(null);
                 toast.success(t("inventory.settings.saved"));
               },
               onError: (error) => toast.error(apiError(error, t)),
