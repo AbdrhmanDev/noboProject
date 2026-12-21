@@ -144,6 +144,8 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
           { key: "net", header: `${t("inventory.phase1.netSales")}${money}`, type: "currency", total: true, value: (row) => row.netSales },
           { key: "cost", header: `${t("inventory.phase1.netCost")}${money}`, type: "currency", total: true, value: (row) => row.netCost },
           { key: "percent", header: t("inventory.phase1.foodCostPercent"), render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
+          { key: "refundWaste", header: `${t("inventory.phase1.refundWaste")}${money}`, type: "currency", total: true, value: (row) => row.refundWasteValue },
+          { key: "otherWaste", header: `${t("inventory.phase1.otherWaste")}${money}`, type: "currency", total: true, value: (row) => row.otherWasteValue },
           { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
           { key: "withWaste", header: t("inventory.phase1.totalWithWastePercent"), render: (row) => <span className="kit-num" dir="ltr">{percent(row.totalWithWastePercent)}</span> },
           { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing /> : null) },

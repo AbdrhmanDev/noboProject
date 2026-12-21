@@ -21,6 +21,8 @@ const REFUND_ACTION_CODE = "Payments.Refund";
 const DISCOUNT_ACTION_CODE = "SalesOrders.ApplyDiscount";
 // Inventory Phase 2: posting a stock count whose total variance value is above the threshold.
 const COUNT_ACTION_CODE = "Inventory.PostCount";
+// Inventory Phase 2, step 2: posting a waste document whose value is above the threshold.
+const WASTE_ACTION_CODE = "Inventory.PostWaste";
 
 // Per-action presentation. Refund thresholds are currency AMOUNTS; Discount thresholds are
 // PERCENTAGES (a permission ceiling for users without direct discount permission). The backend
@@ -39,6 +41,13 @@ const ACTION_CONFIG = {
     thresholdLabelKey: "approvalPolicies.count.threshold.label",
     thresholdPlaceholderKey: "approvalPolicies.threshold.placeholder",
     disclaimerKey: "approvalPolicies.count.disclaimer",
+  },
+  [WASTE_ACTION_CODE]: {
+    thresholdKind: "amount",
+    hintPrefix: "approvalPolicies.waste.mode",
+    thresholdLabelKey: "approvalPolicies.waste.threshold.label",
+    thresholdPlaceholderKey: "approvalPolicies.threshold.placeholder",
+    disclaimerKey: "approvalPolicies.waste.disclaimer",
   },
   [DISCOUNT_ACTION_CODE]: {
     thresholdKind: "percent",
@@ -348,6 +357,13 @@ export default function ApprovalPoliciesPage() {
               actionCode={COUNT_ACTION_CODE}
               titleKey="approvalPolicies.count.title"
               descriptionKey="approvalPolicies.count.description"
+              currencyCode={currencyCode}
+            />
+            <ApprovalPolicyCard
+              companyId={currentCompanyId}
+              actionCode={WASTE_ACTION_CODE}
+              titleKey="approvalPolicies.waste.title"
+              descriptionKey="approvalPolicies.waste.description"
               currencyCode={currencyCode}
             />
           </div>
