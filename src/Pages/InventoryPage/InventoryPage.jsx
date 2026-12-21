@@ -18,6 +18,7 @@ import { InventoryReportsView } from "../../features/inventory/components/Invent
 import { InventoryCountCreate, InventoryCountForm, InventoryCountList } from "../../features/inventory/components/InventoryCountViews";
 import { InventoryWasteCreate, InventoryWasteForm, InventoryWasteList } from "../../features/inventory/components/InventoryWasteViews";
 import { InventoryTransferCreate, InventoryTransferForm, InventoryTransferList } from "../../features/inventory/components/InventoryTransferViews";
+import { InventoryReorderView } from "../../features/inventory/components/InventoryReorderViews";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
@@ -26,6 +27,7 @@ const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
 const INVENTORY_COUNT_PERMISSION = "Inventory.Count";
 const INVENTORY_RECORD_WASTE_PERMISSION = "Inventory.RecordWaste";
 const INVENTORY_TRANSFER_PERMISSION = "Inventory.Transfer";
+const PURCHASES_MANAGE_PERMISSION = "Purchases.Manage";
 const TAB_IDS = INVENTORY_TABS.map(([id]) => id);
 
 // Inventory, on the back-office kit. The tab, an open item (?item=&location=) and an open valuation (?valuation=) live in the
@@ -67,6 +69,7 @@ export default function InventoryPage() {
   const countPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_COUNT_PERMISSION);
   const wastePermissionQuery = useHasPermission(currentCompanyId, INVENTORY_RECORD_WASTE_PERMISSION);
   const transferPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_TRANSFER_PERMISSION);
+  const purchasePermissionQuery = useHasPermission(currentCompanyId, PURCHASES_MANAGE_PERMISSION);
   const ready = Boolean(currentCompanyId) && Boolean(currentBranchId);
   const canView = ready && !viewPermissionQuery.isLoading && viewPermissionQuery.hasPermission;
   const canAdjust = ready && !adjustPermissionQuery.isLoading && adjustPermissionQuery.hasPermission;
@@ -74,6 +77,7 @@ export default function InventoryPage() {
   const canCount = ready && !countPermissionQuery.isLoading && countPermissionQuery.hasPermission;
   const canRecordWaste = ready && !wastePermissionQuery.isLoading && wastePermissionQuery.hasPermission;
   const canTransfer = ready && !transferPermissionQuery.isLoading && transferPermissionQuery.hasPermission;
+  const canPurchase = ready && !purchasePermissionQuery.isLoading && purchasePermissionQuery.hasPermission;
   // Without Inventory.View: a counter sees the counts, a waste recorder the waste, a storekeeper the transfers -- nothing else.
   const limitedTabs = INVENTORY_TABS.filter(([id]) => (id === "counts" && canCount) || (id === "waste" && canRecordWaste) || (id === "transfers" && canTransfer));
   const limited = !canView && limitedTabs.length > 0;
@@ -174,6 +178,8 @@ export default function InventoryPage() {
       );
     if (tab === "transfers")
       return <InventoryTransferList companyId={currentCompanyId} branchId={currentBranchId} canTransfer={canTransfer} onOpen={(transfer) => navigate({ tab: "transfers", transfer })} />;
+    if (tab === "reorder")
+      return <InventoryReorderView companyId={currentCompanyId} branchId={currentBranchId} canConfigure={canConfigure} canPurchase={canPurchase} currencyCode={currencyCode} />;
     if (tab === "reports") return <InventoryReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={currencyCode} />;
     return (
       <InventoryLedgerPanel

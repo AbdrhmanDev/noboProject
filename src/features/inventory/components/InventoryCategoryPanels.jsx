@@ -6,6 +6,8 @@ import { Button, ControlPanel, FieldInput, ListView, StatusBadge } from "../../.
 import { useInventorySettings } from "../api/inventoryPhase0Api";
 import { inventoryCountsApi, useCategories, useCategoryMutation } from "../api/inventoryCountsApi";
 import { inventoryTransfersApi } from "../api/inventoryTransfersApi";
+import { inventoryReorderApi } from "../api/inventoryReorderApi";
+import { useAllSuppliers } from "../../procurement/hooks/useSuppliers";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
 const apiError = (error, t) => {
@@ -246,5 +248,62 @@ export function TransitAlertField({ companyId, canConfigure }) {
         </Button>
       </div>
     </section>
+  );
+}
+
+// On the item form: the preferred supplier (suggested purchases are grouped by it) and the order multiple (a carton of 12, a 25 kg sack).
+export function ItemPurchasingField({ companyId, item, canConfigure }) {
+  const { t } = useI18n();
+  const suppliersQuery = useAllSuppliers(companyId, { status: "Active" });
+  const [supplier, setSupplier] = useState(null);
+  const [multiple, setMultiple] = useState(null);
+  const currentSupplier = supplier ?? item.preferredSupplierId ?? "";
+  const currentMultiple = multiple ?? (item.orderMultiple === null || item.orderMultiple === undefined ? "" : String(item.orderMultiple));
+  const dirty = currentSupplier !== (item.preferredSupplierId ?? "") || currentMultiple.trim() !== (item.orderMultiple == null ? "" : String(item.orderMultiple));
+  const parsedMultiple = currentMultiple.trim() === "" ? null : Number(currentMultiple.trim().replace(",", "."));
+  const invalid = parsedMultiple !== null && !(parsedMultiple > 0);
+  const save = useCategoryMutation(companyId, () => inventoryReorderApi.setPurchasing(companyId, item.inventoryItemId, currentSupplier || null, parsedMultiple));
+  const suppliers = suppliersQuery.data ?? [];
+  return (
+    <div className="kit-frame flex flex-wrap items-end gap-3 border border-line p-3">
+      <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
+        {t("inventory.reorder.preferredSupplier")}
+        <select className={SELECT} value={currentSupplier} disabled={!canConfigure} onChange={(event) => setSupplier(event.target.value)} aria-label={t("inventory.reorder.preferredSupplier")}>
+          <option value="">{t("inventory.reorder.noSupplier")}</option>
+          {item.preferredSupplierId && !suppliers.some((entry) => entry.supplierId === item.preferredSupplierId) && (
+            <option value={item.preferredSupplierId}>{t("inventory.reorder.supplierUnavailable")}</option>
+          )}
+          {suppliers.map((entry) => (
+            <option key={entry.supplierId} value={entry.supplierId}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
+        {t("inventory.reorder.orderMultiple")}
+        <FieldInput value={currentMultiple} inputMode="decimal" dir="ltr" disabled={!canConfigure} onChange={(event) => setMultiple(event.target.value)} className="w-28" aria-label={t("inventory.reorder.orderMultiple")} />
+      </label>
+      {canConfigure && (
+        <Button
+          size="sm"
+          disabled={!dirty || invalid}
+          loading={save.isPending}
+          onClick={() =>
+            save.mutate(undefined, {
+              onSuccess: () => {
+                setSupplier(null);
+                setMultiple(null);
+                toast.success(t("inventory.phase1.saved"));
+              },
+              onError: (error) => toast.error(apiError(error, t)),
+            })
+          }
+        >
+          {t("inventory.phase1.save")}
+        </Button>
+      )}
+      {suppliersQuery.isError && <span className="text-xs text-muted">{t("inventory.reorder.suppliersUnavailable")}</span>}
+    </div>
   );
 }

@@ -15,7 +15,7 @@ import {
   useUpdateInventoryItem,
 } from "../hooks/useInventory";
 import { ClassificationField, ResaleSuggestions } from "./InventoryPhase0Panels";
-import { ItemTagsField } from "./InventoryCategoryPanels";
+import { ItemPurchasingField, ItemTagsField } from "./InventoryCategoryPanels";
 import { ROUTES } from "../../../utils/routes";
 
 const EMPTY_ITEM_FORM = { code: "", name: "", baseUnitOfMeasureId: "" };
@@ -217,6 +217,7 @@ export function InventoryItemsPanel({ companyId, canView, canConfigure }) {
               <p className="text-sm text-muted">{t("inventory.items.uomReadOnlyNotice")}</p>
               {mode === "edit" && selectedItem && <ClassificationField companyId={selectedItem.companyId} item={selectedItem} canConfigure={canConfigure} />}
               {mode === "edit" && selectedItem && <ItemTagsField key={selectedItem.inventoryItemId} companyId={selectedItem.companyId} item={selectedItem} canConfigure={canConfigure} />}
+              {mode === "edit" && selectedItem && <ItemPurchasingField key={`p:${selectedItem.inventoryItemId}`} companyId={selectedItem.companyId} item={selectedItem} canConfigure={canConfigure} />}
               {!canConfigure && (
                 <div className="rounded-lg border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">{t("inventory.items.notice.configurePermissionRequired")}</div>
               )}
