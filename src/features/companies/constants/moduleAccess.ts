@@ -62,7 +62,7 @@ export const LANDING_MODULES: LandingModule[] = [
   {
     key: "inventory",
     route: ROUTES.INVENTORY,
-    viewPermissions: ["Inventory.View"],
+    viewPermissions: ["Inventory.View", "Inventory.Count"],
     actionPermissions: ["Inventory.Configure", "Inventory.AdjustStock"],
     entitlement: ENTITLEMENT_INVENTORY,
   },

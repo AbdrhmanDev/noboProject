@@ -3,7 +3,7 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { INVENTORY_TABS } from "../utils/inventoryTabs";
 
 // App bar for the Inventory module: module name + its menu as tabs. Theme-aware, direction from the page.
-export function InventoryOperationsHeader({ tab, setTab }) {
+export function InventoryOperationsHeader({ tab, setTab, tabs = INVENTORY_TABS }) {
   const { t } = useI18n();
 
   return (
@@ -13,7 +13,7 @@ export function InventoryOperationsHeader({ tab, setTab }) {
         {t("nav.inventory")}
       </div>
       <nav className="flex flex-wrap gap-1" aria-label={t("nav.inventory")}>
-        {INVENTORY_TABS.map(([value, labelKey, Icon]) => (
+        {tabs.map(([value, labelKey, Icon]) => (
           <button
             key={value}
             type="button"

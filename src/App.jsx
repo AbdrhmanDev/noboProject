@@ -89,6 +89,7 @@ import SetPasswordPage from "./Pages/SetPasswordPage/SetPasswordPage";
 import { AuthenticatedOnlyRoute } from "./features/auth/components/AuthenticatedOnlyRoute";
 import InventoryPage from "./Pages/InventoryPage/InventoryPage";
 import InventoryAdminPage from "./Pages/InventoryAdminPage/InventoryAdminPage";
+import InventoryCountSheetPage from "./Pages/InventoryCountSheetPage/InventoryCountSheetPage";
 import CustomersPage from "./Pages/CustomersPage/CustomersPage";
 import SuppliersPage from "./Pages/SuppliersPage/SuppliersPage";
 import AccountingPage from "./Pages/AccountingPage/AccountingPage";
@@ -207,7 +208,8 @@ export default function App() {
               <Route path={ROUTES.CRM_UPSELL} element={featurePage(<CrmUpsellPage />, FEATURE_CRM)} />
               <Route path={ROUTES.CRM_SUPPORT} element={featurePage(<CrmSupportPage />, FEATURE_CRM)} />
               <Route path={ROUTES.PLATFORM_REGISTRATION_DETAILS} element={protectedPage(<RegistrationDetailsPage />)} />
-              <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permission: "Inventory.View", entitlement: ENTITLEMENT_INVENTORY })} />
+              <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permissions: ["Inventory.View", "Inventory.Count"], entitlement: ENTITLEMENT_INVENTORY })} />
+              <Route path={ROUTES.INVENTORY_COUNT_SHEET} element={accessGatedPage(<InventoryCountSheetPage />, { permission: "Inventory.Count", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.CUSTOMERS} element={accessGatedPage(<CustomersPage />, { permission: CUSTOMERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SUPPLIERS} element={accessGatedPage(<SuppliersPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />

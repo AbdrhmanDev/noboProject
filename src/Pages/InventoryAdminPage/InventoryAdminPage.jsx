@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Boxes, Layers3, MapPin, Settings2, SlidersHorizontal } from "lucide-react";
+import { Boxes, Layers3, MapPin, Settings2, SlidersHorizontal, Tags } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { useI18n } from "../../i18n/I18nContext";
@@ -10,6 +10,7 @@ import { InventoryItemsPanel } from "../../features/inventory/components/Invento
 import { InventoryLocationsPanel } from "../../features/inventory/components/InventoryLocationsPanel";
 import { ConsumptionRulesPanel } from "../../features/inventory/components/ConsumptionRulesPanel";
 import { InventorySettingsPanel } from "../../features/inventory/components/InventoryPhase0Panels";
+import { CountThresholdsField, InventoryCategoriesPanel } from "../../features/inventory/components/InventoryCategoryPanels";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
@@ -17,6 +18,7 @@ const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
 
 const TABS = [
   ["items", "inventory.admin.tabs.items", Boxes],
+  ["categories", "inventory.admin.tabs.categories", Tags],
   ["locations", "inventory.admin.tabs.locations", MapPin],
   ["consumption", "inventory.admin.tabs.consumption", Layers3],
   ["settings", "inventory.admin.tabs.settings", SlidersHorizontal],
@@ -70,8 +72,13 @@ export default function InventoryAdminPage() {
           <InventoryItemsPanel companyId={currentCompanyId} canView={canView} canConfigure={canConfigure} />
         ) : tab === "locations" ? (
           <InventoryLocationsPanel companyId={currentCompanyId} branchId={currentBranchId} canView={canView} canConfigure={canConfigure} />
+        ) : tab === "categories" ? (
+          <InventoryCategoriesPanel companyId={currentCompanyId} canConfigure={canConfigure} />
         ) : tab === "settings" ? (
-          <InventorySettingsPanel companyId={currentCompanyId} canConfigure={canConfigure} />
+          <div className="space-y-3">
+            <InventorySettingsPanel companyId={currentCompanyId} canConfigure={canConfigure} />
+            <CountThresholdsField companyId={currentCompanyId} canConfigure={canConfigure} />
+          </div>
         ) : (
           <ConsumptionRulesPanel companyId={currentCompanyId} canView={canView} canConfigure={canConfigure} />
         )}

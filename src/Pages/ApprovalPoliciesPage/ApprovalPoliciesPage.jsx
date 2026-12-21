@@ -19,6 +19,8 @@ const MODES = ["Never", "Always", "AboveThreshold"];
 
 const REFUND_ACTION_CODE = "Payments.Refund";
 const DISCOUNT_ACTION_CODE = "SalesOrders.ApplyDiscount";
+// Inventory Phase 2: posting a stock count whose total variance value is above the threshold.
+const COUNT_ACTION_CODE = "Inventory.PostCount";
 
 // Per-action presentation. Refund thresholds are currency AMOUNTS; Discount thresholds are
 // PERCENTAGES (a permission ceiling for users without direct discount permission). The backend
@@ -30,6 +32,13 @@ const ACTION_CONFIG = {
     thresholdLabelKey: "approvalPolicies.threshold.label",
     thresholdPlaceholderKey: "approvalPolicies.threshold.placeholder",
     disclaimerKey: "approvalPolicies.disclaimer",
+  },
+  [COUNT_ACTION_CODE]: {
+    thresholdKind: "amount",
+    hintPrefix: "approvalPolicies.count.mode",
+    thresholdLabelKey: "approvalPolicies.count.threshold.label",
+    thresholdPlaceholderKey: "approvalPolicies.threshold.placeholder",
+    disclaimerKey: "approvalPolicies.count.disclaimer",
   },
   [DISCOUNT_ACTION_CODE]: {
     thresholdKind: "percent",
@@ -332,6 +341,13 @@ export default function ApprovalPoliciesPage() {
               actionCode={DISCOUNT_ACTION_CODE}
               titleKey="approvalPolicies.discount.title"
               descriptionKey="approvalPolicies.discount.description"
+              currencyCode={currencyCode}
+            />
+            <ApprovalPolicyCard
+              companyId={currentCompanyId}
+              actionCode={COUNT_ACTION_CODE}
+              titleKey="approvalPolicies.count.title"
+              descriptionKey="approvalPolicies.count.description"
               currencyCode={currencyCode}
             />
           </div>

@@ -7,7 +7,12 @@ export type NegativeStockPolicy = "Allow" | "Block";
 export type InventoryItemClassification = "Raw" | "Prep" | "Finished" | "GoodsForResale";
 export const CLASSIFICATIONS: InventoryItemClassification[] = ["Raw", "Prep", "Finished", "GoodsForResale"];
 
-export type InventorySettings = { negativeStockPolicy: NegativeStockPolicy; isDefault: boolean };
+export type InventorySettings = {
+  negativeStockPolicy: NegativeStockPolicy;
+  isDefault: boolean;
+  countVariancePercentThreshold?: number;
+  countVarianceValueThreshold?: number;
+};
 export type ResaleSuggestion = { inventoryItemId: string; code: string; name: string; productName: string };
 export type RefundDisposition = {
   dispositionId: string;

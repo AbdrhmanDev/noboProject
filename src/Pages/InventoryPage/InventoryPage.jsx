@@ -15,11 +15,14 @@ import { InventoryRefundsPanel } from "../../features/inventory/components/Inven
 import { InventoryItemForm } from "../../features/inventory/components/InventoryItemForm";
 import { InventoryValuationForm, InventoryValuationList } from "../../features/inventory/components/InventoryValuationViews";
 import { InventoryReportsView } from "../../features/inventory/components/InventoryReportsView";
+import { InventoryCountCreate, InventoryCountForm, InventoryCountList } from "../../features/inventory/components/InventoryCountViews";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
 const INVENTORY_ADJUST_STOCK_PERMISSION = "Inventory.AdjustStock";
 const INVENTORY_CONFIGURE_PERMISSION = "Inventory.Configure";
+const INVENTORY_COUNT_PERMISSION = "Inventory.Count";
+const COUNT_ONLY_TABS = INVENTORY_TABS.filter(([id]) => id === "counts");
 const TAB_IDS = INVENTORY_TABS.map(([id]) => id);
 
 // Inventory, on the back-office kit. The tab, an open item (?item=&location=) and an open valuation (?valuation=) live in the
@@ -30,10 +33,11 @@ export default function InventoryPage() {
   const { currentBranchId } = useBranch();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const tab = TAB_IDS.includes(requestedTab) ? requestedTab : "overview";
+  const requestedOrDefault = TAB_IDS.includes(requestedTab) ? requestedTab : "overview";
   const itemId = searchParams.get("item");
   const itemLocationId = searchParams.get("location") || "";
   const valuationId = searchParams.get("valuation");
+  const countId = searchParams.get("count");
 
   const navigate = (next) => {
     const params = new URLSearchParams();
@@ -55,10 +59,15 @@ export default function InventoryPage() {
   const viewPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_VIEW_PERMISSION);
   const adjustPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_ADJUST_STOCK_PERMISSION);
   const configurePermissionQuery = useHasPermission(currentCompanyId, INVENTORY_CONFIGURE_PERMISSION);
+  const countPermissionQuery = useHasPermission(currentCompanyId, INVENTORY_COUNT_PERMISSION);
   const ready = Boolean(currentCompanyId) && Boolean(currentBranchId);
   const canView = ready && !viewPermissionQuery.isLoading && viewPermissionQuery.hasPermission;
   const canAdjust = ready && !adjustPermissionQuery.isLoading && adjustPermissionQuery.hasPermission;
   const canConfigure = ready && !configurePermissionQuery.isLoading && configurePermissionQuery.hasPermission;
+  const canCount = ready && !countPermissionQuery.isLoading && countPermissionQuery.hasPermission;
+  // A counter without Inventory.View sees the counts only.
+  const countOnly = canCount && !canView;
+  const tab = countOnly ? "counts" : requestedOrDefault;
 
   const myCompaniesQuery = useMyCompanies(Boolean(currentCompanyId));
   const currencyCode = myCompaniesQuery.data?.find((company) => company.companyId === currentCompanyId)?.defaultCurrency || "";
@@ -69,7 +78,7 @@ export default function InventoryPage() {
   };
 
   // List screens keep their header still and scroll only the list; forms and dashboards scroll as a page.
-  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId);
+  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId) || (tab === "counts" && !countId);
 
   const body = () => {
     if (tab === "overview")
@@ -114,6 +123,22 @@ export default function InventoryPage() {
       );
     if (tab === "valuation")
       return <InventoryValuationList companyId={currentCompanyId} branchId={currentBranchId} canAdjust={canAdjust} onOpen={(valuation) => navigate({ tab: "valuation", valuation })} />;
+    if (tab === "counts" && countId === "new")
+      return <InventoryCountCreate companyId={currentCompanyId} branchId={currentBranchId} onCreated={(count) => navigate({ tab: "counts", count })} onBack={() => navigate({ tab: "counts" })} />;
+    if (tab === "counts" && countId)
+      return (
+        <InventoryCountForm
+          companyId={currentCompanyId}
+          branchId={currentBranchId}
+          documentId={countId}
+          canCount={canCount}
+          canAdjust={canAdjust}
+          canConfigure={canConfigure}
+          currencyCode={currencyCode}
+          onBack={() => navigate({ tab: "counts" })}
+        />
+      );
+    if (tab === "counts") return <InventoryCountList companyId={currentCompanyId} branchId={currentBranchId} canCount={canCount} onOpen={(count) => navigate({ tab: "counts", count })} />;
     if (tab === "reports") return <InventoryReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={currencyCode} />;
     return (
       <InventoryLedgerPanel
@@ -129,7 +154,7 @@ export default function InventoryPage() {
   return (
     <AppLayout activePath={ROUTES.INVENTORY} kit fill={isFillList}>
       <main className={`${isFillList ? "kit-fill " : ""}space-y-3`}>
-        <InventoryOperationsHeader tab={tab} setTab={switchTab} />
+        <InventoryOperationsHeader tab={tab} setTab={switchTab} tabs={countOnly ? COUNT_ONLY_TABS : INVENTORY_TABS} />
 
         {notice && (
           <div className="rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-xs text-accent">
@@ -139,9 +164,9 @@ export default function InventoryPage() {
 
         {!ready ? (
           <EmptyState title={t("inventory.gate.companyRequired.title")} message={t("inventory.gate.companyRequired.message")} />
-        ) : viewPermissionQuery.isLoading ? (
+        ) : viewPermissionQuery.isLoading || countPermissionQuery.isLoading ? (
           <LoadingState label={t("inventory.gate.checkingPermissions")} />
-        ) : !canView ? (
+        ) : !canView && !canCount ? (
           <ErrorState title={t("inventory.gate.permissionRequired.title")} message={t("inventory.gate.permissionRequired.message")} />
         ) : (
           body()
