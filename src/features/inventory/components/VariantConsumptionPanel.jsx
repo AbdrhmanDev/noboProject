@@ -13,6 +13,8 @@ import {
 import { parsePositiveQuantity } from "../utils/inventoryQuantity";
 import { parseYield } from "../utils/inventoryYield";
 import { NetGross, YieldOverrideInput } from "./RecipeYieldCells";
+import { RecipeUnitSelect } from "./RecipeUnitSelect";
+import { recipeEntry } from "../utils/inventoryUnits";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 
 const SELECT_CLASS = "h-8 w-56 border-b border-line bg-transparent text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
@@ -27,6 +29,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
   const [selectedInventoryItemId, setSelectedInventoryItemId] = useState("");
   const [quantityInput, setQuantityInput] = useState("");
   const [yieldInput, setYieldInput] = useState("");
+  const [entryUnitInput, setEntryUnitInput] = useState("");
   const [notice, setNotice] = useState("");
 
   const unitsOfMeasureQuery = useActiveUnitsOfMeasure(canView);
@@ -58,13 +61,16 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
     setQuantityInput("");
   };
 
-  const submitComponent = async (inventoryItemId, quantityValue, yieldValue) => {
+  // Inventory Phase 3: the quantity may be entered in another unit of the same kind (150 g for an item kept in kg); it is saved in the base
+  // unit and the entry is kept to show the line as entered.
+  const submitComponent = async (inventoryItemId, quantityValue, yieldValue, entryUnitId) => {
     if (!inventoryItemId) {
       showNotice(t("inventory.variantConsumption.validation.selectItem"));
       return;
     }
     const item = (activeItemsQuery.data || []).find((candidate) => candidate.inventoryItemId === inventoryItemId);
-    const allowsFractional = item ? uomAllowsFractional(item.baseUnitOfMeasure.id) : true;
+    const baseUnitId = item?.baseUnitOfMeasure.id;
+    const allowsFractional = item ? uomAllowsFractional(entryUnitId || baseUnitId) : true;
     const parsed = parsePositiveQuantity(quantityValue, allowsFractional);
     if (parsed.amount === null) {
       showNotice(parsed.error);
@@ -75,11 +81,25 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
       showNotice(t(yieldParsed.errorKey));
       return;
     }
+    const entry = recipeEntry(unitsOfMeasureQuery.data || [], baseUnitId, entryUnitId, parsed.amount);
+    if (!entry) {
+      showNotice(t("inventory.units.error.notCompatible"));
+      return;
+    }
     try {
-      await setComponentMutation.mutateAsync({ inventoryItemId, payload: { quantityPerSalesUnit: parsed.amount, yieldPercentOverride: yieldParsed.value } });
+      await setComponentMutation.mutateAsync({
+        inventoryItemId,
+        payload: {
+          quantityPerSalesUnit: entry.quantity,
+          yieldPercentOverride: yieldParsed.value,
+          entryUnitOfMeasureId: entry.entryUnitOfMeasureId,
+          entryQuantity: entry.entryQuantity,
+        },
+      });
       setSelectedInventoryItemId("");
       setQuantityInput("");
       setYieldInput("");
+      setEntryUnitInput("");
       showNotice(t("inventory.variantConsumption.notice.componentSaved"));
     } catch (error) {
       showNotice(errorMessage(error, t));
@@ -97,6 +117,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
 
   const components = consumptionQuery.data?.components || [];
   const configuredItemIds = new Set(components.map((component) => component.inventoryItemId));
+  const selectedItem = (activeItemsQuery.data || []).find((item) => item.inventoryItemId === selectedInventoryItemId);
   const availableItemsToAdd = (activeItemsQuery.data || []).filter((item) => !configuredItemIds.has(item.inventoryItemId));
 
   const columns = [
@@ -111,17 +132,28 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
             type="text"
             inputMode="decimal"
             dir="ltr"
-            defaultValue={String(component.quantityPerSalesUnit)}
+            data-recipe-qty={component.inventoryItemId}
+            defaultValue={String(component.entryQuantity ?? component.quantityPerSalesUnit)}
             disabled={!canConfigure || setComponentMutation.isPending}
             aria-label={`${t("inventory.variantConsumption.field.quantityPerSalesUnit")} ${component.name}`}
             onClick={(event) => event.stopPropagation()}
             onBlur={(event) => {
-              if (event.target.value === String(component.quantityPerSalesUnit)) return;
-              submitComponent(component.inventoryItemId, event.target.value, component.yieldPercentOverride ?? "");
+              if (event.target.value === String(component.entryQuantity ?? component.quantityPerSalesUnit)) return;
+              submitComponent(component.inventoryItemId, event.target.value, component.yieldPercentOverride ?? "", component.entryUnitOfMeasureId);
             }}
             className="w-28 text-end"
           />
-          <span className="text-sm text-subtle">{component.baseUnitOfMeasure.symbol}</span>
+          <RecipeUnitSelect
+            units={unitsOfMeasureQuery.data || []}
+            baseUnit={component.baseUnitOfMeasure}
+            value={component.entryUnitOfMeasureId}
+            name={component.name}
+            disabled={!canConfigure || setComponentMutation.isPending}
+            onChange={(unitId) => {
+              const input = document.querySelector(`[data-recipe-qty="${component.inventoryItemId}"]`);
+              submitComponent(component.inventoryItemId, input?.value ?? String(component.entryQuantity ?? component.quantityPerSalesUnit), component.yieldPercentOverride ?? "", unitId);
+            }}
+          />
         </span>
       ),
     },
@@ -133,7 +165,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
           line={component}
           name={component.name}
           disabled={!canConfigure || setComponentMutation.isPending || !component.baseUnitOfMeasure.allowsFractionalQuantity}
-          onSave={(value) => submitComponent(component.inventoryItemId, String(component.quantityPerSalesUnit), value)}
+          onSave={(value) => submitComponent(component.inventoryItemId, String(component.entryQuantity ?? component.quantityPerSalesUnit), value, component.entryUnitOfMeasureId)}
         />
       ),
     },
@@ -208,7 +240,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
             <div className="kit-frame flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3">
               <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.variantConsumption.field.addItem")}
-                <select value={selectedInventoryItemId} onChange={(event) => setSelectedInventoryItemId(event.target.value)} disabled={activeItemsQuery.isLoading} className={SELECT_CLASS}>
+                <select value={selectedInventoryItemId} onChange={(event) => { setSelectedInventoryItemId(event.target.value); setEntryUnitInput(""); }} disabled={activeItemsQuery.isLoading} className={SELECT_CLASS}>
                   <option value="">{t("inventory.variantConsumption.field.selectItemPlaceholder")}</option>
                   {availableItemsToAdd.map((item) => (
                     <option key={item.inventoryItemId} value={item.inventoryItemId}>
@@ -219,13 +251,18 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
               </label>
               <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.variantConsumption.field.quantityPerSalesUnit")}
-                <FieldInput type="text" inputMode="decimal" dir="ltr" value={quantityInput} onChange={(event) => setQuantityInput(event.target.value)} placeholder="0.00" className="w-40" />
+                <span className="flex items-center gap-1.5">
+                  <FieldInput type="text" inputMode="decimal" dir="ltr" value={quantityInput} onChange={(event) => setQuantityInput(event.target.value)} placeholder="0.00" className="w-32" />
+                  {selectedItem && (
+                    <RecipeUnitSelect units={unitsOfMeasureQuery.data || []} baseUnit={selectedItem.baseUnitOfMeasure} value={entryUnitInput} onChange={setEntryUnitInput} />
+                  )}
+                </span>
               </label>
               <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.yield.override")}
                 <FieldInput type="text" inputMode="decimal" dir="ltr" value={yieldInput} onChange={(event) => setYieldInput(event.target.value)} placeholder={t("inventory.yield.itemsYield")} className="w-32" />
               </label>
-              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setComponentMutation.isPending} onClick={() => submitComponent(selectedInventoryItemId, quantityInput, yieldInput)}>
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setComponentMutation.isPending} onClick={() => submitComponent(selectedInventoryItemId, quantityInput, yieldInput, entryUnitInput || null)}>
                 {t("inventory.variantConsumption.action.addComponent")}
               </Button>
             </div>

@@ -91,6 +91,10 @@ export type ProductVariantInventoryConsumptionComponent = {
   baseUnitOfMeasure: InventoryUnitOfMeasure;
   yieldPercentOverride: number | null;
   itemYieldPercent: number;
+  // Inventory Phase 3: the unit and quantity the line was entered in (null: the base unit).
+  entryUnitOfMeasureId?: string | null;
+  entryQuantity?: number | null;
+  entryUnitSymbol?: string | null;
 };
 
 export type ProductVariantInventoryConsumption = {
@@ -102,6 +106,8 @@ export type SetProductVariantInventoryComponentRequest = {
   quantityPerSalesUnit: number;
   /** null: use the item's yield. Sent on every save (a PUT sets both). */
   yieldPercentOverride: number | null;
+  entryUnitOfMeasureId?: string | null;
+  entryQuantity?: number | null;
 };
 
 export type SetProductVariantInventoryComponentResponse = {
@@ -127,6 +133,10 @@ export type ModifierOptionInventoryAdjustment = {
   updatedAtUtc: string;
   yieldPercentOverride: number | null;
   itemYieldPercent: number;
+  // Inventory Phase 3: the unit and quantity the line was entered in (null: the base unit).
+  entryUnitOfMeasureId?: string | null;
+  entryQuantity?: number | null;
+  entryUnitSymbol?: string | null;
 };
 
 export type ModifierOptionInventoryAdjustments = {
@@ -139,6 +149,8 @@ export type ModifierOptionInventoryAdjustments = {
 export type SetModifierOptionInventoryAdjustmentRequest = {
   quantityDelta: number;
   yieldPercentOverride: number | null;
+  entryUnitOfMeasureId?: string | null;
+  entryQuantity?: number | null;
 };
 
 export type SetModifierOptionInventoryAdjustmentResponse = {

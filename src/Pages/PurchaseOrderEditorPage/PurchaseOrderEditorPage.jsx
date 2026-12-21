@@ -17,7 +17,8 @@ import {
   useUpdatePurchaseOrder,
 } from "../../features/procurement/hooks/usePurchaseOrders";
 import { PurchaseOrderLineEditor } from "../../features/procurement/components/PurchaseOrderLineEditor";
-import { PURCHASE_ORDER_STATUS_LABEL_KEYS, formatPurchaseAmount, purchaseOrderNumberDisplay } from "../../features/procurement/utils/procurementFormatters";
+import { useItemUnitsFor } from "../../features/inventory/api/inventoryItemUnitsApi";
+import { PURCHASE_ORDER_STATUS_LABEL_KEYS, formatPurchaseAmount, purchaseLineTotal, purchaseOrderNumberDisplay } from "../../features/procurement/utils/procurementFormatters";
 import { ROUTES, purchaseOrderDetailsPath } from "../../utils/routes";
 import { Button, ControlPanel, FieldGrid, FieldInput, FormHeader, FormSheet, Notebook, StatusBar, TotalsSummary } from "../../shared/components/kit";
 
@@ -103,17 +104,21 @@ export default function PurchaseOrderEditorPage() {
     setExpectedDeliveryDate(toDateInputValue(po.expectedDeliveryDateUtc));
     setNote(po.note || "");
     setLines(
+      // A line in a purchase unit is edited in that unit (quantity and price per carton), as it was entered.
       po.lines.map((line) => ({
         key: line.purchaseOrderLineId,
         inventoryItemId: line.inventoryItemId,
-        orderedQuantity: String(line.orderedQuantity),
-        unitCost: String(line.unitCost),
+        purchaseUnitId: line.purchaseUnitId || "",
+        orderedQuantity: String(line.purchaseUnitId ? line.purchaseQuantity : line.orderedQuantity),
+        unitCost: String(line.purchaseUnitId ? line.purchaseUnitPrice : line.unitCost),
       })),
     );
     setHydrated(true);
   }
 
   const items = activeItemsQuery.data || [];
+  // Only the items on the lines (one small request each, cached).
+  const unitsByItem = useItemUnitsFor(currentCompanyId, lines.map((line) => line.inventoryItemId), canQuery && canManage);
   const suppliers = suppliersQuery.data || [];
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -145,7 +150,7 @@ export default function PurchaseOrderEditorPage() {
         setFormError(t("procurement.po.form.unitCostInvalid"));
         return;
       }
-      parsedLines.push({ inventoryItemId: line.inventoryItemId, orderedQuantity, unitCost });
+      parsedLines.push({ inventoryItemId: line.inventoryItemId, orderedQuantity, unitCost, purchaseUnitId: line.purchaseUnitId || null });
     }
 
     const payload = {
@@ -179,11 +184,7 @@ export default function PurchaseOrderEditorPage() {
   // simply doesn't offer edit controls for anything else.
   const notEditableAnymore = isEdit && po && po.status !== "Draft";
 
-  const previewTotal = lines.reduce((sum, line) => {
-    const quantity = Number(line.orderedQuantity);
-    const unitCost = Number(line.unitCost);
-    return sum + (Number.isFinite(quantity) && Number.isFinite(unitCost) ? quantity * unitCost : 0);
-  }, 0);
+  const previewTotal = lines.reduce((sum, line) => sum + purchaseLineTotal(line), 0);
 
   const goBack = () => navigate(isEdit ? purchaseOrderDetailsPath(purchaseOrderId) : ROUTES.PURCHASES);
   const totalText = previewCurrencyCode
@@ -289,6 +290,7 @@ export default function PurchaseOrderEditorPage() {
                         items={items}
                         currencyCode={previewCurrencyCode}
                         currencyMinorUnitDigits={previewCurrencyMinorUnitDigits}
+                        unitsByItem={unitsByItem}
                       />
                     ),
                   },

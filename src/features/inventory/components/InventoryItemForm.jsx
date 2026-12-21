@@ -8,6 +8,7 @@ import {
 import { useItemCard, usePurchasePrices, useSetStandardCost, useSetYield } from "../api/inventoryPhase1Api";
 import { inventoryErrorMessage } from "../utils/inventoryErrors";
 import { parseYield } from "../utils/inventoryYield";
+import { ItemPurchaseUnits } from "./ItemPurchaseUnits";
 
 const dayInput = (date) => date.toISOString().slice(0, 10);
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
@@ -256,6 +257,11 @@ export function InventoryItemForm({ companyId, branchId, itemId, locationId, cur
                         />
                       </div>
                     ),
+                  },
+                  {
+                    id: "units",
+                    label: t("inventory.units.title"),
+                    content: <ItemPurchaseUnits companyId={companyId} itemId={itemId} canConfigure={canConfigure} />,
                   },
                   {
                     id: "prices",

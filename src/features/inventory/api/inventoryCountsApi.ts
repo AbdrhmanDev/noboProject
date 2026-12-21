@@ -31,7 +31,16 @@ export type CountLine = {
   unitCost: number | null;
   varianceValue: number | null;
   isOverThreshold: boolean;
+  // Inventory Phase 3: counted in one of the item's units plus loose base units (3 cartons + 5 cans); countedQuantity is the base total.
+  entryItemUnitId?: string | null;
+  entryUnitName?: string | null;
+  entryUnitFactor?: number | null;
+  entryUnitQuantity?: number | null;
+  entryLooseQuantity?: number | null;
 };
+
+/** A count entry: a base quantity, or packs of one of the item's units plus loose base units. */
+export type CountEntry = { countedQuantity?: number | null; itemUnitId?: string | null; unitQuantity?: number | null; looseQuantity?: number | null };
 
 export type CountApproval = { approvalRequestId: string; status: string; expiresAtUtc: string; requestedByUserId: string; approvedByUserId: string | null };
 
@@ -115,8 +124,8 @@ export const inventoryCountsApi = {
   start: async (companyId: string, branchId: string, id: string) => (await httpClient.post<CountDocument>(`${counts(companyId, branchId)}/${id}/start`)).data,
   addLine: async (companyId: string, branchId: string, id: string, inventoryItemId: string) =>
     (await httpClient.post<CountDocument>(`${counts(companyId, branchId)}/${id}/lines`, { inventoryItemId })).data,
-  countLine: async (companyId: string, branchId: string, id: string, inventoryItemId: string, countedQuantity: number, note?: string | null) =>
-    (await httpClient.put<CountLine>(`${counts(companyId, branchId)}/${id}/lines/${inventoryItemId}`, { countedQuantity, note })).data,
+  countLine: async (companyId: string, branchId: string, id: string, inventoryItemId: string, entry: CountEntry, note?: string | null) =>
+    (await httpClient.put<CountLine>(`${counts(companyId, branchId)}/${id}/lines/${inventoryItemId}`, { ...entry, note })).data,
   countRestAsZero: async (companyId: string, branchId: string, id: string) =>
     (await httpClient.post<CountDocument>(`${counts(companyId, branchId)}/${id}/count-uncounted-as-zero`)).data,
   ready: async (companyId: string, branchId: string, id: string) => (await httpClient.post<CountDocument>(`${counts(companyId, branchId)}/${id}/ready`)).data,
@@ -189,8 +198,8 @@ export function useCountMutation<TArgs>(
 export function useCountLine(companyId: string | null | undefined, branchId: string | null | undefined, id: string | null | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ inventoryItemId, countedQuantity, note }: { inventoryItemId: string; countedQuantity: number; note?: string | null }) =>
-      inventoryCountsApi.countLine(companyId as string, branchId as string, id as string, inventoryItemId, countedQuantity, note),
+    mutationFn: ({ inventoryItemId, note, ...entry }: { inventoryItemId: string; note?: string | null } & CountEntry) =>
+      inventoryCountsApi.countLine(companyId as string, branchId as string, id as string, inventoryItemId, entry, note),
     onSuccess: (line) =>
       queryClient.setQueryData<CountDocument>(key(companyId, branchId, "count", id || ""), (document) => {
         if (!document) return document;

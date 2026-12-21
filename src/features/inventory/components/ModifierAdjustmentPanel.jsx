@@ -19,6 +19,8 @@ import {
 import { parseNonZeroQuantity } from "../utils/inventoryQuantity";
 import { parseYield } from "../utils/inventoryYield";
 import { NetGross, YieldOverrideInput } from "./RecipeYieldCells";
+import { RecipeUnitSelect } from "./RecipeUnitSelect";
+import { recipeEntry } from "../utils/inventoryUnits";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 
 function getErrorMessage(error, t) {
@@ -54,6 +56,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
   const [selectedInventoryItemId, setSelectedInventoryItemId] = useState("");
   const [quantityInput, setQuantityInput] = useState("");
   const [yieldInput, setYieldInput] = useState("");
+  const [entryUnitInput, setEntryUnitInput] = useState("");
   const [notice, setNotice] = useState("");
 
   const unitsOfMeasureQuery = useActiveUnitsOfMeasure(canView);
@@ -126,7 +129,8 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
     setYieldInput("");
   };
 
-  const submitAdjustment = async (inventoryItemId, quantityValue, yieldValue) => {
+  // Inventory Phase 3: the delta may be entered in another unit of the same kind (-20 g for an item kept in kg).
+  const submitAdjustment = async (inventoryItemId, quantityValue, yieldValue, entryUnitId) => {
     if (!inventoryItemId) {
       showNotice(t("inventory.modifierAdjustment.validation.selectItem"));
       return;
@@ -135,7 +139,8 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
     const item = (activeItemsQuery.data || []).find(
       (candidate) => candidate.inventoryItemId === inventoryItemId,
     );
-    const allowsFractional = item ? uomAllowsFractional(item.baseUnitOfMeasure.id) : true;
+    const baseUnitId = item?.baseUnitOfMeasure.id;
+    const allowsFractional = item ? uomAllowsFractional(entryUnitId || baseUnitId) : true;
     const parsed = parseNonZeroQuantity(quantityValue, allowsFractional);
 
     if (parsed.amount === null) {
@@ -148,10 +153,21 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
       return;
     }
 
+    const entry = recipeEntry(unitsOfMeasureQuery.data || [], baseUnitId, entryUnitId, parsed.amount);
+    if (!entry) {
+      showNotice(t("inventory.units.error.notCompatible"));
+      return;
+    }
+
     try {
       await setAdjustmentMutation.mutateAsync({
         inventoryItemId,
-        payload: { quantityDelta: parsed.amount, yieldPercentOverride: yieldParsed.value },
+        payload: {
+          quantityDelta: entry.quantity,
+          yieldPercentOverride: yieldParsed.value,
+          entryUnitOfMeasureId: entry.entryUnitOfMeasureId,
+          entryQuantity: entry.entryQuantity,
+        },
       });
       setSelectedInventoryItemId("");
       setQuantityInput("");
@@ -183,6 +199,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
   );
   const adjustments = adjustmentsQuery.data?.adjustments || [];
   const configuredItemIds = new Set(adjustments.map((adjustment) => adjustment.inventoryItemId));
+  const selectedItem = (activeItemsQuery.data || []).find((item) => item.inventoryItemId === selectedInventoryItemId);
   const availableItemsToAdd = (activeItemsQuery.data || []).filter(
     (item) => !configuredItemIds.has(item.inventoryItemId),
   );
@@ -199,17 +216,29 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
             type="text"
             inputMode="decimal"
             dir="ltr"
-            defaultValue={String(adjustment.quantityDelta)}
+            data-recipe-qty={adjustment.inventoryItemId}
+            defaultValue={String(adjustment.entryQuantity ?? adjustment.quantityDelta)}
             disabled={!canConfigure || setAdjustmentMutation.isPending}
             aria-label={`${t("inventory.modifierAdjustment.field.quantityDelta")} ${adjustment.inventoryItemName}`}
             onClick={(event) => event.stopPropagation()}
             onBlur={(event) => {
-              if (event.target.value === String(adjustment.quantityDelta)) return;
-              submitAdjustment(adjustment.inventoryItemId, event.target.value, adjustment.yieldPercentOverride ?? "");
+              if (event.target.value === String(adjustment.entryQuantity ?? adjustment.quantityDelta)) return;
+              submitAdjustment(adjustment.inventoryItemId, event.target.value, adjustment.yieldPercentOverride ?? "", adjustment.entryUnitOfMeasureId);
             }}
             className={`w-28 text-end ${adjustment.quantityDelta < 0 ? "text-danger" : ""}`}
           />
-          <span className="text-sm text-subtle">{adjustment.baseUnitOfMeasure.symbol}</span>
+          <RecipeUnitSelect
+            units={unitsOfMeasureQuery.data || []}
+            baseUnit={adjustment.baseUnitOfMeasure}
+            value={adjustment.entryUnitOfMeasureId}
+            name={adjustment.inventoryItemName}
+            disabled={!canConfigure || setAdjustmentMutation.isPending}
+            onChange={(unitId) => {
+              const input = document.querySelector(`[data-recipe-qty="${adjustment.inventoryItemId}"]`);
+              submitAdjustment(adjustment.inventoryItemId, input?.value ?? String(adjustment.entryQuantity ?? adjustment.quantityDelta),
+                adjustment.yieldPercentOverride ?? "", unitId);
+            }}
+          />
         </span>
       ),
     },
@@ -221,7 +250,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
           line={adjustment}
           name={adjustment.inventoryItemName}
           disabled={!canConfigure || setAdjustmentMutation.isPending || !adjustment.baseUnitOfMeasure.allowsFractionalQuantity}
-          onSave={(value) => submitAdjustment(adjustment.inventoryItemId, String(adjustment.quantityDelta), value)}
+          onSave={(value) => submitAdjustment(adjustment.inventoryItemId, String(adjustment.entryQuantity ?? adjustment.quantityDelta), value, adjustment.entryUnitOfMeasureId)}
         />
       ),
     },
@@ -347,7 +376,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
             <div className="kit-frame flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3">
               <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.modifierAdjustment.field.addItem")}
-                <select value={selectedInventoryItemId} onChange={(event) => setSelectedInventoryItemId(event.target.value)} disabled={activeItemsQuery.isLoading} className={`${SELECT_CLASS} w-56`}>
+                <select value={selectedInventoryItemId} onChange={(event) => { setSelectedInventoryItemId(event.target.value); setEntryUnitInput(""); }} disabled={activeItemsQuery.isLoading} className={`${SELECT_CLASS} w-56`}>
                   <option value="">{t("inventory.modifierAdjustment.field.selectItemPlaceholder")}</option>
                   {availableItemsToAdd.map((item) => (
                     <option key={item.inventoryItemId} value={item.inventoryItemId}>
@@ -365,14 +394,17 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
                   value={quantityInput}
                   onChange={(event) => setQuantityInput(event.target.value)}
                   placeholder={t("inventory.modifierAdjustment.field.quantityDeltaPlaceholder")}
-                  className="w-40"
+                  className="w-32"
                 />
+                {selectedItem && (
+                  <RecipeUnitSelect units={unitsOfMeasureQuery.data || []} baseUnit={selectedItem.baseUnitOfMeasure} value={entryUnitInput} onChange={setEntryUnitInput} />
+                )}
               </label>
               <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
                 {t("inventory.yield.override")}
                 <FieldInput type="text" inputMode="decimal" dir="ltr" value={yieldInput} onChange={(event) => setYieldInput(event.target.value)} placeholder={t("inventory.yield.itemsYield")} className="w-32" />
               </label>
-              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setAdjustmentMutation.isPending} onClick={() => submitAdjustment(selectedInventoryItemId, quantityInput, yieldInput)}>
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setAdjustmentMutation.isPending} onClick={() => submitAdjustment(selectedInventoryItemId, quantityInput, yieldInput, entryUnitInput || null)}>
                 {t("inventory.modifierAdjustment.action.addAdjustment")}
               </Button>
             </div>

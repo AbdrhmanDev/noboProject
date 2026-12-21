@@ -21,6 +21,7 @@ import {
   PURCHASE_ORDER_STATUS_LABEL_KEYS,
   getProcurementErrorMessageKey,
   grnNumberDisplay,
+  purchaseLineInUnit,
   purchaseOrderNumberDisplay,
 } from "../../features/procurement/utils/procurementFormatters";
 import {
@@ -113,17 +114,40 @@ export default function PurchaseOrderDetailsPage() {
             </span>
           ),
         },
-        { key: "ordered", header: t("procurement.receipt.ordered"), type: "number", fractionDigits: 3, value: (line) => Number(line.orderedQuantity) },
-        { key: "received", header: t("procurement.receipt.previouslyReceived"), type: "number", fractionDigits: 3, value: (line) => Number(line.receivedQuantity) },
+        // Inventory Phase 3: quantities and price in the line's own unit (cartons), with the base equivalent beside a purchase-unit line.
+        { key: "unit", header: t("inventory.units.unit"), render: (line) => <span className="text-muted">{purchaseLineInUnit(line).unitName}</span> },
+        {
+          key: "ordered",
+          header: t("procurement.receipt.ordered"),
+          type: "number",
+          fractionDigits: 3,
+          value: (line) => Number(purchaseLineInUnit(line).ordered),
+          render: (line) => {
+            const view = purchaseLineInUnit(line);
+            return (
+              <span className="kit-num" dir="ltr">
+                {view.ordered}
+                {view.inPurchaseUnit && <span className="ms-1 text-xs text-subtle">= {line.orderedQuantity} {view.baseSymbol}</span>}
+              </span>
+            );
+          },
+        },
+        { key: "received", header: t("procurement.receipt.previouslyReceived"), type: "number", fractionDigits: 3, value: (line) => Number(purchaseLineInUnit(line).received) },
         {
           key: "remaining",
           header: t("procurement.receipt.remaining"),
           type: "number",
           fractionDigits: 3,
-          value: (line) => Number(line.remainingQuantity),
-          render: (line) => <span className="font-bold text-warning">{line.remainingQuantity}</span>,
+          value: (line) => Number(purchaseLineInUnit(line).remaining),
+          render: (line) => <span className="font-bold text-warning">{purchaseLineInUnit(line).remaining}</span>,
         },
-        { key: "unitCost", header: t("procurement.po.form.unitCost"), type: "currency", value: (line) => Number(line.unitCost), render: (line) => formatMoney(line.unitCost, po.currencyCode, po.currencyMinorUnitDigits ?? undefined) },
+        {
+          key: "unitCost",
+          header: t("procurement.po.form.unitCost"),
+          type: "currency",
+          value: (line) => Number(purchaseLineInUnit(line).price),
+          render: (line) => formatMoney(purchaseLineInUnit(line).price, po.currencyCode, po.currencyMinorUnitDigits ?? undefined),
+        },
         {
           key: "lineTotal",
           header: t("procurement.po.form.lineTotal"),
@@ -266,7 +290,14 @@ export default function PurchaseOrderDetailsPage() {
                                 {receipt.lines.map((line) => (
                                   <div key={line.purchaseOrderLineId} className="flex items-center justify-between text-xs text-muted">
                                     <span>{line.inventoryItemName}</span>
-                                    <span className="kit-num font-bold text-success" dir="ltr">+{line.receivedQuantity}</span>
+                                    <span className="kit-num font-bold text-success" dir="ltr">
+                                      +{line.purchaseQuantity ?? line.receivedQuantity}
+                                      {line.purchaseQuantity != null && (
+                                        <span className="ms-1 font-normal text-subtle">
+                                          {po.lines.find((poLine) => poLine.purchaseOrderLineId === line.purchaseOrderLineId)?.purchaseUnitName} = {line.receivedQuantity}
+                                        </span>
+                                      )}
+                                    </span>
                                   </div>
                                 ))}
                               </div>

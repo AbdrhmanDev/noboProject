@@ -9,6 +9,7 @@ import {
 } from "../../../shared/components/kit";
 import { CLASSIFICATIONS } from "../api/inventoryPhase0Api";
 import { COUNT_STATUSES, inventoryCountsApi, useCategories, useCount, useCountLine, useCountMutation, useCountOptions, useCounts } from "../api/inventoryCountsApi";
+import { CountQuantityCell } from "./CountQuantityCell";
 import { InventoryModal } from "./InventoryModal";
 import { countSheetPath } from "../utils/inventoryCounts";
 
@@ -360,26 +361,18 @@ export function InventoryCountForm({ companyId, branchId, documentId, canCount, 
       header: t("inventory.counts.counted"),
       render: (line) =>
         editingLines ? (
-          <FieldInput
-            type="number"
-            min="0"
-            step={line.allowsFractionalQuantity ? "0.001" : "1"}
-            inputMode="decimal"
-            dir="ltr"
-            defaultValue={line.countedQuantity ?? ""}
-            aria-label={`${t("inventory.counts.counted")} ${line.name}`}
-            onClick={(event) => event.stopPropagation()}
-            onBlur={(event) => {
-              const raw = event.target.value.trim();
-              if (raw === "" || Number(raw) === line.countedQuantity) return;
-              countLine.mutate({ inventoryItemId: line.inventoryItemId, countedQuantity: Number(raw) }, { onError });
-            }}
-            className="w-24 text-end"
-          />
+          <CountQuantityCell companyId={companyId} line={line} onCount={(entry) => countLine.mutate(entry, { onError })} />
         ) : line.countedQuantity === null ? (
           <StatusBadge tone="warning">{t("inventory.counts.notCounted")}</StatusBadge>
         ) : (
-          <span className="kit-num" dir="ltr">{qty(line.countedQuantity)}</span>
+          <span className="kit-num" dir="ltr">
+            {qty(line.countedQuantity)}
+            {line.entryItemUnitId && (
+              <span className="ms-1 text-xs text-subtle">
+                ({line.entryUnitQuantity} {line.entryUnitName} + {line.entryLooseQuantity})
+              </span>
+            )}
+          </span>
         ),
     },
     ...(document.showsSystemQuantities

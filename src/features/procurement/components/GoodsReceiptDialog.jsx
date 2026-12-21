@@ -6,7 +6,7 @@ import { useEntitlements } from "../../companies/hooks/useCompanies";
 import { ENTITLEMENT_INVENTORY } from "../../companies/constants/entitlementCodes";
 import { ProcurementModal } from "./ProcurementModal";
 import { usePostPurchaseGoodsReceipt } from "../hooks/usePurchaseOrders";
-import { getProcurementErrorMessageKey, grnNumberDisplay, purchaseOrderNumberDisplay } from "../utils/procurementFormatters";
+import { getProcurementErrorMessageKey, grnNumberDisplay, purchaseLineInUnit, purchaseOrderNumberDisplay } from "../utils/procurementFormatters";
 
 function getErrorMessage(error, t) {
   const key = getProcurementErrorMessageKey(error);
@@ -64,7 +64,8 @@ export function GoodsReceiptDialog({ companyId, branchId, purchaseOrder, onClose
         setFormError(t("procurement.receipt.form.quantityInvalid"));
         return;
       }
-      if (receivedQuantity > line.remainingQuantity) {
+      // Inventory Phase 3: entered in the line's own unit (cartons for a purchase-unit line); the server converts to the base unit.
+      if (receivedQuantity > purchaseLineInUnit(line).remaining + 0.000001) {
         setFormError(t("procurement.receipt.form.exceedsRemaining", { item: line.inventoryItemName }));
         return;
       }
@@ -169,17 +170,21 @@ export function GoodsReceiptDialog({ companyId, branchId, purchaseOrder, onClose
                 {line.inventoryItemName}
                 <span className="ms-1 text-xs text-subtle">({line.inventoryItemCode})</span>
               </div>
-              <div className="text-sm text-muted">{line.orderedQuantity}</div>
-              <div className="text-sm text-muted">{line.receivedQuantity}</div>
-              <div className="text-sm font-bold text-warning">{line.remainingQuantity}</div>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={quantities[line.purchaseOrderLineId] ?? ""}
-                onChange={(event) => setLineQuantity(line.purchaseOrderLineId, event.target.value)}
-                placeholder="0"
-                className="h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm font-bold text-ink outline-none focus:border-accent-line"
-              />
+              <div className="text-sm text-muted">{purchaseLineInUnit(line).ordered}</div>
+              <div className="text-sm text-muted">{purchaseLineInUnit(line).received}</div>
+              <div className="text-sm font-bold text-warning">{purchaseLineInUnit(line).remaining}</div>
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={quantities[line.purchaseOrderLineId] ?? ""}
+                  onChange={(event) => setLineQuantity(line.purchaseOrderLineId, event.target.value)}
+                  placeholder="0"
+                  aria-label={`${t("procurement.receipt.receiveNow")} ${line.inventoryItemName}`}
+                  className="h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm font-bold text-ink outline-none focus:border-accent-line"
+                />
+                <span className="shrink-0 text-xs text-muted">{purchaseLineInUnit(line).unitName}</span>
+              </label>
             </div>
           ))}
         </div>

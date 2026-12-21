@@ -117,10 +117,12 @@ export type PurchaseOrdersListResponse = {
   items: PurchaseOrderListItem[];
 };
 
+// Inventory Phase 3: with purchaseUnitId, orderedQuantity and unitCost are PER THAT purchase unit of the item (3 cartons at 30.00).
 export type CreatePurchaseOrderLineRequest = {
   inventoryItemId: string;
   orderedQuantity: number;
   unitCost: number;
+  purchaseUnitId?: string | null;
 };
 
 export type CreatePurchaseOrderRequest = {
@@ -145,6 +147,13 @@ export type PurchaseOrderLine = {
   receivedQuantity: number;
   remainingQuantity: number;
   lineTotal: number;
+  // Inventory Phase 3: the purchase unit the line is in (null: the base unit). The quantities and unit cost above stay in the BASE unit.
+  purchaseUnitId?: string | null;
+  purchaseUnitName?: string | null;
+  conversionFactor?: number | null;
+  purchaseQuantity?: number | null;
+  purchaseUnitPrice?: number | null;
+  baseUnitSymbol?: string | null;
 };
 
 // Confirmed verbatim from a real response — no per-action user-id fields
@@ -186,6 +195,7 @@ export type PurchaseOrderDetailsResponse = {
 
 // ---- Goods Receipts ----
 
+// Inventory Phase 3: receivedQuantity is in the PO line's own unit (its purchase unit when it has one, else the base unit).
 export type PostPurchaseGoodsReceiptLineRequest = {
   purchaseOrderLineId: string;
   receivedQuantity: number;
@@ -209,6 +219,9 @@ export type PurchaseGoodsReceiptLine = {
   inventoryItemCode: string;
   inventoryItemName: string;
   receivedQuantity: number;
+  unitCost?: number;
+  purchaseQuantity?: number | null;
+  value?: number | null;
 };
 
 // inventoryLocationId/Code/Name are all null when this receipt was recorded while the company did

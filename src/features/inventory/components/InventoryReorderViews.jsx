@@ -6,7 +6,7 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { BlockState, Button, ControlPanel, FieldInput, ListView, StatusBadge, TotalsSummary, formatNumber } from "../../../shared/components/kit";
 import { useCountOptions } from "../api/inventoryCountsApi";
 import { inventoryReorderApi, useReorderMutation, useReorderRules, useReorderSuggestions } from "../api/inventoryReorderApi";
-import { toOrdersInput, toRulesInput } from "../utils/inventoryReorder";
+import { toOrdersInput, toRulesInput, suggestionInUnit } from "../utils/inventoryReorder";
 import { ROUTES } from "../../../utils/routes";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
@@ -110,14 +110,17 @@ function SuggestedPurchase({ companyId, branchId, canPurchase, currencyCode }) {
           <FieldInput
             inputMode="decimal"
             dir="ltr"
-            value={quantities[line.inventoryItemId] ?? String(line.suggestedQuantity)}
+            value={quantities[line.inventoryItemId] ?? String(suggestionInUnit(line).quantity)}
             disabled={!group.supplierId || excluded[line.inventoryItemId]}
             aria-label={`${t("inventory.reorder.suggested")} ${line.name}`}
             onChange={(event) => setQuantities({ ...quantities, [line.inventoryItemId]: event.target.value })}
             className="w-24 text-end"
           />
-          <span className="text-xs text-subtle">{line.unitSymbol}</span>
-          {line.orderMultiple && <span className="text-xs text-subtle">×{qty(line.orderMultiple)}</span>}
+          <span className="text-xs text-subtle">{suggestionInUnit(line).unitName}</span>
+          {line.purchaseUnitId && (
+            <span className="text-xs text-subtle" dir="ltr">= {qty(line.suggestedQuantity)} {line.unitSymbol}</span>
+          )}
+          {!line.purchaseUnitId && line.orderMultiple && <span className="text-xs text-subtle">×{qty(line.orderMultiple)}</span>}
         </span>
       ),
     },
@@ -126,7 +129,8 @@ function SuggestedPurchase({ companyId, branchId, canPurchase, currencyCode }) {
       header: `${t("inventory.reorder.unitCost")}${money}`,
       render: (line) => (
         <span className="kit-num" dir="ltr">
-          {num(line.unitCost)}
+          {num(suggestionInUnit(line).price)}
+          {line.purchaseUnitId && <span className="ms-1 text-xs text-subtle">/ {line.purchaseUnitName}</span>}
           {line.costSource !== "LastPurchase" && (
             <StatusBadge tone={line.costSource === "Missing" ? "danger" : "warning"}>{t(`inventory.reorder.costSource.${line.costSource}`)}</StatusBadge>
           )}

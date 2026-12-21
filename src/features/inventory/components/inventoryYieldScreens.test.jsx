@@ -8,7 +8,11 @@ vi.mock("../../../i18n/I18nContext", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 vi.mock("../../catalog/hooks/useCatalog", () => ({
-  useActiveUnitsOfMeasure: () => ({ data: [{ id: "kg", allowsFractionalQuantity: true }, { id: "ea", allowsFractionalQuantity: false }] }),
+  useActiveUnitsOfMeasure: () => ({ data: [
+    { id: "kg", symbol: "kg", dimension: "Mass", toReferenceFactor: 1, allowsFractionalQuantity: true },
+    { id: "g", symbol: "g", dimension: "Mass", toReferenceFactor: 0.001, allowsFractionalQuantity: true },
+    { id: "ea", symbol: "ea", dimension: "Count", toReferenceFactor: null, allowsFractionalQuantity: false },
+  ] }),
 }));
 vi.mock("./ProductVariantPicker", () => ({
   ProductVariantPicker: ({ onVariantChange }) => <button type="button" onClick={() => onVariantChange("v1")}>pick</button>,
@@ -61,7 +65,7 @@ describe("recipe lines with yield", () => {
     fireEvent.change(override, { target: { value: "80" } });
     fireEvent.blur(override);
     await vi.waitFor(() => expect(state.componentSaves).toHaveLength(1));
-    expect(state.componentSaves[0]).toEqual({ inventoryItemId: "onion", payload: { quantityPerSalesUnit: 0.05, yieldPercentOverride: 80 } });
+    expect(state.componentSaves[0]).toEqual({ inventoryItemId: "onion", payload: { quantityPerSalesUnit: 0.05, yieldPercentOverride: 80, entryUnitOfMeasureId: null, entryQuantity: null } });
 
     // A whole-unit item keeps 100 %: its override is disabled, and it shows only the net.
     expect(screen.getByLabelText("inventory.yield.override Bun").disabled).toBe(true);
@@ -75,6 +79,22 @@ describe("recipe lines with yield", () => {
     fireEvent.blur(override);
     expect(await screen.findByText("inventory.yield.invalid")).toBeTruthy();
     expect(state.componentSaves).toHaveLength(0);
+  });
+});
+
+describe("recipe lines in another unit of the same kind", () => {
+  it("150 g for an item kept in kg is saved as 0.15 kg with the entry kept; whole-unit items offer no other unit", async () => {
+    render(<VariantConsumptionPanel companyId="c1" canView canConfigure />);
+    fireEvent.click(screen.getByText("pick"));
+    expect(screen.queryByLabelText("inventory.units.entryUnit Bun")).toBeNull();   // ea converts to nothing else
+    const onionUnit = screen.getByLabelText("inventory.units.entryUnit Onion");
+    expect([...onionUnit.options].map((option) => option.value)).toEqual(["kg", "g"]);
+
+    fireEvent.change(screen.getByLabelText("inventory.variantConsumption.field.quantityPerSalesUnit Onion"), { target: { value: "150" } });
+    fireEvent.change(onionUnit, { target: { value: "g" } });
+    await vi.waitFor(() => expect(state.componentSaves).toHaveLength(1));
+    expect(state.componentSaves[0]).toEqual({ inventoryItemId: "onion",
+      payload: { quantityPerSalesUnit: 0.15, yieldPercentOverride: null, entryUnitOfMeasureId: "g", entryQuantity: 150 } });
   });
 });
 

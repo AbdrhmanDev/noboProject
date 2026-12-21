@@ -1,5 +1,5 @@
 import type { ApiError } from "../../../shared/api/apiError";
-import type { PurchaseOrderStatus, SupplierStatus } from "../types/procurement.types";
+import type { PurchaseOrderLine, PurchaseOrderStatus, SupplierStatus } from "../types/procurement.types";
 
 export function purchaseOrderNumberDisplay(
   purchaseOrderNumber?: number | null,
@@ -76,4 +76,45 @@ export const PROCUREMENT_ERROR_MESSAGE_KEYS: Record<string, string> = {
 export function getProcurementErrorMessageKey(error: ApiError | null | undefined) {
   if (!error?.code) return null;
   return PROCUREMENT_ERROR_MESSAGE_KEYS[error.code] || null;
+}
+
+/**
+ * Inventory Phase 3: a purchase order line in its OWN unit -- its purchase unit (cartons) when it has one, else the base unit.
+ * Receiving is entered in this unit too.
+ */
+export function purchaseLineInUnit(line: PurchaseOrderLine) {
+  const factor = line.conversionFactor;
+  if (!line.purchaseUnitId || !factor) {
+    return {
+      unitName: line.baseUnitSymbol || "",
+      ordered: line.orderedQuantity,
+      received: line.receivedQuantity,
+      remaining: line.remainingQuantity,
+      price: line.unitCost,
+      inPurchaseUnit: false,
+      factor: 1,
+      baseSymbol: line.baseUnitSymbol || "",
+    };
+  }
+  const inUnit = (base: number) => Math.round((Number(base) / Number(factor)) * 1e6) / 1e6;
+  return {
+    unitName: line.purchaseUnitName || "",
+    ordered: Number(line.purchaseQuantity),
+    received: inUnit(line.receivedQuantity),
+    remaining: inUnit(line.remainingQuantity),
+    price: Number(line.purchaseUnitPrice),
+    inPurchaseUnit: true,
+    factor: Number(factor),
+    baseSymbol: line.baseUnitSymbol || "",
+  };
+}
+
+/** An editor line's total as the supplier's: purchase quantity x price (4 decimals, once) in a purchase unit, else quantity x unit cost. */
+export function purchaseLineTotal(line: { orderedQuantity: string; unitCost: string; purchaseUnitId?: string | null }) {
+  const quantity = Number(line.orderedQuantity);
+  const price = Number(line.unitCost);
+  if (line.orderedQuantity === "" || !Number.isFinite(quantity) || !Number.isFinite(price)) return 0;
+  if (!line.purchaseUnitId) return quantity * price;
+  const value = Math.abs(quantity * price) * 1e4;
+  return Math.round(Number(value.toPrecision(15))) / 1e4;
 }

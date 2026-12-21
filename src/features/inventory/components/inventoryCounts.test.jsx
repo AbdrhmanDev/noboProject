@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ document: null, posts: [], counted: [], approvals: 0, found: null, added: [] }));
 
+vi.mock("../api/inventoryItemUnitsApi", () => ({
+  useItemUnits: () => ({ data: { baseUnitSymbol: "ea", allowsFractionalQuantity: false, units: [{ itemUnitId: "carton", name: "Carton", factorToBase: 24, isActive: true, isDefaultPurchaseUnit: true }] }, isLoading: false }),
+}));
 vi.mock("../../../i18n/I18nContext", () => ({
   useI18n: () => ({ t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key), lang: "en" }),
 }));
