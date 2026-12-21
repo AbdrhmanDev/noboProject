@@ -17,6 +17,8 @@ import {
   useSetModifierOptionInventoryAdjustment,
 } from "../hooks/useInventory";
 import { parseNonZeroQuantity } from "../utils/inventoryQuantity";
+import { parseYield } from "../utils/inventoryYield";
+import { NetGross, YieldOverrideInput } from "./RecipeYieldCells";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 
 function getErrorMessage(error, t) {
@@ -51,6 +53,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
   const [modifierOptionId, setModifierOptionId] = useState(null);
   const [selectedInventoryItemId, setSelectedInventoryItemId] = useState("");
   const [quantityInput, setQuantityInput] = useState("");
+  const [yieldInput, setYieldInput] = useState("");
   const [notice, setNotice] = useState("");
 
   const unitsOfMeasureQuery = useActiveUnitsOfMeasure(canView);
@@ -96,6 +99,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
     setModifierOptionId(null);
     setSelectedInventoryItemId("");
     setQuantityInput("");
+    setYieldInput("");
   };
 
   const selectVariant = (nextVariantId) => {
@@ -104,6 +108,7 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
     setModifierOptionId(null);
     setSelectedInventoryItemId("");
     setQuantityInput("");
+    setYieldInput("");
   };
 
   const selectModifierGroup = (nextGroupId) => {
@@ -111,15 +116,17 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
     setModifierOptionId(null);
     setSelectedInventoryItemId("");
     setQuantityInput("");
+    setYieldInput("");
   };
 
   const selectModifierOption = (nextOptionId) => {
     setModifierOptionId(nextOptionId || null);
     setSelectedInventoryItemId("");
     setQuantityInput("");
+    setYieldInput("");
   };
 
-  const submitAdjustment = async (inventoryItemId, quantityValue) => {
+  const submitAdjustment = async (inventoryItemId, quantityValue, yieldValue) => {
     if (!inventoryItemId) {
       showNotice(t("inventory.modifierAdjustment.validation.selectItem"));
       return;
@@ -135,14 +142,20 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
       showNotice(parsed.error);
       return;
     }
+    const yieldParsed = parseYield(yieldValue, { allowsFractional, allowEmpty: true });
+    if (yieldParsed.errorKey) {
+      showNotice(t(yieldParsed.errorKey));
+      return;
+    }
 
     try {
       await setAdjustmentMutation.mutateAsync({
         inventoryItemId,
-        payload: { quantityDelta: parsed.amount },
+        payload: { quantityDelta: parsed.amount, yieldPercentOverride: yieldParsed.value },
       });
       setSelectedInventoryItemId("");
       setQuantityInput("");
+      setYieldInput("");
       showNotice(t("inventory.modifierAdjustment.notice.adjustmentSaved"));
     } catch (error) {
       showNotice(getErrorMessage(error, t));
@@ -192,13 +205,30 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
             onClick={(event) => event.stopPropagation()}
             onBlur={(event) => {
               if (event.target.value === String(adjustment.quantityDelta)) return;
-              submitAdjustment(adjustment.inventoryItemId, event.target.value);
+              submitAdjustment(adjustment.inventoryItemId, event.target.value, adjustment.yieldPercentOverride ?? "");
             }}
             className={`w-28 text-end ${adjustment.quantityDelta < 0 ? "text-danger" : ""}`}
           />
           <span className="text-sm text-subtle">{adjustment.baseUnitOfMeasure.symbol}</span>
         </span>
       ),
+    },
+    {
+      key: "yield",
+      header: t("inventory.yield.override"),
+      render: (adjustment) => (
+        <YieldOverrideInput
+          line={adjustment}
+          name={adjustment.inventoryItemName}
+          disabled={!canConfigure || setAdjustmentMutation.isPending || !adjustment.baseUnitOfMeasure.allowsFractionalQuantity}
+          onSave={(value) => submitAdjustment(adjustment.inventoryItemId, String(adjustment.quantityDelta), value)}
+        />
+      ),
+    },
+    {
+      key: "gross",
+      header: t("inventory.yield.netGross"),
+      render: (adjustment) => <NetGross net={adjustment.quantityDelta} line={adjustment} unitSymbol={adjustment.baseUnitOfMeasure.symbol} />,
     },
     {
       key: "remove",
@@ -338,7 +368,11 @@ export function ModifierAdjustmentPanel({ companyId, canView, canConfigure, brea
                   className="w-40"
                 />
               </label>
-              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setAdjustmentMutation.isPending} onClick={() => submitAdjustment(selectedInventoryItemId, quantityInput)}>
+              <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
+                {t("inventory.yield.override")}
+                <FieldInput type="text" inputMode="decimal" dir="ltr" value={yieldInput} onChange={(event) => setYieldInput(event.target.value)} placeholder={t("inventory.yield.itemsYield")} className="w-32" />
+              </label>
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setAdjustmentMutation.isPending} onClick={() => submitAdjustment(selectedInventoryItemId, quantityInput, yieldInput)}>
                 {t("inventory.modifierAdjustment.action.addAdjustment")}
               </Button>
             </div>

@@ -61,6 +61,8 @@ export type ItemHeader = {
   classification: string;
   status: string;
   standardCost: number | null;
+  yieldPercent: number;
+  allowsFractionalQuantity: boolean;
 };
 
 export type ItemCardLine = {
@@ -128,6 +130,8 @@ export type RecipeComponent = {
   unitCost: number | null;
   costSource: "Average" | "StandardCost" | "Missing";
   cost: number | null;
+  netQuantity: number;
+  yieldPercent: number;
 };
 
 export type RecipeCost = {
@@ -233,6 +237,8 @@ export const inventoryPhase1Api = {
     (await httpClient.get<PurchasePriceHistory>(`${companyBase(companyId)}/items/${itemId}/purchase-prices`)).data,
   setStandardCost: async (companyId: string, itemId: string, standardCost: number | null) =>
     (await httpClient.put<ItemHeader>(`${companyBase(companyId)}/items/${itemId}/standard-cost`, { standardCost })).data,
+  setYield: async (companyId: string, itemId: string, yieldPercent: number) =>
+    (await httpClient.put<ItemHeader>(`${companyBase(companyId)}/items/${itemId}/yield`, { yieldPercent })).data,
   recipeCosts: async (companyId: string, branchId: string, locationId?: string) =>
     (await httpClient.get<RecipeCosts>(`${branchBase(companyId, branchId)}/reports/recipe-costs`, { params: locationId ? { locationId } : {} })).data,
   foodCost: async (companyId: string, branchId: string, from: string, to: string) =>
@@ -300,6 +306,14 @@ export function useSetStandardCost(companyId: string | null | undefined) {
   return useMutation({
     mutationFn: ({ itemId, standardCost }: { itemId: string; standardCost: number | null }) =>
       inventoryPhase1Api.setStandardCost(companyId as string, itemId, standardCost),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory", companyId || ""] }),
+  });
+}
+
+export function useSetYield(companyId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, yieldPercent }: { itemId: string; yieldPercent: number }) => inventoryPhase1Api.setYield(companyId as string, itemId, yieldPercent),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory", companyId || ""] }),
   });
 }

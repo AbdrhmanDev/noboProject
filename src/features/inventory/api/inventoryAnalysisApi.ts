@@ -40,7 +40,6 @@ export type UsageVariance = {
   manualAdjustmentValue: number;
   unexplainedValue: number;
   notComparable: { inventoryItemId: string; code: string; name: string; why: "NoEarlierCount" | "NotCountedInClosing" }[];
-  yieldNotApplied: boolean;
 };
 
 export type WasteRow = { day: string; source: string; reference: string | null; productVariantId: string | null; productName: string | null; inventoryItemId: string; code: string; name: string; unitSymbol: string; quantity: number; value: number };

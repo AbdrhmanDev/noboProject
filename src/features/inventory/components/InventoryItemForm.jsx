@@ -5,8 +5,9 @@ import { useI18n } from "../../../i18n/I18nContext";
 import {
   BlockState, Button, ControlPanel, FieldGrid, FieldInput, FormHeader, FormSheet, ListView, Notebook, SmartButtons, StatusBadge, formatNumber,
 } from "../../../shared/components/kit";
-import { useItemCard, usePurchasePrices, useSetStandardCost } from "../api/inventoryPhase1Api";
+import { useItemCard, usePurchasePrices, useSetStandardCost, useSetYield } from "../api/inventoryPhase1Api";
 import { inventoryErrorMessage } from "../utils/inventoryErrors";
+import { parseYield } from "../utils/inventoryYield";
 
 const dayInput = (date) => date.toISOString().slice(0, 10);
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
@@ -21,12 +22,14 @@ export function InventoryItemForm({ companyId, branchId, itemId, locationId, cur
   const [to, setTo] = useState(dayInput(today));
   const [tab, setTab] = useState("card");
   const [editingCost, setEditingCost] = useState(null);
+  const [editingYield, setEditingYield] = useState(null);
 
   const fromUtc = from ? new Date(`${from}T00:00:00`).toISOString() : undefined;
   const toUtc = to ? new Date(new Date(`${to}T00:00:00`).getTime() + 86400000).toISOString() : undefined;
   const cardQuery = useItemCard(companyId, branchId, itemId, { locationId, fromUtc, toUtc });
   const pricesQuery = usePurchasePrices(companyId, itemId);
   const setStandardCost = useSetStandardCost(companyId);
+  const setYield = useSetYield(companyId);
 
   const card = cardQuery.data;
   const item = card?.item;
@@ -45,6 +48,24 @@ export function InventoryItemForm({ companyId, branchId, itemId, locationId, cur
       {
         onSuccess: () => {
           setEditingCost(null);
+          toast.success(t("inventory.phase1.saved"));
+        },
+        onError: (error) => toast.error(inventoryErrorMessage(error?.response?.data?.errors?.[0]?.code, t) || t("inventory.phase1.error")),
+      },
+    );
+  };
+
+  const saveYield = () => {
+    const parsed = parseYield(editingYield, { allowsFractional: item?.allowsFractionalQuantity !== false });
+    if (parsed.errorKey) {
+      toast.error(t(parsed.errorKey));
+      return;
+    }
+    setYield.mutate(
+      { itemId, yieldPercent: parsed.value },
+      {
+        onSuccess: () => {
+          setEditingYield(null);
           toast.success(t("inventory.phase1.saved"));
         },
         onError: (error) => toast.error(inventoryErrorMessage(error?.response?.data?.errors?.[0]?.code, t) || t("inventory.phase1.error")),
@@ -134,6 +155,41 @@ export function InventoryItemForm({ companyId, branchId, itemId, locationId, cur
                     {t("inventory.phase1.edit")}
                   </Button>
                 )}
+              </span>
+            ),
+        },
+        {
+          id: "yield",
+          label: t("inventory.yield.label"),
+          value:
+            editingYield !== null ? (
+              <span className="flex items-center gap-1.5">
+                <FieldInput
+                  type="text"
+                  inputMode="decimal"
+                  dir="ltr"
+                  value={editingYield}
+                  onChange={(event) => setEditingYield(event.target.value)}
+                  aria-label={t("inventory.yield.label")}
+                  className="w-24"
+                />
+                <span className="text-muted">%</span>
+                <Button size="sm" variant="primary" loading={setYield.isPending} onClick={saveYield}>
+                  {t("inventory.phase1.save")}
+                </Button>
+                <Button size="sm" variant="link" onClick={() => setEditingYield(null)}>
+                  {t("inventory.phase1.cancel")}
+                </Button>
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <span className="kit-num" dir="ltr" title={t("inventory.yield.hint")}>{num(item.yieldPercent ?? 100, 2)}%</span>
+                {canConfigure && item.allowsFractionalQuantity !== false && (
+                  <Button size="sm" variant="link" onClick={() => setEditingYield(String(item.yieldPercent ?? 100))}>
+                    {t("inventory.phase1.edit")}
+                  </Button>
+                )}
+                {item.allowsFractionalQuantity === false && <span className="text-xs text-muted">{t("inventory.yield.wholeUnitsNote")}</span>}
               </span>
             ),
         },

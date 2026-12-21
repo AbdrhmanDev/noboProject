@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, TriangleAlert } from "lucide-react";
+import { Download } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { Button, FieldInput, KpiTile, ListView, StatusBadge, formatNumber } from "../../../shared/components/kit";
 import { downloadCsv } from "../../../shared/utils/csv";
@@ -92,12 +92,6 @@ export function UsageVarianceReport({ companyId, branchId, currencyCode }) {
         <CsvButton fileName={`usage-variance-CNT-${data?.countNumber ?? ""}`} columns={csv} rows={data?.lines} />
         <span className="text-xs text-muted">{t("inventory.analysis.usageHint")}</span>
       </div>
-      {data?.yieldNotApplied && (
-        <div role="note" className="flex items-center gap-2 rounded-lg border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">
-          <TriangleAlert size={14} aria-hidden="true" />
-          {t("inventory.analysis.yieldWarning")}
-        </div>
-      )}
       {data && (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <KpiTile label={`${t("inventory.analysis.theoretical")}${money}`} value={num(data.theoreticalValue)} status="ready" />

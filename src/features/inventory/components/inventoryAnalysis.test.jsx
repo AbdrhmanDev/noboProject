@@ -15,7 +15,7 @@ vi.mock("../api/inventoryAnalysisApi", async (importOriginal) => ({
   ...(await importOriginal()),
   useUsageVariance: () => ({
     data: {
-      countId: "k2", countNumber: 2, inventoryLocationId: "main", yieldNotApplied: true,
+      countId: "k2", countNumber: 2, inventoryLocationId: "main",
       theoreticalValue: 126, wasteValue: 10, manualAdjustmentValue: 4, unexplainedValue: 6,
       categories: [],
       lines: [{
@@ -51,9 +51,9 @@ afterEach(() => {
 });
 
 describe("usage variance report", () => {
-  it("shows waste, manual adjustments and the unexplained rest apart, the yield warning and the items not comparable", () => {
+  it("shows waste, manual adjustments and the unexplained rest apart and the items not comparable; no yield warning (theoretical is gross)", () => {
     render(<UsageVarianceReport companyId="c1" branchId="b1" currencyCode="SAR" />);
-    expect(screen.getByRole("note").textContent).toContain("inventory.analysis.yieldWarning");
+    expect(screen.queryByText("inventory.analysis.yieldWarning")).toBeNull();
     const table = screen.getByRole("table", { name: "inventory.analysis.report.usage" });
     expect(within(table).getByText("inventory.analysis.manual")).toBeTruthy();
     expect(within(table).getByText("inventory.analysis.unexplained")).toBeTruthy();

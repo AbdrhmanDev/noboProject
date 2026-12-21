@@ -25,6 +25,7 @@ vi.mock("../api/inventoryPhase1Api", async (importOriginal) => ({
   useItemCard: () => ({ data: state.card, isLoading: false, isError: false }),
   usePurchasePrices: () => ({ data: state.prices, isLoading: false, isError: false }),
   useSetStandardCost: () => ({ isPending: false, mutate: vi.fn() }),
+  useSetYield: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 
 import { toast } from "sonner";

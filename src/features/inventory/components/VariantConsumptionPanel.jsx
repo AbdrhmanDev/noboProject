@@ -11,6 +11,8 @@ import {
   useSetProductVariantInventoryComponent,
 } from "../hooks/useInventory";
 import { parsePositiveQuantity } from "../utils/inventoryQuantity";
+import { parseYield } from "../utils/inventoryYield";
+import { NetGross, YieldOverrideInput } from "./RecipeYieldCells";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 
 const SELECT_CLASS = "h-8 w-56 border-b border-line bg-transparent text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
@@ -24,6 +26,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
   const [productVariantId, setProductVariantId] = useState(null);
   const [selectedInventoryItemId, setSelectedInventoryItemId] = useState("");
   const [quantityInput, setQuantityInput] = useState("");
+  const [yieldInput, setYieldInput] = useState("");
   const [notice, setNotice] = useState("");
 
   const unitsOfMeasureQuery = useActiveUnitsOfMeasure(canView);
@@ -47,6 +50,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
     setProductVariantId(null);
     setSelectedInventoryItemId("");
     setQuantityInput("");
+    setYieldInput("");
   };
   const selectVariant = (nextVariantId) => {
     setProductVariantId(nextVariantId);
@@ -54,7 +58,7 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
     setQuantityInput("");
   };
 
-  const submitComponent = async (inventoryItemId, quantityValue) => {
+  const submitComponent = async (inventoryItemId, quantityValue, yieldValue) => {
     if (!inventoryItemId) {
       showNotice(t("inventory.variantConsumption.validation.selectItem"));
       return;
@@ -66,10 +70,16 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
       showNotice(parsed.error);
       return;
     }
+    const yieldParsed = parseYield(yieldValue, { allowsFractional, allowEmpty: true });
+    if (yieldParsed.errorKey) {
+      showNotice(t(yieldParsed.errorKey));
+      return;
+    }
     try {
-      await setComponentMutation.mutateAsync({ inventoryItemId, payload: { quantityPerSalesUnit: parsed.amount } });
+      await setComponentMutation.mutateAsync({ inventoryItemId, payload: { quantityPerSalesUnit: parsed.amount, yieldPercentOverride: yieldParsed.value } });
       setSelectedInventoryItemId("");
       setQuantityInput("");
+      setYieldInput("");
       showNotice(t("inventory.variantConsumption.notice.componentSaved"));
     } catch (error) {
       showNotice(errorMessage(error, t));
@@ -107,13 +117,30 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
             onClick={(event) => event.stopPropagation()}
             onBlur={(event) => {
               if (event.target.value === String(component.quantityPerSalesUnit)) return;
-              submitComponent(component.inventoryItemId, event.target.value);
+              submitComponent(component.inventoryItemId, event.target.value, component.yieldPercentOverride ?? "");
             }}
             className="w-28 text-end"
           />
           <span className="text-sm text-subtle">{component.baseUnitOfMeasure.symbol}</span>
         </span>
       ),
+    },
+    {
+      key: "yield",
+      header: t("inventory.yield.override"),
+      render: (component) => (
+        <YieldOverrideInput
+          line={component}
+          name={component.name}
+          disabled={!canConfigure || setComponentMutation.isPending || !component.baseUnitOfMeasure.allowsFractionalQuantity}
+          onSave={(value) => submitComponent(component.inventoryItemId, String(component.quantityPerSalesUnit), value)}
+        />
+      ),
+    },
+    {
+      key: "gross",
+      header: t("inventory.yield.netGross"),
+      render: (component) => <NetGross net={component.quantityPerSalesUnit} line={component} unitSymbol={component.baseUnitOfMeasure.symbol} />,
     },
     {
       key: "remove",
@@ -194,7 +221,11 @@ export function VariantConsumptionPanel({ companyId, canView, canConfigure, brea
                 {t("inventory.variantConsumption.field.quantityPerSalesUnit")}
                 <FieldInput type="text" inputMode="decimal" dir="ltr" value={quantityInput} onChange={(event) => setQuantityInput(event.target.value)} placeholder="0.00" className="w-40" />
               </label>
-              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setComponentMutation.isPending} onClick={() => submitComponent(selectedInventoryItemId, quantityInput)}>
+              <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
+                {t("inventory.yield.override")}
+                <FieldInput type="text" inputMode="decimal" dir="ltr" value={yieldInput} onChange={(event) => setYieldInput(event.target.value)} placeholder={t("inventory.yield.itemsYield")} className="w-32" />
+              </label>
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} loading={setComponentMutation.isPending} onClick={() => submitComponent(selectedInventoryItemId, quantityInput, yieldInput)}>
                 {t("inventory.variantConsumption.action.addComponent")}
               </Button>
             </div>

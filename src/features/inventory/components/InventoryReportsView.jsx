@@ -25,7 +25,9 @@ function RecipeCostReport({ companyId, branchId, currencyCode }) {
 
   const componentColumns = [
     { key: "item", header: t("inventory.stock.col.item"), render: (row) => `${row.code} · ${row.name}` },
-    { key: "qty", header: t("inventory.phase1.col.quantity"), numeric: true, render: (row) => `${num(row.quantity, 3)} ${row.unitSymbol}` },
+    { key: "net", header: t("inventory.yield.net"), numeric: true, render: (row) => `${num(row.netQuantity ?? row.quantity, 3)} ${row.unitSymbol}` },
+    { key: "yield", header: t("inventory.yield.label"), numeric: true, render: (row) => percent(row.yieldPercent ?? 100) },
+    { key: "qty", header: t("inventory.yield.gross"), numeric: true, render: (row) => <b>{`${num(row.quantity, 6)} ${row.unitSymbol}`}</b> },
     { key: "unitCost", header: t("inventory.phase1.col.unitCost"), numeric: true, render: (row) => num(row.unitCost, 4) },
     { key: "source", header: t("inventory.phase1.col.source"), render: (row) => (row.costSource === "Missing" ? <Missing /> : t(`inventory.phase1.costSource.${row.costSource}`)) },
     { key: "cost", header: t("inventory.phase1.col.cost"), numeric: true, render: (row) => num(row.cost, 4) },
