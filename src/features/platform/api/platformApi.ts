@@ -155,6 +155,14 @@ export async function getCompanyOwnerInvitation(companyId: string) {
   return response.status === 204 || !response.data ? null : (response.data as CompanyOwnerInvitation);
 }
 
+// SelfHosted only (no e-mail): a new set-password link for the owner, valid one hour, returned once. Platform Owner only.
+export type OwnerSetPasswordLink = { companyId: string; ownerEmail: string; setPasswordUrl: string; expiresAtUtc: string };
+
+export async function revealCompanyOwnerSetPasswordLink(companyId: string) {
+  const response = await httpClient.post<OwnerSetPasswordLink>(`/api/platform/companies/${companyId}/owner-invitation/one-time-link`, {});
+  return response.data;
+}
+
 export async function resendCompanyOwnerInvitation(companyId: string) {
   const response = await httpClient.post<CompanyOwnerInvitation>(`/api/platform/companies/${companyId}/owner-invitation/resend`, {});
   return response.data;

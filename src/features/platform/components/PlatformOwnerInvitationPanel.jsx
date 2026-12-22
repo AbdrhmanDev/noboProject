@@ -1,21 +1,32 @@
-import { MailCheck, Send } from "lucide-react";
+import { Copy, KeyRound, MailCheck, Send } from "lucide-react";
+import { useState } from "react";
+import { env } from "../../../app/config/env";
 import { useI18n } from "../../../i18n/I18nContext";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { StatusBadge } from "../../../shared/components/ui";
-import { useCompanyOwnerInvitation, useResendCompanyOwnerInvitation } from "../hooks/usePlatform";
+import { useCompanyOwnerInvitation, useCurrentPlatformAccess, useResendCompanyOwnerInvitation, useRevealCompanyOwnerSetPasswordLink } from "../hooks/usePlatform";
+import { PLATFORM_OWNER_ROLE } from "./PlatformOwnerGate";
 
 const TONE = { Pending: "warning", Accepted: "success", Expired: "danger" };
 
 // The owner of a company NOBO support created: whether they have set their password (the invitation link, valid 7 days), when the email
 // was last sent, and "Resend" (a new link; the previous one stops working). Support never sees or sets the password.
+// SelfHosted (no e-mail, owner decision 2026-12-22): instead of "Resend", the Platform Owner can show a one-time link valid one hour, to open
+// on the customer's PC so the owner types the password; it is shown here once and never stored.
 export function PlatformOwnerInvitationPanel({ companyId, canResend }) {
   const { t } = useI18n();
   const query = useCompanyOwnerInvitation(companyId);
   const resend = useResendCompanyOwnerInvitation(companyId);
+  const reveal = useRevealCompanyOwnerSetPasswordLink(companyId);
+  const access = useCurrentPlatformAccess();
+  const [copied, setCopied] = useState(false);
   const invitation = query.data;
   if (query.isLoading || !invitation) return null;
 
   const resendable = invitation.kind === "SetPassword" && invitation.status !== "Accepted";
+  const selfHosted = env.deploymentMode === "SelfHosted";
+  const isPlatformOwner = (access.data?.roles ?? []).some((role) => role.code === PLATFORM_OWNER_ROLE);
+  const link = reveal.data;
 
   return (
     <section className="rounded-xl border border-line bg-surface p-4">
@@ -43,7 +54,34 @@ export function PlatformOwnerInvitationPanel({ companyId, canResend }) {
           </dd>
         </div>
       </dl>
-      {resendable && canResend && (
+      {resendable && selfHosted && isPlatformOwner && (
+        <div className="mt-3 flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={reveal.isPending}
+            onClick={() => { setCopied(false); reveal.mutate(); }}
+            className="flex h-9 w-fit items-center gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 text-xs font-bold text-accent disabled:opacity-50"
+          >
+            <KeyRound size={14} /> {t("platform.ownerInvitation.oneTimeLink")}
+          </button>
+          <p className="text-xs text-subtle">{t("platform.ownerInvitation.oneTimeLinkHint")}</p>
+          {reveal.isError && <span className="text-xs text-danger">{reveal.error?.message}</span>}
+          {link && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas p-2">
+              <code className="min-w-0 flex-1 break-all text-xs text-ink" dir="ltr">{link.setPasswordUrl}</code>
+              <button
+                type="button"
+                onClick={() => navigator.clipboard?.writeText(link.setPasswordUrl).then(() => setCopied(true))}
+                className="flex h-8 items-center gap-1 rounded-md border border-line px-2 text-xs font-bold text-ink"
+              >
+                <Copy size={13} /> {copied ? t("platform.ownerInvitation.copied") : t("platform.ownerInvitation.copy")}
+              </button>
+              <span className="w-full text-xs text-subtle">{t("platform.ownerInvitation.oneTimeLinkExpires", { at: formatDateTime(link.expiresAtUtc) })}</span>
+            </div>
+          )}
+        </div>
+      )}
+      {resendable && canResend && !selfHosted && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"

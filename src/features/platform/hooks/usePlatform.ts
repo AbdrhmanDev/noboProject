@@ -3,6 +3,7 @@ import {
   createCustomerCompany,
   getCompanyOwnerInvitation,
   resendCompanyOwnerInvitation,
+  revealCompanyOwnerSetPasswordLink,
   assignPlatformStaffRole,
   getCurrentPlatformAccess,
   getPlatformCompanies,
@@ -138,6 +139,15 @@ export function useCompanyOwnerInvitation(companyId: string | null | undefined) 
     queryKey: ["platform", "companies", companyId || "", "owner-invitation"],
     queryFn: () => getCompanyOwnerInvitation(companyId as string),
     enabled: Boolean(companyId),
+  });
+}
+
+// The link is kept only in the mutation's own state (never in the query cache); asking again makes a new one and the previous stops working.
+export function useRevealCompanyOwnerSetPasswordLink(companyId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => revealCompanyOwnerSetPasswordLink(companyId as string),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["platform", "companies", companyId || "", "owner-invitation"] }),
   });
 }
 
