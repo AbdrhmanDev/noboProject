@@ -163,6 +163,14 @@ export async function revealCompanyOwnerSetPasswordLink(companyId: string) {
   return response.data;
 }
 
+// SelfHosted only, Platform Owner only: sets a new password for the company owner (typed twice) and signs that account out everywhere.
+export type SetCompanyOwnerPasswordResult = { companyId: string; ownerEmail: string; revokedSessionCount: number };
+
+export async function setCompanyOwnerPassword(companyId: string, payload: { newPassword: string; confirmPassword: string }) {
+  const response = await httpClient.post<SetCompanyOwnerPasswordResult>(`/api/platform/companies/${companyId}/owner-password`, payload);
+  return response.data;
+}
+
 export async function resendCompanyOwnerInvitation(companyId: string) {
   const response = await httpClient.post<CompanyOwnerInvitation>(`/api/platform/companies/${companyId}/owner-invitation/resend`, {});
   return response.data;

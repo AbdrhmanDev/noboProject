@@ -4,6 +4,7 @@ import {
   getCompanyOwnerInvitation,
   resendCompanyOwnerInvitation,
   revealCompanyOwnerSetPasswordLink,
+  setCompanyOwnerPassword,
   assignPlatformStaffRole,
   getCurrentPlatformAccess,
   getPlatformCompanies,
@@ -148,6 +149,12 @@ export function useRevealCompanyOwnerSetPasswordLink(companyId: string | null | 
   return useMutation({
     mutationFn: () => revealCompanyOwnerSetPasswordLink(companyId as string),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["platform", "companies", companyId || "", "owner-invitation"] }),
+  });
+}
+
+export function useSetCompanyOwnerPassword(companyId: string | null | undefined) {
+  return useMutation({
+    mutationFn: (payload: { newPassword: string; confirmPassword: string }) => setCompanyOwnerPassword(companyId as string, payload),
   });
 }
 

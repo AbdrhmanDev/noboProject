@@ -19,7 +19,9 @@ import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useCurrentUserProfile } from "../../features/auth/hooks/useCurrentUserProfile";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useCompany } from "../../features/companies/context/CompanyContext";
-import { useHasPermission } from "../../features/companies/hooks/useCompanies";
+import { useHasEntitlement, useHasPermission } from "../../features/companies/hooks/useCompanies";
+import { ENTITLEMENT_RESTAURANT } from "../../features/companies/constants/entitlementCodes";
+import { availableOrderTypes, DEFAULT_ORDER_TYPE } from "../../features/pos/utils/orderTypes";
 import {
   useInventoryLocationStock,
   useOperationalInventoryLocations,
@@ -136,7 +138,7 @@ import {
   SALES_ORDERS_VOID_PREPARED_PERMISSION,
 } from "../../features/authorization/constants/applicationPermissions";
 
-const DEFAULT_FULFILLMENT_TYPE = "Takeaway";
+const DEFAULT_FULFILLMENT_TYPE = DEFAULT_ORDER_TYPE;
 
 // Backend error codes -> localized POS discount messages (never raw exception text when known).
 const DISCOUNT_ERROR_KEYS = {
@@ -418,6 +420,9 @@ export default function POSPage() {
   const [catalogPageSize, setCatalogPageSize] = useState(0);
   const [catalogPageState, setCatalogPageState] = useState({ key: "", page: 0 });
   const [orderType, setOrderType] = useState(DEFAULT_FULFILLMENT_TYPE);
+  // Dine-in needs RESTAURANT; until the entitlements load it is hidden too (the backend would refuse it anyway).
+  const restaurantEntitlement = useHasEntitlement(currentCompanyId, ENTITLEMENT_RESTAURANT);
+  const orderTypes = availableOrderTypes(restaurantEntitlement.hasEntitlement);
   const [selectedRestaurantTableId, setSelectedRestaurantTableId] = useState(null);
   const [discountInput, setDiscountInput] = useState("");
   // "Percentage" or "FixedAmount" (SAR). A fixed amount is sent as-is: the backend applies exactly that amount and derives the
@@ -1062,6 +1067,7 @@ export default function POSPage() {
   };
   const handleOrderTypeChange = (nextOrderType) => {
     if (!canEditDraft || nextOrderType === orderType) return;
+    if (!orderTypes.includes(nextOrderType)) return;   // e.g. the dine-in shortcut with RESTAURANT off
 
     setOrderType(nextOrderType);
 
@@ -2755,6 +2761,7 @@ export default function POSPage() {
 
           <OrderBottomSheet open={isCartOpen} onClose={() => setIsCartOpen(false)}>
             <OrderSidebar
+              orderTypes={orderTypes}
               navigate={navigate}
               draftLines={displayDraftLines}
               customer={effectiveCustomer}

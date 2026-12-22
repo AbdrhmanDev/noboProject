@@ -4,7 +4,7 @@ import { env } from "../../../app/config/env";
 import { useI18n } from "../../../i18n/I18nContext";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { StatusBadge } from "../../../shared/components/ui";
-import { useCompanyOwnerInvitation, useCurrentPlatformAccess, useResendCompanyOwnerInvitation, useRevealCompanyOwnerSetPasswordLink } from "../hooks/usePlatform";
+import { useCompanyOwnerInvitation, useCurrentPlatformAccess, useResendCompanyOwnerInvitation, useRevealCompanyOwnerSetPasswordLink, useSetCompanyOwnerPassword } from "../hooks/usePlatform";
 import { PLATFORM_OWNER_ROLE } from "./PlatformOwnerGate";
 
 const TONE = { Pending: "warning", Accepted: "success", Expired: "danger" };
@@ -13,6 +13,8 @@ const TONE = { Pending: "warning", Accepted: "success", Expired: "danger" };
 // was last sent, and "Resend" (a new link; the previous one stops working). Support never sees or sets the password.
 // SelfHosted (no e-mail, owner decision 2026-12-22): instead of "Resend", the Platform Owner can show a one-time link valid one hour, to open
 // on the customer's PC so the owner types the password; it is shown here once and never stored.
+// SelfHosted, once the owner has a password: the Platform Owner can set a NEW one (typed twice) when the owner forgot it; every session of
+// the owner's account is signed out and the action is audited (never the password).
 export function PlatformOwnerInvitationPanel({ companyId, canResend }) {
   const { t } = useI18n();
   const query = useCompanyOwnerInvitation(companyId);
@@ -81,6 +83,7 @@ export function PlatformOwnerInvitationPanel({ companyId, canResend }) {
           )}
         </div>
       )}
+      {!resendable && selfHosted && isPlatformOwner && <OwnerPasswordForm companyId={companyId} />}
       {resendable && canResend && !selfHosted && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
@@ -96,5 +99,53 @@ export function PlatformOwnerInvitationPanel({ companyId, canResend }) {
         </div>
       )}
     </section>
+  );
+}
+
+function OwnerPasswordForm({ companyId }) {
+  const { t } = useI18n();
+  const save = useSetCompanyOwnerPassword(companyId);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(null);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setDone(null);
+    if (!password) return setError(t("platform.ownerPassword.required"));
+    if (password !== confirm) return setError(t("platform.ownerPassword.mismatch"));
+    try {
+      const result = await save.mutateAsync({ newPassword: password, confirmPassword: confirm });
+      setPassword("");
+      setConfirm("");
+      setDone(result);
+    } catch (saveError) {
+      setError(saveError?.message || t("platform.ownerPassword.error"));
+    }
+  };
+
+  const input = "h-9 w-full rounded-lg border border-line bg-canvas px-2 text-sm text-ink outline-none";
+  return (
+    <form onSubmit={submit} className="mt-3 flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+      <div className="flex items-center gap-2 text-xs font-black text-ink"><KeyRound size={14} /> {t("platform.ownerPassword.title")}</div>
+      <p className="text-xs text-subtle">{t("platform.ownerPassword.hint")}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-xs text-subtle">
+          {t("platform.ownerPassword.new")}
+          <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
+        </label>
+        <label className="text-xs text-subtle">
+          {t("platform.ownerPassword.confirm")}
+          <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} className={input} />
+        </label>
+      </div>
+      <button type="submit" disabled={save.isPending} className="flex h-9 w-fit items-center gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 text-xs font-bold text-accent disabled:opacity-50">
+        {save.isPending ? "..." : t("platform.ownerPassword.save")}
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+      {done && <span className="text-xs text-success">{t("platform.ownerPassword.saved", { count: done.revokedSessionCount })}</span>}
+    </form>
   );
 }

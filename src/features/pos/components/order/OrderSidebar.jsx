@@ -19,6 +19,7 @@ export function OrderSidebar({
   isConfirmedOrder,
   isClosedOrder,
   orderType,
+  orderTypes,
   canEditDraft,
   canEditDraftLines,
   isDraftMutationPending,
@@ -113,6 +114,7 @@ export function OrderSidebar({
         isConfirmedOrder={isConfirmedOrder}
         isClosedOrder={isClosedOrder}
         orderType={orderType}
+        orderTypes={orderTypes}
         canEditDraft={canEditDraft}
         isDraftMutationPending={isDraftMutationPending}
         handleOrderTypeChange={handleOrderTypeChange}

@@ -20,6 +20,7 @@ import {
 } from "../../features/users-access/utils/pendingInvitation";
 
 import { ROUTES } from "../../utils/routes";
+import { env } from "../../app/config/env";
 
 // Shared look for the input row (icon + input) so both fields match.
 const inputRowClass =
@@ -197,13 +198,19 @@ function LoginCard() {
             />
             {t("login.remember")}
           </label>
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.FORGOT_PASSWORD)}
-            className="font-semibold text-accent transition-colors hover:underline"
-          >
-            {t("login.forgot")}
-          </button>
+          {/* SelfHosted (owner decision 2026-12-22): no e-mail, so no "Forgot password" -- the manager (cashiers) or NOBO (the owner)
+              sets a new password. */}
+          {env.deploymentMode === "SelfHosted" ? (
+            <span className="text-xs text-subtle">{t("login.forgotSelfHosted")}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.FORGOT_PASSWORD)}
+              className="font-semibold text-accent transition-colors hover:underline"
+            >
+              {t("login.forgot")}
+            </button>
+          )}
         </div>
 
         {serverError && (

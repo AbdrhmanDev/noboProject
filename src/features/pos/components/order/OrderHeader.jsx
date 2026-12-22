@@ -7,8 +7,8 @@ import { RestaurantSeatingOnboarding } from "../../../restaurant/components/Rest
 import { ShortcutHint } from "../../../shortcuts/components/ShortcutHint";
 import { ROVING_ITEM_SELECTOR, useGridArrowNav } from "../../../shortcuts/rovingFocus";
 import { getCartItemCount } from "../../utils/posFormatters";
+import { ALL_ORDER_TYPES } from "../../utils/orderTypes";
 
-const ORDER_TYPES = ["Takeaway", "DineIn", "Delivery"];
 const ORDER_TYPE_SHORTCUT_ACTION = {
   Takeaway: "pos.orderType.takeaway",
   DineIn: "pos.orderType.dineIn",
@@ -26,6 +26,7 @@ export function OrderHeader({
   isConfirmedOrder,
   isClosedOrder,
   orderType,
+  orderTypes = ALL_ORDER_TYPES,
   canEditDraft,
   isDraftMutationPending,
   handleOrderTypeChange,
@@ -124,8 +125,8 @@ export function OrderHeader({
         </div>
       )}
       <div className="mb-3 space-y-2">
-        <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-pos-bg p-1">
-          {ORDER_TYPES.map((type) => (
+        <div className={`grid gap-1 rounded-[14px] bg-pos-bg p-1 ${orderTypes.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+          {orderTypes.map((type) => (
             <button
               key={type}
               type="button"
