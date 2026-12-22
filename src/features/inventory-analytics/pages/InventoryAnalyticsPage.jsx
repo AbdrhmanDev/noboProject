@@ -8,6 +8,7 @@ import { useBranch } from "../../branches/context/BranchContext";
 import { BlockState, ChartCard, ControlPanel, FieldInput, FillBody, FillPage, KpiTile, chartColors, formatNumber } from "../../../shared/components/kit";
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useMenuEngineering } from "../api/inventoryAnalyticsApi";
+import { AvtView } from "../components/AvtView";
 import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, movement, variantLabel } from "../utils/menuEngineering";
 import { ROUTES } from "../../../utils/routes";
 import "../styles/inventory-analytics.css";
@@ -201,11 +202,11 @@ function ExcludedCard({ rows }) {
 }
 
 /**
- * Inventory Phase 4 -- Inventory analytics. 4.2: menu engineering. Per variant (sizes differ in price and cost), classified within its
+ * 4.2: menu engineering. Per variant (sizes differ in price and cost), classified within its
  * menu category as Star / Plowhorse / Puzzle / Dog, with the quadrant chart, what to do per class, the variants grouped by product and
  * the move since the previous period of the same length. Inventory.Analytics + flag inventory.analytics.
  */
-export function InventoryAnalyticsPage() {
+function MenuEngineeringView() {
   const { t } = useI18n();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
@@ -224,9 +225,7 @@ export function InventoryAnalyticsPage() {
   const classified = categories.reduce((sum, entry) => sum + entry.itemCount, 0);
 
   return (
-    <AppLayout activePath={ROUTES.INVENTORY_ANALYTICS} kit fill>
-      <FillPage className="gap-3">
-        <ControlPanel breadcrumbs={[{ label: t("inventoryAnalytics.title") }, { label: t("inventoryAnalytics.menu.title") }]} />
+    <>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label={t("inventoryAnalytics.filter.period")}>
             {PRESETS.map((value) => (
@@ -310,6 +309,31 @@ export function InventoryAnalyticsPage() {
             ) : null}
           </BlockState>
         </FillBody>
+    </>
+  );
+}
+
+const VIEWS = ["menu", "avt"];
+
+/**
+ * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical. Inventory.Analytics + flag inventory.analytics.
+ */
+export function InventoryAnalyticsPage() {
+  const { t } = useI18n();
+  const [view, setView] = useState("menu");
+  return (
+    <AppLayout activePath={ROUTES.INVENTORY_ANALYTICS} kit fill>
+      <FillPage className="gap-3">
+        <ControlPanel breadcrumbs={[{ label: t("inventoryAnalytics.title") }, { label: t(`inventoryAnalytics.${view}.title`) }]} />
+        <nav className="flex gap-1 border-b border-line" role="tablist">
+          {VIEWS.map((value) => (
+            <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)}
+              className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-bold ${view === value ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              {t(`inventoryAnalytics.${value}.title`)}
+            </button>
+          ))}
+        </nav>
+        {view === "menu" ? <MenuEngineeringView /> : <AvtView />}
       </FillPage>
     </AppLayout>
   );

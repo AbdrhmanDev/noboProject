@@ -13,6 +13,9 @@ export type InventorySettings = {
   countVariancePercentThreshold?: number;
   countVarianceValueThreshold?: number;
   transitAlertHours?: number;
+  defaultVarianceTolerancePercent?: number;
+  targetFoodCostPercent?: number;
+  priceAlertPercent?: number;
 };
 export type ResaleSuggestion = { inventoryItemId: string; code: string; name: string; productName: string };
 export type RefundDisposition = {
