@@ -6,6 +6,9 @@ import {
   getBranches,
   getMyBranches,
   updateBranch,
+  getBranchReceiptPrintSettings,
+  saveBranchReceiptPrintSettings,
+  type SaveBranchReceiptPrintSettingsRequest,
 } from "../api/branchesApi";
 import type { Branch, ChangeBranchStatusRequest, CreateBranchRequest, UpdateBranchRequest } from "../types/branch.types";
 
@@ -64,6 +67,22 @@ export function useCreateBranch(companyId: string | null | undefined) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: branchQueryKeys.byCompany(companyId || "") });
     },
+  });
+}
+
+export function useBranchReceiptPrintSettings(companyId: string | null | undefined, branchId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["branches", companyId || "", branchId || "", "receipt-print-settings"],
+    queryFn: () => getBranchReceiptPrintSettings(companyId as string, branchId as string),
+    enabled: Boolean(companyId) && Boolean(branchId),
+  });
+}
+
+export function useSaveBranchReceiptPrintSettings(companyId: string | null | undefined, branchId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SaveBranchReceiptPrintSettingsRequest) => saveBranchReceiptPrintSettings(companyId as string, branchId as string, payload),
+    onSuccess: (data) => queryClient.setQueryData(["branches", companyId || "", branchId || "", "receipt-print-settings"], data),
   });
 }
 

@@ -10,6 +10,7 @@ import {
   useCustomerReceiptForSalesOrder,
   useCustomerReceiptPrintJobs,
   usePrintCustomerReceipt,
+  useRetryFailedReceiptPrintJob,
 } from "../hooks/usePayments";
 
 const POS_PRINT_RECEIPT_PERMISSION = "Pos.PrintReceipt";
@@ -63,8 +64,23 @@ export function ReceiptPrintPanel({
     Boolean(receipt) && printPermissionQuery.hasPermission,
   );
   const latestJob = jobsQuery.data?.[0] || null;
+  // Receipt copies (owner decision 2026-12-22): every FAILED copy can be printed again as the same job, with its own label (it never
+  // printed, so it is not a duplicate); the Reprint button below stays the one-copy "نسخة مكررة".
+  const failedJobs = (jobsQuery.data || []).filter((job) => job.status === "Failed");
 
   const printMutation = usePrintCustomerReceipt(companyId, branchId);
+  const retryMutation = useRetryFailedReceiptPrintJob(companyId, branchId);
+
+  const retry = async (printJobId: string) => {
+    setError("");
+    try {
+      await retryMutation.mutateAsync(printJobId);
+      toast.success(t("pos.receipt.retryCopy.success"));
+      jobsQuery.refetch();
+    } catch (retryError) {
+      setError((retryError as { message?: string })?.message || t("pos.receipt.print.error.generic"));
+    }
+  };
 
   const print = async (pendingClearanceSlip = false) => {
     if (!receipt || !resolvedDeviceId) return;
@@ -101,11 +117,19 @@ export function ReceiptPrintPanel({
         {latestJob && <PrintJobStatusBadge status={latestJob.status} transport={latestJob.transport} />}
       </div>
 
-      {latestJob?.status === "Failed" && (
-        <div className="mt-2">
-          <PrintJobErrorMessage printJob={latestJob} />
+      {failedJobs.map((job) => (
+        <div key={job.printJobId} className="mt-2 flex flex-col gap-1.5">
+          <PrintJobErrorMessage printJob={job} />
+          <button
+            type="button"
+            disabled={retryMutation.isPending}
+            onClick={() => retry(job.printJobId)}
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 text-xs font-bold text-amber-100 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RotateCcw size={14} /> {t("pos.receipt.retryCopy.button", { title: job.documentTitle ?? "" })}
+          </button>
         </div>
-      )}
+      ))}
 
       {!latestJob && routing === "unconfigured" && (
         <p className="mt-1.5 text-[11px] text-slate-500">{t("pos.receipt.print.status.noPrinter")}</p>

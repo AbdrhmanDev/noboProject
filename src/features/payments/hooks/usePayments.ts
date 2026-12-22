@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posQueryKeys } from "../../pos/hooks/usePosTerminals";
 import { draftSalesOrderQueryKeys } from "../../sales-orders/hooks/useDraftSalesOrder";
-import { getPrintJobs } from "../../devices/api/printJobsApi";
+import { getPrintJobs, retryFailedReceiptPrintJob } from "../../devices/api/printJobsApi";
 import {
   changePaymentMethodStatus,
   createPaymentMethod,
@@ -316,10 +316,9 @@ export function useCustomerReceiptPrintJobs(
         .sort((a, b) => new Date(b.createdAtUtc).getTime() - new Date(a.createdAtUtc).getTime());
     },
     enabled: Boolean(companyId) && Boolean(branchId) && Boolean(customerReceiptId) && enabled,
-    refetchInterval: (query) => {
-      const latest = query.state.data?.[0];
-      return latest && IN_FLIGHT_PRINT_JOB_STATUSES.includes(latest.status) ? PRINT_JOB_POLL_INTERVAL_MS : false;
-    },
+    // Two receipt copies are two jobs: keep polling while ANY of them is still in flight.
+    refetchInterval: (query) =>
+      query.state.data?.some((job) => IN_FLIGHT_PRINT_JOB_STATUSES.includes(job.status)) ? PRINT_JOB_POLL_INTERVAL_MS : false,
   });
 }
 
@@ -327,6 +326,15 @@ export function useCustomerReceiptPrintJobs(
 // payment -- the backend's own auto-print already created that PrintJob; this is only for an
 // explicit user action (the branch had no printer at settlement time, the first print failed, or
 // the cashier wants an intentional extra copy).
+export function useRetryFailedReceiptPrintJob(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+) {
+  return useMutation({
+    mutationFn: (printJobId: string) => retryFailedReceiptPrintJob(companyId as string, branchId as string, printJobId),
+  });
+}
+
 export function usePrintCustomerReceipt(
   companyId: string | null | undefined,
   branchId: string | null | undefined,

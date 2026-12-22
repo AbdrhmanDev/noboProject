@@ -26,6 +26,15 @@ export async function getPrintJobs(
   return response.data;
 }
 
+// Receipt copies (owner decision 2026-12-22): a FAILED customer receipt copy printed again as the same job (same label). Pos.PrintReceipt.
+export async function retryFailedReceiptPrintJob(companyId: string, branchId: string, printJobId: string) {
+  const response = await httpClient.post<{ printJobId: string; status: string }>(
+    `${printJobsBaseUrl(companyId, branchId)}/${printJobId}/retry`,
+    {},
+  );
+  return response.data;
+}
+
 export async function getPrintJobDetails(
   companyId: string,
   branchId: string,

@@ -42,6 +42,30 @@ export async function createBranch(companyId: string, payload: CreateBranchReque
   return response.data;
 }
 
+// Receipt copies per branch (owner decision 2026-12-22): 1 (the default) or 2, each with an editable label.
+export type BranchReceiptPrintSettings = {
+  branchId: string;
+  copies: number;
+  firstCopyLabel: string | null;
+  secondCopyLabel: string | null;
+  defaultFirstCopyLabel: string;
+  defaultSecondCopyLabel: string;
+  duplicateLabel: string;
+  updatedAtUtc: string | null;
+};
+
+export type SaveBranchReceiptPrintSettingsRequest = { copies: number; firstCopyLabel: string | null; secondCopyLabel: string | null };
+
+export async function getBranchReceiptPrintSettings(companyId: string, branchId: string) {
+  const response = await httpClient.get<BranchReceiptPrintSettings>(`/api/companies/${companyId}/branches/${branchId}/receipt-print-settings`);
+  return response.data;
+}
+
+export async function saveBranchReceiptPrintSettings(companyId: string, branchId: string, payload: SaveBranchReceiptPrintSettingsRequest) {
+  const response = await httpClient.put<BranchReceiptPrintSettings>(`/api/companies/${companyId}/branches/${branchId}/receipt-print-settings`, payload);
+  return response.data;
+}
+
 export async function updateBranch(companyId: string, branchId: string, payload: UpdateBranchRequest) {
   const response = await httpClient.put<Branch>(`/api/companies/${companyId}/branches/${branchId}`, payload);
   return response.data;
