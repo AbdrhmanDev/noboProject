@@ -154,13 +154,14 @@ export function hasOpenAttention(activeAttentions: { status: string }[]) {
 }
 
 // Release is now a transactional end-of-visit action with real business
-// rejection reasons. These three codes are the ones the backend's finalized
+// rejection reasons. These codes are the ones the backend's finalized
 // release lifecycle can return; everything else falls back to the generic
 // error message. Raw codes are never shown to the user.
 export const RELEASE_ERROR_MESSAGE_KEYS: Record<string, string> = {
   "RestaurantTableSession.DraftOrderPending": "restaurantFloor.releaseError.draftOrderPending",
   "SalesOrder.PaymentIncomplete": "restaurantFloor.releaseError.paymentIncomplete",
   "SalesOrder.KitchenIncomplete": "restaurantFloor.releaseError.kitchenIncomplete",
+  "SalesOrder.RefundApprovalPending": "restaurantFloor.releaseError.refundApprovalPending",
 };
 
 export function getReleaseErrorMessageKey(error: ApiError | null | undefined) {
