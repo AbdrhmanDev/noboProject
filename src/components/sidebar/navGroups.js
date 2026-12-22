@@ -13,6 +13,7 @@ import {
 import {
   FEATURE_CRM,
   FEATURE_DEVICE_DISCOVERY,
+  FEATURE_INVENTORY_ANALYTICS,
   FEATURE_KITCHEN_ANALYTICS,
   FEATURE_SALES_DISPLAYS,
   FEATURE_RESTAURANT_RESERVATIONS,
@@ -97,9 +98,13 @@ export function getInventoryNavItems(access) {
   const companyOwnsInventory = access.hasEntitlement(ENTITLEMENT_INVENTORY);
   const canViewOperations = access.hasCompany && companyOwnsInventory && access.hasPermission("Inventory.View");
   const canViewConfiguration = access.hasCompany && companyOwnsInventory && access.hasPermission("Inventory.Configure");
+  // Inventory Phase 4: behind the inventory.analytics flag (Internal) and Inventory.Analytics
+  const canViewAnalytics =
+    access.hasCompany && companyOwnsInventory && access.featureOn(FEATURE_INVENTORY_ANALYTICS) && access.hasPermission("Inventory.Analytics");
 
   return [
     { to: ROUTES.INVENTORY, labelKey: "nav.inventoryOperations", icon: Layers3, visible: canViewOperations },
+    { to: ROUTES.INVENTORY_ANALYTICS, labelKey: "nav.inventoryAnalytics", icon: BarChart3, visible: canViewAnalytics },
     { to: ROUTES.INVENTORY_ADMIN, labelKey: "nav.inventoryConfiguration", icon: Wrench, visible: canViewConfiguration },
   ];
 }

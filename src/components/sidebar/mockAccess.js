@@ -3,7 +3,7 @@ import { buildNavAccess } from "./navAccess";
 // Made-up users for the sidebar's tests and its mock page (dev/sidebar-mock.html). No backend involved.
 const ALL_ENTITLEMENTS = ["POS", "POS.REFUNDS", "INVENTORY", "RESTAURANT", "RESTAURANT.KITCHEN", "PROCUREMENT"];
 const ALL_PLATFORM_PERMISSIONS = ["Platform.Companies.View", "Platform.Companies.Create", "Platform.Features.Manage", "Platform.Staff.View", "Platform.Registrations.View"];
-const ALL_FEATURES = ["zatca.phase2", "kitchen.analytics", "restaurant.reservations", "devices.discovery", "crm", "support.assistant"];
+const ALL_FEATURES = ["zatca.phase2", "kitchen.analytics", "inventory.analytics", "restaurant.reservations", "devices.discovery", "crm", "support.assistant"];
 
 const entitlements = (codes) => ({ entitlements: codes.map((code) => ({ code, enabled: true })) });
 const features = (codes, isLoading = false) => ({ isLoading, isEnabled: (code) => codes.includes(code) });

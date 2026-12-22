@@ -1,0 +1,34 @@
+/* Inventory Phase 4.2: the menu engineering class colours, validated for the dark (default) and light surfaces. */
+:root {
+  --me-star: #27b862;
+  --me-plowhorse: #2f7df6;
+  --me-puzzle: #c48a00;
+  --me-dog: #f2386b;
+}
+
+[data-theme="light"] {
+  --me-star: #1e9e55;
+  --me-dog: #d91e56;
+}
+
+.me-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.me-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--nobo-line);
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--nobo-ink);
+  white-space: nowrap;
+}

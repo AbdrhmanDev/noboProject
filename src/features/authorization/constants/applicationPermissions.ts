@@ -46,6 +46,8 @@ export const RESTAURANT_VIEW_PERMISSION = "Restaurant.View";
 export const KITCHEN_VIEW_PERMISSION = "Kitchen.View";
 // KDS Phase 3: the kitchen analytics screen (MANAGER by default; the owner has every permission).
 export const KITCHEN_ANALYTICS_PERMISSION = "Kitchen.Analytics";
+// Inventory Phase 4: the inventory analytics screens (in no system role; the owner decides who gets it; the owner has every permission).
+export const INVENTORY_ANALYTICS_PERMISSION = "Inventory.Analytics";
 
 // ---- Catalog / Pricing (consumed by POS's catalog panel for first-product/first-price onboarding) ----
 export const CATALOG_MANAGE_PERMISSION = "Catalog.Manage";

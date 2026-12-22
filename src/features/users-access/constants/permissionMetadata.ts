@@ -26,6 +26,7 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "Inventory.Count", group: "Inventory", label: "Count stock" },
   { code: "Inventory.RecordWaste", group: "Inventory", label: "Record waste" },
   { code: "Inventory.Transfer", group: "Inventory", label: "Transfer stock" },
+  { code: "Inventory.Analytics", group: "Inventory", label: "Inventory analytics" },
   { code: "Catalog.View", group: "Catalog", label: "View catalog" },
   { code: "Catalog.Manage", group: "Catalog", label: "Manage catalog" },
   { code: "Pricing.View", group: "Pricing", label: "View pricing" },

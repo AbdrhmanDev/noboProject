@@ -41,6 +41,7 @@ export const ROUTES = {
   COMPLIANCE_MONITORING: "/compliance/monitoring",
   INVENTORY: "/inventory",
   INVENTORY_ADMIN: "/inventory/admin",
+  INVENTORY_ANALYTICS: "/inventory/analytics",
   INVENTORY_COUNT_SHEET: "/inventory/counts/:countId/sheet",
   CUSTOMERS: "/customers",
   SUPPLIERS: "/suppliers",

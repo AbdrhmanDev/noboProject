@@ -43,7 +43,7 @@ describe("who sees what (same rules as before, new places)", () => {
       kitchen: ["nav.kitchenOperations", "nav.kitchenAnalytics", "nav.kitchenConfiguration"],
       restaurant: ["nav.restaurantFloor", "nav.restaurantReservations", "nav.restaurantConfiguration"],
       sales: ["nav.sales"],
-      stock: ["nav.inventoryOperations", "nav.inventoryConfiguration", "nav.purchaseOrders", "nav.suppliers"],
+      stock: ["nav.inventoryOperations", "nav.inventoryAnalytics", "nav.inventoryConfiguration", "nav.purchaseOrders", "nav.suppliers"],
       products: ["nav.catalog", "nav.pricing", "nav.tax", "nav.payments"],
       company: [
         "nav.branches", "nav.companyProfile", "nav.invoiceTemplates", "nav.usersAccess", "nav.approvalPolicies", "nav.approvals",

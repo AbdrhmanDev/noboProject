@@ -1,7 +1,7 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
-  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS,
+  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS, FEATURE_INVENTORY_ANALYTICS,
 } from "./features/feature-flags/constants/featureCodes";
 import { lazy, Suspense } from "react";
 import { HashRouter, Routes, Route } from "react-router-dom";
@@ -54,6 +54,7 @@ import RestaurantReservationsPage from "./Pages/RestaurantReservationsPage/Resta
 import KitchenPage from "./Pages/KitchenPage/KitchenPage";
 import KitchenAdminPage from "./Pages/KitchenAdminPage/KitchenAdminPage";
 import KitchenAnalyticsPage from "./Pages/KitchenAnalyticsPage/KitchenAnalyticsPage";
+import InventoryAnalyticsPage from "./features/inventory-analytics/pages/InventoryAnalyticsPage";
 import SalesPage from "./Pages/SalesPage/SalesPage";
 import SalesOrderDetailsPage from "./Pages/SalesOrderDetailsPage/SalesOrderDetailsPage";
 import PurchasesPage from "./Pages/PurchasesPage/PurchasesPage";
@@ -210,6 +211,7 @@ export default function App() {
               <Route path={ROUTES.PLATFORM_REGISTRATION_DETAILS} element={protectedPage(<RegistrationDetailsPage />)} />
               <Route path={ROUTES.INVENTORY} element={accessGatedPage(<InventoryPage />, { permissions: ["Inventory.View", "Inventory.Count", "Inventory.RecordWaste", "Inventory.Transfer"], entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_COUNT_SHEET} element={accessGatedPage(<InventoryCountSheetPage />, { permission: "Inventory.Count", entitlement: ENTITLEMENT_INVENTORY })} />
+              <Route path={ROUTES.INVENTORY_ANALYTICS} element={accessGatedPage(<InventoryAnalyticsPage />, { feature: FEATURE_INVENTORY_ANALYTICS, permission: "Inventory.Analytics", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.INVENTORY_ADMIN} element={accessGatedPage(<InventoryAdminPage />, { permission: "Inventory.Configure", entitlement: ENTITLEMENT_INVENTORY })} />
               <Route path={ROUTES.CUSTOMERS} element={accessGatedPage(<CustomersPage />, { permission: CUSTOMERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SUPPLIERS} element={accessGatedPage(<SuppliersPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />
