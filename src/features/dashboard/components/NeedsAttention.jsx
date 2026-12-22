@@ -30,7 +30,7 @@ function AttentionRow({ item, branchName, onOpen, small = false }) {
       >
         <Icon size={small ? 13 : 15} className={`shrink-0 ${tone.className}`} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">
-          {t(`dash.attn.${item.key}`, { count: item.count, hours: item.hours })}
+          {t(`dash.attn.${item.key}`, { count: item.count, hours: item.hours, percent: item.percent })}
           {branchName && <span className="text-subtle"> · <bdi>{branchName}</bdi></span>}
         </span>
         <Chevron size={14} className="shrink-0 text-subtle" aria-hidden="true" />

@@ -8,6 +8,7 @@ import { useAllOpenKitchenTickets, useOperationalKitchenStations } from "../../k
 import { useInventoryLocations, useInventoryLocationStock } from "../../inventory/hooks/useInventory";
 import { useTransferAttention } from "../../inventory/api/inventoryTransfersApi";
 import { useReorderAttention } from "../../inventory/api/inventoryReorderApi";
+import { usePriceAttention } from "../../inventory-analytics/api/inventoryAnalyticsApi";
 import { ROUTES } from "../../../utils/routes";
 import { lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
 import { statusOf } from "./useDashboardSales";
@@ -59,6 +60,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
   const stock = useOutOfStock(companyId, branchId, blocks.stock);
   const transfers = useTransferAttention(companyId, branchId, Boolean(blocks.transfers));
   const reorder = useReorderAttention(companyId, branchId, Boolean(blocks.stock));
+  const prices = usePriceAttention(companyId, branchId, Boolean(blocks.prices));
 
   const used = [
     blocks.shifts && shifts,
@@ -69,6 +71,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.kitchenLate && stationList.length > 0 && { isError: tickets.failedCount > 0, data: tickets.isLoading ? undefined : true },
     ...(blocks.stock ? stock.queries : []),
     blocks.transfers && transfers,
+    blocks.prices && prices,
     blocks.stock && reorder,
   ].filter(Boolean);
 
@@ -79,6 +82,8 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.stock && { key: "negativeStock", count: stock.negative, to: ROUTES.INVENTORY, tone: "danger" },
     blocks.stock && { key: "belowMin", count: reorder.data?.belowMinCount ?? 0, to: `${ROUTES.INVENTORY}?tab=reorder`, tone: "warning" },
     blocks.stock && { key: "outOfStock", count: stock.count, to: ROUTES.INVENTORY, tone: "warning" },
+    blocks.prices && { key: "priceRises", count: prices.data?.priceRises?.length ?? 0, percent: prices.data?.priceAlertPercent, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "warning" },
+    blocks.prices && { key: "overMaxFoodCost", count: prices.data?.overMaxFoodCost?.length ?? 0, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "danger" },
     blocks.transfers && { key: "lateTransfers", count: transfers.data?.overdueCount ?? 0, hours: transfers.data?.transitAlertHours, to: `${ROUTES.INVENTORY}?tab=transfers`, tone: "warning" },
     blocks.purchases && { key: "awaitingReceipt", count: purchases.data ?? 0, to: ROUTES.PURCHASES, tone: "info" },
   ].filter((item) => item && item.count > 0);

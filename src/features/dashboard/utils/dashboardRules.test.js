@@ -24,6 +24,14 @@ describe("dashboardBlocks", () => {
     expect(dashboardBlocks(access({ permissions: ["SalesOrders.View"] })).sales).toBe(true);
   });
 
+  it("price alerts (4.3) need the inventory entitlement, the inventory.analytics flag and Inventory.Analytics together", () => {
+    const all = { permissions: ["Inventory.Analytics"], entitlements: ["INVENTORY"], features: ["inventory.analytics"] };
+    expect(dashboardBlocks(access(all)).prices).toBe(true);
+    expect(hasAttentionSources(dashboardBlocks(access(all)))).toBe(true);
+    expect(dashboardBlocks(access({ ...all, features: [] })).prices).toBe(false);
+    expect(dashboardBlocks(access({ ...all, permissions: ["Inventory.View"] })).prices).toBe(false);
+  });
+
   it("kitchen needs the entitlement, the flag and Kitchen.Analytics together", () => {
     const all = { permissions: ["Kitchen.Analytics"], entitlements: ["RESTAURANT.KITCHEN"], features: ["kitchen.analytics"] };
     expect(dashboardBlocks(access(all)).kitchen).toBe(true);

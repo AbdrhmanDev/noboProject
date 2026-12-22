@@ -9,6 +9,8 @@ import { BlockState, ChartCard, ControlPanel, FieldInput, FillBody, FillPage, Kp
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useMenuEngineering } from "../api/inventoryAnalyticsApi";
 import { AvtView } from "../components/AvtView";
+import { PricesView } from "../components/PricesView";
+import { initialTab } from "../utils/prices";
 import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, movement, variantLabel } from "../utils/menuEngineering";
 import { ROUTES } from "../../../utils/routes";
 import "../styles/inventory-analytics.css";
@@ -313,14 +315,14 @@ function MenuEngineeringView() {
   );
 }
 
-const VIEWS = ["menu", "avt"];
+const VIEWS = ["menu", "avt", "prices"];
 
 /**
- * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical. Inventory.Analytics + flag inventory.analytics.
+ * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical, 4.3 prices (?tab=prices opens it). Inventory.Analytics + flag inventory.analytics.
  */
 export function InventoryAnalyticsPage() {
   const { t } = useI18n();
-  const [view, setView] = useState("menu");
+  const [view, setView] = useState(() => initialTab(VIEWS));
   return (
     <AppLayout activePath={ROUTES.INVENTORY_ANALYTICS} kit fill>
       <FillPage className="gap-3">
@@ -333,7 +335,7 @@ export function InventoryAnalyticsPage() {
             </button>
           ))}
         </nav>
-        {view === "menu" ? <MenuEngineeringView /> : <AvtView />}
+        {view === "menu" ? <MenuEngineeringView /> : view === "avt" ? <AvtView /> : <PricesView />}
       </FillPage>
     </AppLayout>
   );

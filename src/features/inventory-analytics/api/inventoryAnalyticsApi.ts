@@ -180,3 +180,111 @@ export function useAvtMutations(companyId?: string | null) {
     }),
   };
 }
+
+// ---- Inventory Phase 4.3: price intelligence ----
+
+export type PriceAffectedVariant = { productVariantId: string; productName: string; variantName: string; grossQuantity: number; costChange: number };
+
+export type PriceMover = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  receiptCount: number;
+  quantityBought: number;
+  lastPrice: number;
+  lastReceivedAtUtc: string;
+  previousPrice: number | null;
+  changePercent: number | null;
+  averagePrice: number;
+  vsAveragePercent: number | null;
+  minPrice: number;
+  maxPrice: number;
+  impact: number;
+  isAlert: boolean;
+  affectedVariantCount: number;
+  averageVariantCostChange: number | null;
+  affectedVariants: PriceAffectedVariant[];
+};
+
+export type PriceMovers = { fromDay: string; toDay: string; allBranches: boolean; priceAlertPercent: number; totalImpact: number; items: PriceMover[] };
+
+export type FoodCostLimit = {
+  productVariantId: string;
+  productName: string;
+  variantName: string;
+  netPrice: number | null;
+  recipeCost: number | null;
+  costMissing: boolean;
+  foodCostPercent: number | null;
+  maxFoodCostPercent: number | null;
+  isOver: boolean;
+};
+
+export type FoodCostLimits = { targetFoodCostPercent: number; variants: FoodCostLimit[] };
+
+export type RecipeCostHistory = {
+  productVariantId: string;
+  productName: string;
+  variantName: string;
+  fromDay: string;
+  toDay: string;
+  currentRecipeCost: number | null;
+  netPrice: number | null;
+  currentFoodCostPercent: number | null;
+  maxFoodCostPercent: number | null;
+  days: { day: string; quantitySold: number; consumedCost: number; costPerUnit: number | null; costMissing: boolean }[];
+};
+
+export type PriceAttention = { priceAlertPercent: number; priceRises: PriceMover[]; overMaxFoodCost: FoodCostLimit[] };
+
+const analytics = (companyId: string, branchId: string) => `/api/companies/${companyId}/branches/${branchId}/inventory/analytics`;
+
+export const priceIntelligenceApi = {
+  movers: async (companyId: string, branchId: string, all: boolean, from: string, to: string) =>
+    (await httpClient.get<PriceMovers>(`${analytics(companyId, branchId)}/price-movers`, { params: { from, to, ...(all ? { all: true } : {}) } })).data,
+  history: async (companyId: string, branchId: string, variant: string, from: string, to: string) =>
+    (await httpClient.get<RecipeCostHistory>(`${analytics(companyId, branchId)}/recipe-cost-history`, { params: { variant, from, to } })).data,
+  limits: async (companyId: string, branchId: string) => (await httpClient.get<FoodCostLimits>(`${analytics(companyId, branchId)}/food-cost-limits`)).data,
+  attention: async (companyId: string, branchId: string) => (await httpClient.get<PriceAttention>(`${analytics(companyId, branchId)}/attention`)).data,
+  setMaxFoodCost: async (companyId: string, variantId: string, percent: number | null) =>
+    (await httpClient.put<number | null>(`/api/companies/${companyId}/inventory/variants/${variantId}/max-food-cost`, { percent })).data,
+};
+
+export const usePriceMovers = (companyId?: string | null, branchId?: string | null, all = false, from?: string, to?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", branchId || "", "price-movers", all, from || "", to || ""],
+    queryFn: () => priceIntelligenceApi.movers(companyId as string, branchId as string, all, from as string, to as string),
+    enabled: Boolean(companyId && branchId && from && to && enabled),
+  });
+
+export const useRecipeCostHistory = (companyId?: string | null, branchId?: string | null, variant?: string | null, from?: string, to?: string) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", branchId || "", "recipe-cost-history", variant || "", from || "", to || ""],
+    queryFn: () => priceIntelligenceApi.history(companyId as string, branchId as string, variant as string, from as string, to as string),
+    enabled: Boolean(companyId && branchId && variant && from && to),
+  });
+
+export const useFoodCostLimits = (companyId?: string | null, branchId?: string | null) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", branchId || "", "food-cost-limits"],
+    queryFn: () => priceIntelligenceApi.limits(companyId as string, branchId as string),
+    enabled: Boolean(companyId && branchId),
+  });
+
+/** The dashboard's Needs attention: price rises of the last 7 days and variants over their max food cost. */
+export const usePriceAttention = (companyId?: string | null, branchId?: string | null, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", branchId || "", "attention"],
+    queryFn: () => priceIntelligenceApi.attention(companyId as string, branchId as string),
+    enabled: Boolean(companyId && branchId && enabled),
+    staleTime: 5 * 60_000,
+  });
+
+export function useMaxFoodCostMutation(companyId?: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ variantId, percent }: { variantId: string; percent: number | null }) => priceIntelligenceApi.setMaxFoodCost(companyId as string, variantId, percent),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory-analytics", companyId || ""] }),
+  });
+}
