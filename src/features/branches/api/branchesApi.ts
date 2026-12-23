@@ -66,6 +66,24 @@ export async function saveBranchReceiptPrintSettings(companyId: string, branchId
   return response.data;
 }
 
+// When the branch's business day starts (short daily order number, 2026-12-23): minutes after local midnight, default 05:00 (300).
+export type BranchBusinessDaySettings = {
+  branchId: string;
+  startMinuteOfDay: number;
+  defaultStartMinuteOfDay: number;
+  updatedAtUtc: string | null;
+};
+
+export async function getBranchBusinessDaySettings(companyId: string, branchId: string) {
+  const response = await httpClient.get<BranchBusinessDaySettings>(`/api/companies/${companyId}/branches/${branchId}/business-day-settings`);
+  return response.data;
+}
+
+export async function saveBranchBusinessDaySettings(companyId: string, branchId: string, startMinuteOfDay: number) {
+  const response = await httpClient.put<BranchBusinessDaySettings>(`/api/companies/${companyId}/branches/${branchId}/business-day-settings`, { startMinuteOfDay });
+  return response.data;
+}
+
 export async function updateBranch(companyId: string, branchId: string, payload: UpdateBranchRequest) {
   const response = await httpClient.put<Branch>(`/api/companies/${companyId}/branches/${branchId}`, payload);
   return response.data;

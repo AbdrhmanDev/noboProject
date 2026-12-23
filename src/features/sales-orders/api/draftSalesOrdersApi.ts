@@ -174,6 +174,8 @@ export function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrde
     salesOrderId: data.salesOrderId,
     orderNumber: data.orderNumber,
     orderNumberFormatted: data.orderNumberFormatted,
+    // The short daily order number given at confirm (null on a draft and on older orders).
+    dailyOrderNumber: data.dailyOrderNumber ?? null,
     companyId: data.companyId,
     branchId: data.branchId,
     priceListId: "",

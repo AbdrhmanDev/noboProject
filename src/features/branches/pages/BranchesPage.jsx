@@ -28,6 +28,7 @@ import { ProposedBranchesPanel } from "../components/ProposedBranchesPanel";
 import { BranchesModal } from "../components/BranchesModal";
 import { ConfirmActionDialog } from "../components/ConfirmActionDialog";
 import { ReceiptCopiesPanel } from "../components/ReceiptCopiesPanel";
+import { BusinessDayPanel } from "../components/BusinessDayPanel";
 
 function getErrorMessage(error) {
   return error?.message || "Request failed.";
@@ -388,6 +389,7 @@ function BranchDetailsPanel({ companyId, branchId, canManage, canManageComplianc
       </form>
 
       <ReceiptCopiesPanel companyId={companyId} branchId={branchId} canManage={canManage} />
+      <BusinessDayPanel companyId={companyId} branchId={branchId} canManage={canManage} />
 
       {canManageCompliance && (
         <GenerationUnitAssignmentRow companyId={companyId} branchId={branchId} canManage={canManageCompliance} />

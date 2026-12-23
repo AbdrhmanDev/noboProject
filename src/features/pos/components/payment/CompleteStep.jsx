@@ -57,6 +57,12 @@ export function CompleteStep({
         </div>
         <div>
           <div className="text-lg font-bold text-pos-text">{t("pos.complete.success")}</div>
+          {draftOrder?.dailyOrderNumber ? (
+            <div className="mx-auto mt-3 w-fit min-w-32 rounded-pos-lg border-2 border-pos-text px-6 py-2" data-testid="pos-complete-call-number">
+              <div className="text-xs font-bold text-pos-text">{t("pos.complete.callNumber")}</div>
+              <div className="pos-num text-4xl font-black leading-tight text-pos-text">{draftOrder.dailyOrderNumber}</div>
+            </div>
+          ) : null}
           {draftOrder?.orderNumberFormatted && (
             <div className="pos-num mt-1 text-xs text-pos-muted">{t("pos.complete.orderNo", { number: draftOrder.orderNumberFormatted })}</div>
           )}

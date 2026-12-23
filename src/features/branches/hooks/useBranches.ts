@@ -7,6 +7,8 @@ import {
   getMyBranches,
   updateBranch,
   getBranchReceiptPrintSettings,
+  getBranchBusinessDaySettings,
+  saveBranchBusinessDaySettings,
   saveBranchReceiptPrintSettings,
   type SaveBranchReceiptPrintSettingsRequest,
 } from "../api/branchesApi";
@@ -83,6 +85,22 @@ export function useSaveBranchReceiptPrintSettings(companyId: string | null | und
   return useMutation({
     mutationFn: (payload: SaveBranchReceiptPrintSettingsRequest) => saveBranchReceiptPrintSettings(companyId as string, branchId as string, payload),
     onSuccess: (data) => queryClient.setQueryData(["branches", companyId || "", branchId || "", "receipt-print-settings"], data),
+  });
+}
+
+export function useBranchBusinessDaySettings(companyId: string | null | undefined, branchId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["branches", companyId || "", branchId || "", "business-day-settings"],
+    queryFn: () => getBranchBusinessDaySettings(companyId as string, branchId as string),
+    enabled: Boolean(companyId) && Boolean(branchId),
+  });
+}
+
+export function useSaveBranchBusinessDaySettings(companyId: string | null | undefined, branchId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (startMinuteOfDay: number) => saveBranchBusinessDaySettings(companyId as string, branchId as string, startMinuteOfDay),
+    onSuccess: (data) => queryClient.setQueryData(["branches", companyId || "", branchId || "", "business-day-settings"], data),
   });
 }
 

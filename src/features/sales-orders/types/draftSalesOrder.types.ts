@@ -153,6 +153,8 @@ export type DraftSalesOrder = {
   salesOrderId: string;
   orderNumber?: number;
   orderNumberFormatted?: string;
+  // The short number the counter calls out (per branch, per business day), given when the order is confirmed.
+  dailyOrderNumber?: number | null;
   companyId: string;
   branchId: string;
   priceListId: string;
@@ -247,6 +249,8 @@ export type ConfirmSalesOrderResponse = {
   kitchenTickets: ConfirmSalesOrderKitchenTicket[];
   // Present only when Confirm re-priced the order because the company's billing regime (VAT on/off) changed after it was priced.
   taxRegimeRepricing?: ConfirmSalesOrderTaxRegimeRepricing | null;
+  // The short daily order number given by this confirm (null for an order confirmed before it existed).
+  dailyOrderNumber?: number | null;
 };
 
 export type ConfirmSalesOrderTaxRegimeRepricing = {
