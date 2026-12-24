@@ -113,15 +113,15 @@ export function useUpdateDraftSalesOrder(
         salesOrderId as string,
         payload,
       ),
-    onSuccess: (draft) => {
-      queryClient.setQueryData(
-        draftSalesOrderQueryKeys.details(
-          draft.companyId,
-          draft.branchId,
-          draft.salesOrderId,
-        ),
-        draft,
-      );
+    onSuccess: async (draft) => {
+      const key = draftSalesOrderQueryKeys.details(draft.companyId, draft.branchId, draft.salesOrderId);
+      // Open check: the update response of a confirmed check has no rounds, payments or kitchen tickets -- reload the full
+      // details instead of replacing them with it (a draft keeps the fast path).
+      if (draft.status && draft.status !== "Draft") {
+        await queryClient.invalidateQueries({ queryKey: key });
+        return;
+      }
+      queryClient.setQueryData(key, draft);
     },
   });
 }

@@ -99,6 +99,9 @@ export function OrderLines({
   // glanceable row (qty · name · total) instead of the editable two-line card also means more of
   // the order is visible at once without scrolling, which matters most exactly here.
   readOnly = false,
+  // Open check: the empty cart is where the next round's new items go (the sent ones are listed above it).
+  emptyTitleKey = "pos.lines.empty",
+  emptyHintKey = "pos.lines.emptyHint",
 }) {
   const { t } = useI18n();
   // Which line's extras editor is open, by position: a line's salesOrderLineId can change once its
@@ -127,8 +130,8 @@ export function OrderLines({
         <div className="grid h-full min-h-36 place-items-center rounded-xl border border-dashed border-pos-border text-center">
           <div>
             <ShoppingCart className="mx-auto mb-2 text-pos-muted" size={26} />
-            <p className="text-xs text-pos-muted">{t("pos.lines.empty")}</p>
-            <p className="mt-1 text-[10px] text-pos-muted">{t("pos.lines.emptyHint")}</p>
+            <p className="text-xs text-pos-muted">{t(emptyTitleKey)}</p>
+            <p className="mt-1 text-[10px] text-pos-muted">{t(emptyHintKey)}</p>
           </div>
         </div>
       )}

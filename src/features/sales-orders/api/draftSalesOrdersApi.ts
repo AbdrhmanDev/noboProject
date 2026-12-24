@@ -176,6 +176,8 @@ export function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrde
     orderNumberFormatted: data.orderNumberFormatted,
     // The short daily order number given at confirm (null on a draft and on older orders).
     dailyOrderNumber: data.dailyOrderNumber ?? null,
+    lastRoundNumber: data.lastRoundNumber ?? 0,
+    hasPendingLines: Boolean(data.hasPendingLines),
     companyId: data.companyId,
     branchId: data.branchId,
     priceListId: "",
@@ -307,6 +309,8 @@ export function normalizeDraftDetails(data: Record<string, any>): DraftSalesOrde
       scaleLabelBarcode: line.scaleLabelBarcode ?? null,
       weightSourceVerified: Boolean(line.weightSourceVerified),
       kitchenNote: line.kitchenNote ?? null,
+      roundNumber: line.roundNumber ?? null,
+      voidedQuantity: line.voidedQuantity ?? 0,
     })),
   };
 }

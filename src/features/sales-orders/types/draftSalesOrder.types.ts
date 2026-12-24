@@ -97,6 +97,10 @@ export type DraftSalesOrderLine = {
   scaleLabelBarcode?: string | null;
   weightSourceVerified?: boolean;
   kitchenNote?: string | null;
+  // Open check: the round the line went to the kitchen in (null = not sent yet, still editable) and how much of it was voided
+  // after it was sent (quantity is what is left).
+  roundNumber?: number | null;
+  voidedQuantity?: number;
 };
 
 export type DraftSalesOrderDiscount = {
@@ -155,6 +159,9 @@ export type DraftSalesOrder = {
   orderNumberFormatted?: string;
   // The short number the counter calls out (per branch, per business day), given when the order is confirmed.
   dailyOrderNumber?: number | null;
+  // Open check: rounds sent so far, and whether lines still wait to be sent.
+  lastRoundNumber?: number;
+  hasPendingLines?: boolean;
   companyId: string;
   branchId: string;
   priceListId: string;

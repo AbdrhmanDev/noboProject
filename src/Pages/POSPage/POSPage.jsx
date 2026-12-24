@@ -137,6 +137,41 @@ import {
   SALES_ORDERS_VIEW_PERMISSION,
   SALES_ORDERS_VOID_PREPARED_PERMISSION,
 } from "../../features/authorization/constants/applicationPermissions";
+import { PosModal } from "../../features/pos/components/PosModal";
+import { isOpenCheckOrder, sentLinesOf, toEditableOrder } from "../../features/pos/utils/openCheck";
+import { VoidSentLineDialog } from "../../features/pos/components/openCheck/VoidSentLineDialog";
+import {
+  usePosVoidReasons,
+  usePrintGuestCheck,
+  useSendSalesOrderRound,
+  useVoidApprovers,
+  useVoidSalesOrderLine,
+} from "../../features/sales-orders/hooks/useOpenCheck";
+
+const OPEN_CHECK_ERROR_KEYS = {
+  "ManagerPin.Invalid": "pos.openCheck.errors.pinInvalid",
+  "ManagerPin.Locked": "pos.openCheck.errors.pinLocked",
+  "ManagerPin.NotSet": "pos.openCheck.errors.pinNotSet",
+  "ManagerPin.ApproverNotAvailable": "pos.openCheck.errors.approverNotAvailable",
+  "ManagerPin.Required": "pos.openCheck.errors.pinRequired",
+  "SalesOrder.VoidNoteRequired": "pos.openCheck.errors.noteRequired",
+  "SalesOrder.VoidReasonInvalid": "pos.openCheck.errors.reasonInvalid",
+  "SalesOrder.VoidQuantityTooHigh": "pos.openCheck.errors.quantityTooHigh",
+  "SalesOrder.VoidBelowPaid": "pos.openCheck.errors.belowPaid",
+  "SalesOrder.VoidAfterRefund": "pos.openCheck.errors.afterRefund",
+  "SalesOrder.VoidNotAllowed": "pos.openCheck.errors.voidNotAllowed",
+  "SalesOrder.DraftVersionConflict": "pos.openCheck.errors.changed",
+  "Inventory.DefaultLocationRequired": "pos.openCheck.errors.noStockLocation",
+  "SalesOrder.HasUnsentLines": "pos.openCheck.errors.unsent",
+  "SalesOrder.GuestCheckNotAllowed": "pos.openCheck.errors.billNotAllowed",
+  "PrintJob.EdgeAgentUpdateRequired": "pos.openCheck.errors.updateAgent",
+};
+
+function openCheckErrorText(error, t) {
+  const key = OPEN_CHECK_ERROR_KEYS[error?.code];
+  return key ? t(key) : error?.message || t("pos.openCheck.errors.generic");
+}
+
 
 const DEFAULT_FULFILLMENT_TYPE = DEFAULT_ORDER_TYPE;
 
@@ -513,12 +548,21 @@ export default function POSPage() {
   const [quantityKeypadTarget, setQuantityKeypadTarget] = useState(null);
   const searchInputRef = useRef(null);
   const productGridRef = useRef(null);
-  const draftOrder = draftDetailsQuery.data || null;
+  const loadedOrder = draftDetailsQuery.data || null;
+  // Open check (dine-in, rounds): a confirmed dine-in order stays open for NEW items until it is paid. The cart below edits only the
+  // lines not sent yet (an update carries only those -- sent lines are never touched); the sent ones are shown apart, by round,
+  // and shrink only by a void with a manager's PIN.
+  const isOpenCheck = isOpenCheckOrder(loadedOrder);
+  const draftOrder = useMemo(() => toEditableOrder(loadedOrder), [loadedOrder]);
+  const sentLines = useMemo(() => sentLinesOf(loadedOrder), [loadedOrder]);
   const draftLines = draftOrder?.lines ?? [];
   const isConfirmedOrder = draftOrder?.status === "Confirmed";
   const isClosedOrder = draftOrder?.status === "Closed";
   const isCancelledOrder = draftOrder?.status === "Cancelled";
-  const canEditDraft = !draftOrder || draftOrder.status === "Draft";
+  // The order's context (type, table, customer) changes only on a draft; an open check keeps its table and customer.
+  const canEditDraftContext = !draftOrder || draftOrder.status === "Draft";
+  // Items: a draft, or an open check not fully paid yet (the server refuses once it is).
+  const canEditDraft = canEditDraftContext || (isOpenCheck && !loadedOrder?.isFullyPaid);
   // Narrower than canEditDraft on purpose (POS Authorization Hardening, priority 2): this gates
   // ONLY the line-item edit controls (remove/quantity, OrderLines.jsx), matching exactly what
   // backend UpdateDraftSalesOrderHandler requires (SalesOrders.EditDraft). Order-type/table
@@ -884,7 +928,7 @@ export default function POSPage() {
       return;
     }
 
-    if (!canEditDraft) {
+    if (!canEditDraftContext) {
       notify("Only a draft order's customer can be changed.");
       return;
     }
@@ -1005,7 +1049,7 @@ export default function POSPage() {
   };
   const refetchDraftForLineEditor = async () => {
     const result = await draftDetailsQuery.refetch();
-    return result.data ?? null;
+    return toEditableOrder(result.data ?? null);
   };
   const lineEditor = useDraftLineEditor({
     draftOrder,
@@ -1016,6 +1060,107 @@ export default function POSPage() {
     onCommitError: handleDraftError,
   });
   const displayDraftLines = lineEditor.getDisplayLines();
+
+  // ---------------------------------------------------------------- Open check: send, void, pre-bill
+  const openCheckScope = { companyId: currentCompanyId, branchId: currentBranchId, salesOrderId: draftSalesOrderId };
+  const sendRoundMutation = useSendSalesOrderRound(openCheckScope);
+  const voidLineMutation = useVoidSalesOrderLine(openCheckScope);
+  const printBillMutation = usePrintGuestCheck(openCheckScope);
+  const [voidTarget, setVoidTarget] = useState(null);
+  const [voidError, setVoidError] = useState("");
+  // "pay" | "bill": the new items must be sent first -- the cashier confirms, then the request carries sendPendingLines.
+  const [sendFirstFor, setSendFirstFor] = useState(null);
+  const [sendPendingOnPay, setSendPendingOnPay] = useState(false);
+  const voidReasonsQuery = usePosVoidReasons(currentCompanyId, currentBranchId, Boolean(voidTarget));
+  const voidApproversQuery = useVoidApprovers(currentCompanyId, currentBranchId, Boolean(voidTarget));
+  const openCheckPendingCount = isOpenCheck ? draftLines.length : 0;
+  const canSendRound =
+    isOpenCheck && openCheckPendingCount > 0 && editDraftPermissionQuery.hasPermission && !isDraftMutationPending && !sendRoundMutation.isPending;
+  const canVoidSentLines = isOpenCheck && editDraftPermissionQuery.hasPermission && !voidLineMutation.isPending;
+  const canPrintBill = isOpenCheck && salesOrdersViewPermissionQuery.hasPermission;
+
+  const sendOpenCheckRound = async () => {
+    if (!canSendRound) return;
+    if (lineEditor.hasPendingEdits()) {
+      notify(t("pos.openCheck.finishEditing"));
+      return;
+    }
+    try {
+      const sent = await sendRoundMutation.mutateAsync();
+      invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+      notify(t("pos.openCheck.sentDone", { number: sent?.lastRoundNumber ?? "" }), "success");
+    } catch (error) {
+      notify(openCheckErrorText(error, t));
+    }
+  };
+
+  const submitVoid = async (values) => {
+    if (!voidTarget || !loadedOrder) return;
+    setVoidError("");
+    try {
+      const result = await voidLineMutation.mutateAsync({
+        salesOrderLineId: voidTarget.salesOrderLineId,
+        payload: { ...values, expectedDraftVersion: loadedOrder.draftVersion, posTerminalId: currentPosTerminalId || null },
+      });
+      setVoidTarget(null);
+      invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+      if (result.kitchenSlipWarning) {
+        // Never silent (owner decision): the void went through, but the kitchen did not get the slip.
+        notify(`${t("pos.openCheck.slipNotPrinted")}${result.kitchenSlipNotPrintedStations?.length ? ` (${result.kitchenSlipNotPrintedStations.join("، ")})` : ""}`);
+      } else if (result.allLinesVoided) {
+        notify(t("pos.openCheck.allVoided"));
+      } else {
+        notify(t("pos.openCheck.voidDone"), "success");
+      }
+    } catch (error) {
+      if (error?.code === "SalesOrder.DraftVersionConflict") draftDetailsQuery.refetch();
+      setVoidError(openCheckErrorText(error, t));
+    }
+  };
+
+  const printOpenCheckBill = async (sendPendingLines = false) => {
+    if (!canPrintBill) return;
+    if (lineEditor.hasPendingEdits()) {
+      notify(t("pos.openCheck.finishEditing"));
+      return;
+    }
+    if (openCheckPendingCount > 0 && !sendPendingLines) {
+      setSendFirstFor("bill");
+      return;
+    }
+    try {
+      await printBillMutation.mutateAsync({ sendPendingLines });
+      if (sendPendingLines) invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+      notify(t("pos.openCheck.billPrinting"), "success");
+    } catch (error) {
+      notify(openCheckErrorText(error, t));
+    }
+  };
+
+  // "Pay" on an open check with new items: ask first, then the payment sends them (one transaction on the server).
+  const openPaymentStep = () => {
+    if (isOpenCheck && openCheckPendingCount > 0) {
+      if (lineEditor.hasPendingEdits()) {
+        notify(t("pos.openCheck.finishEditing"));
+        return;
+      }
+      setSendFirstFor("pay");
+      return;
+    }
+    setSendPendingOnPay(false);
+    setPhase("payment");
+  };
+
+  const confirmSendFirst = () => {
+    const action = sendFirstFor;
+    setSendFirstFor(null);
+    if (action === "pay") {
+      setSendPendingOnPay(true);
+      setPhase("payment");
+    } else if (action === "bill") {
+      printOpenCheckBill(true);
+    }
+  };
   // Selected-line is pure UI state for keyboard cart navigation — never the
   // backend order state. Rather than reconciling stale ids via an effect,
   // it's derived fresh every render: if the line it points at is gone
@@ -1027,7 +1172,7 @@ export default function POSPage() {
     ? selectedLineId
     : null;
   const updateDraftContext = async (nextOrderType, nextRestaurantTableId) => {
-    if (!draftOrder || !draftLines.length || !canEditDraft) return;
+    if (!draftOrder || !draftLines.length || !canEditDraftContext) return;
 
     if (nextOrderType === "DineIn" && !nextRestaurantTableId) {
       notify("Select a table to switch this draft to dine-in.");
@@ -1066,7 +1211,7 @@ export default function POSPage() {
     }
   };
   const handleOrderTypeChange = (nextOrderType) => {
-    if (!canEditDraft || nextOrderType === orderType) return;
+    if (!canEditDraftContext || nextOrderType === orderType) return;
     if (!orderTypes.includes(nextOrderType)) return;   // e.g. the dine-in shortcut with RESTAURANT off
 
     setOrderType(nextOrderType);
@@ -1080,7 +1225,7 @@ export default function POSPage() {
     updateDraftContext(nextOrderType, selectedRestaurantTableId);
   };
   const handleTableSelect = (table) => {
-    if (!canEditDraft || table.isOccupied) return;
+    if (!canEditDraftContext || table.isOccupied) return;
 
     setOrderType("DineIn");
     setSelectedRestaurantTableId(table.restaurantTableId);
@@ -1503,7 +1648,10 @@ export default function POSPage() {
         paymentMethodId: selectedPaymentMethod.paymentMethodId,
         amount: amountToRecord,
         posShiftId: openShiftId,
+        // Open check: only after the cashier confirmed sending the new items first (see openPaymentStep).
+        ...(isOpenCheck && sendPendingOnPay && openCheckPendingCount > 0 ? { sendPendingLines: true } : {}),
       });
+      setSendPendingOnPay(false);
       setPaymentAmountInput("");
       // Phase 2a: a ZATCA sale whose document could not be prepared is paid but NOT printed -- the cashier must re-prepare it.
       // Phase 2b: a tax invoice is printed only once ZATCA cleared it -- the clearance banner requests it right away.
@@ -2458,6 +2606,7 @@ export default function POSPage() {
   const pageShortcutStateRef = useRef(null);
   useLayoutEffect(() => {
     pageShortcutStateRef.current = {
+      openPaymentStep,
       startNewOrder,
       handleOrderTypeChange,
       goToPayment,
@@ -2536,7 +2685,7 @@ export default function POSPage() {
             canConfirmOrder: state.canConfirmOrder,
             hasOpenShift: state.hasOpenShift,
             startNewOrder: state.startNewOrder,
-            onOpenPayment: () => state.setPhase("payment"),
+            onOpenPayment: () => state.openPaymentStep(),
             onOpenCloseOrder: () => state.setModal("closeOrder"),
             goToPayment: state.goToPayment,
           });
@@ -2547,7 +2696,7 @@ export default function POSPage() {
         binding: { code: "F9" },
         onTrigger: () => {
           const state = pageShortcutStateRef.current;
-          if (state.isConfirmedOrder && !state.isFullyPaid) state.setPhase("payment");
+          if (state.isConfirmedOrder && !state.isFullyPaid) state.openPaymentStep();
         },
       },
       {
@@ -2848,7 +2997,7 @@ export default function POSPage() {
               openRefundModal={openRefundModal}
               kitchenReady={kitchenReady}
               startNewOrder={startNewOrder}
-              onOpenPayment={() => setPhase("payment")}
+              onOpenPayment={openPaymentStep}
               readyKitchenTicketCount={readyKitchenTicketCount}
               kitchenTickets={kitchenTickets}
               closeBlockers={closeBlockers}
@@ -2859,6 +3008,26 @@ export default function POSPage() {
               confirmCurrentOrder={confirmCurrentOrder}
               goToPayment={goToPayment}
               onOpenShiftReport={() => setModal("shiftReport")}
+              canEditDraftContext={canEditDraftContext}
+              openCheck={
+                isOpenCheck
+                  ? {
+                      sentLines,
+                      canVoid: canVoidSentLines,
+                      onVoid: (line) => {
+                        setVoidError("");
+                        setVoidTarget(line);
+                      },
+                      pendingCount: openCheckPendingCount,
+                      canSend: canSendRound,
+                      isSending: sendRoundMutation.isPending,
+                      onSend: sendOpenCheckRound,
+                      canPrintBill,
+                      isPrintingBill: printBillMutation.isPending,
+                      onPrintBill: () => printOpenCheckBill(false),
+                    }
+                  : null
+              }
             />
           </OrderBottomSheet>
           </Fragment>
@@ -2867,7 +3036,8 @@ export default function POSPage() {
           {phase === "payment" && draftOrder && (
             <PaymentStep
               draftOrder={draftOrder}
-              draftLines={displayDraftLines}
+              // Open check: the payment shows the whole check (sent rounds + new items), not only the editable new items.
+              draftLines={isOpenCheck ? [...sentLines, ...displayDraftLines] : displayDraftLines}
               catalogCurrencyCode={catalogCurrencyCode}
               customer={effectiveCustomer}
               subtotal={subtotal}
@@ -3057,6 +3227,36 @@ export default function POSPage() {
           canRequestCancel={canRequestCancel}
           runLifecycleAction={runLifecycleAction}
         />
+
+        {voidTarget && (
+          <VoidSentLineDialog
+            line={voidTarget}
+            reasons={voidReasonsQuery.data}
+            approvers={voidApproversQuery.data}
+            isLoading={voidReasonsQuery.isLoading || voidApproversQuery.isLoading}
+            isSubmitting={voidLineMutation.isPending}
+            error={voidError}
+            onSubmit={submitVoid}
+            onClose={() => {
+              setVoidTarget(null);
+              setVoidError("");
+            }}
+          />
+        )}
+
+        {sendFirstFor && (
+          <PosModal title={t("pos.openCheck.sendFirstTitle")} onClose={() => setSendFirstFor(null)}>
+            <p className="mb-4 text-sm">{t("pos.openCheck.sendFirstBody", { count: openCheckPendingCount })}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setSendFirstFor(null)} className="h-12 flex-1 rounded-xl border border-pos-border font-bold">
+                {t("common.cancel")}
+              </button>
+              <button type="button" onClick={confirmSendFirst} className="h-12 flex-1 rounded-xl bg-pos-primary-strong font-bold text-white">
+                {sendFirstFor === "pay" ? t("pos.openCheck.sendAndPay") : t("pos.openCheck.sendAndPrint")}
+              </button>
+            </div>
+          </PosModal>
+        )}
 
         {modal === "retrieve" && (
           <OrderRetrievalModal

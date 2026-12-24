@@ -5,6 +5,8 @@ import { OrderSummary } from "./OrderSummary";
 import { OrderSecondaryActions } from "./OrderSecondaryActions";
 import { ReceiptText } from "lucide-react";
 import { OrderPrimaryAction } from "./OrderPrimaryAction";
+import { OpenCheckSentLines } from "../openCheck/OpenCheckSentLines";
+import { OpenCheckActions } from "../openCheck/OpenCheckActions";
 
 export function OrderSidebar({
   // OrderHeader
@@ -94,6 +96,10 @@ export function OrderSidebar({
   confirmCurrentOrder,
   goToPayment,
   onOpenShiftReport,
+  // Open check (confirmed dine-in): the sent lines by round + send / pre-bill. Null otherwise.
+  openCheck = null,
+  // Type / table / customer stay editable only on a draft (an open check keeps them); defaults to canEditDraft.
+  canEditDraftContext,
 }) {
   const { t } = useI18n();
   return (
@@ -115,7 +121,7 @@ export function OrderSidebar({
         isClosedOrder={isClosedOrder}
         orderType={orderType}
         orderTypes={orderTypes}
-        canEditDraft={canEditDraft}
+        canEditDraft={canEditDraftContext ?? canEditDraft}
         isDraftMutationPending={isDraftMutationPending}
         handleOrderTypeChange={handleOrderTypeChange}
         selectedRestaurantTable={selectedRestaurantTable}
@@ -132,7 +138,19 @@ export function OrderSidebar({
         invalidateRestaurantSeating={invalidateRestaurantSeating}
       />
 
+      {openCheck && (
+        <OpenCheckSentLines
+          lines={openCheck.sentLines}
+          currencyCode={settlementCurrencyCode}
+          minorUnitDigits={settlementMinorUnitDigits}
+          canVoid={openCheck.canVoid}
+          onVoid={openCheck.onVoid}
+        />
+      )}
+
       <OrderLines
+        emptyTitleKey={openCheck ? "pos.openCheck.newItems" : undefined}
+        emptyHintKey={openCheck ? "pos.openCheck.newItemsHint" : undefined}
         draftLines={draftLines}
         draftOrder={draftOrder}
         catalogCurrencyCode={catalogCurrencyCode}
@@ -199,6 +217,17 @@ export function OrderSidebar({
 
       <div className="mt-3 flex shrink-0 items-end gap-2 md:mt-auto md:pt-4">
         <div className="min-w-0 flex-1">
+          {openCheck && (
+            <OpenCheckActions
+              pendingCount={openCheck.pendingCount}
+              canSend={openCheck.canSend}
+              isSending={openCheck.isSending}
+              onSend={openCheck.onSend}
+              canPrintBill={openCheck.canPrintBill}
+              isPrintingBill={openCheck.isPrintingBill}
+              onPrintBill={openCheck.onPrintBill}
+            />
+          )}
           <OrderPrimaryAction
             isClosedOrder={isClosedOrder}
             isCancelledOrder={isCancelledOrder}
