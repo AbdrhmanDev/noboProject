@@ -12,6 +12,8 @@ const STATUS_FILTERS = [
   { id: "", label: "All" },
   { id: "Draft", label: "Draft" },
   { id: "Confirmed", label: "Confirmed" },
+  // Only on this explicit filter (never in "All"): open a closed order to refund it.
+  { id: "Closed", label: "Closed" },
 ];
 
 const FULFILLMENT_LABELS = {
@@ -22,6 +24,7 @@ const FULFILLMENT_LABELS = {
 
 function OrderRow({ order, onSelect, disabled }) {
   const isConfirmed = order.status === "Confirmed";
+  const isClosed = order.status === "Closed";
 
   return (
     <button
@@ -35,7 +38,11 @@ function OrderRow({ order, onSelect, disabled }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              isConfirmed ? "bg-emerald-500/15 text-emerald-300" : "bg-blue-500/15 text-blue-300"
+              isConfirmed
+                ? "bg-emerald-500/15 text-emerald-300"
+                : isClosed
+                  ? "bg-white/10 text-slate-300"
+                  : "bg-blue-500/15 text-blue-300"
             }`}
           >
             {order.status}

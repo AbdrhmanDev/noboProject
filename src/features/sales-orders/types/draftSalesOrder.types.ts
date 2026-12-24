@@ -285,6 +285,8 @@ export type CloseSalesOrderResponse = {
 
 export type CancelSalesOrderRequest = {
   reason: string;
+  // Open check: also free the table (prompt after every item was voided).
+  releaseTable?: boolean;
 };
 
 export type CancelSalesOrderResponse = {

@@ -1939,6 +1939,14 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- Open check slice 7: all items voided prompt ----
+    "pos.openCheck.allVoidedTitle": "إلغاء الحساب وتحرير الترابيزة؟",
+    "pos.openCheck.allVoidedBody": "كل أصناف الحساب اتلغت. نعم = إلغاء الحساب وتحرير الترابيزة، لا = الحساب يفضل مفتوح.",
+    "pos.openCheck.allVoidedCancel": "نعم، إلغاء وتحرير",
+    "pos.openCheck.allVoidedKeep": "لا، سيبه مفتوح",
+    "pos.openCheck.allVoidedCancelReason": "كل الأصناف اتلغت",
+    "pos.openCheck.allVoidedCancelled": "الحساب اتلغى والترابيزة اتحررت.",
+    "pos.openCheck.allVoidedNoPermission": "كل الأصناف اتلغت. إلغاء الحساب محتاج صلاحية الإلغاء، كلّم المدير.",
     // ---- Open check slice 7: void reasons settings ----
     "inventory.analysis.source.Void": "من إلغاء صنف",
     "restaurantAdmin.tab.voidReasons": "أسباب الإلغاء",
@@ -7184,6 +7192,14 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- Open check slice 7: all items voided prompt ----
+    "pos.openCheck.allVoidedTitle": "Cancel the check and free the table?",
+    "pos.openCheck.allVoidedBody": "Every item on the check is voided. Yes = cancel the check and free the table, No = keep it open.",
+    "pos.openCheck.allVoidedCancel": "Yes, cancel and free",
+    "pos.openCheck.allVoidedKeep": "No, keep it open",
+    "pos.openCheck.allVoidedCancelReason": "All items voided",
+    "pos.openCheck.allVoidedCancelled": "Check cancelled and table freed.",
+    "pos.openCheck.allVoidedNoPermission": "Every item is voided. Cancelling the check needs the cancel permission; ask a manager.",
     // ---- Open check slice 7: void reasons settings ----
     "inventory.analysis.source.Void": "From item void",
     "restaurantAdmin.tab.voidReasons": "Void reasons",
@@ -12092,6 +12108,14 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- Open check slice 7: all items voided prompt ----
+    "pos.openCheck.allVoidedTitle": "¿Cancelar la cuenta y liberar la mesa?",
+    "pos.openCheck.allVoidedBody": "Todos los artículos están anulados. Sí = cancelar y liberar la mesa; No = mantener abierta.",
+    "pos.openCheck.allVoidedCancel": "Sí, cancelar y liberar",
+    "pos.openCheck.allVoidedKeep": "No, mantener abierta",
+    "pos.openCheck.allVoidedCancelReason": "Todos los artículos anulados",
+    "pos.openCheck.allVoidedCancelled": "Cuenta cancelada y mesa liberada.",
+    "pos.openCheck.allVoidedNoPermission": "Todo anulado. Cancelar la cuenta requiere permiso; avise al encargado.",
     // ---- Open check slice 7: void reasons settings ----
     "inventory.analysis.source.Void": "De anulación de artículo",
     "restaurantAdmin.tab.voidReasons": "Motivos de anulación",
@@ -16206,6 +16230,14 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- Open check slice 7: all items voided prompt ----
+    "pos.openCheck.allVoidedTitle": "Rechnung stornieren und Tisch freigeben?",
+    "pos.openCheck.allVoidedBody": "Alle Artikel storniert. Ja = stornieren und Tisch freigeben, Nein = offen lassen.",
+    "pos.openCheck.allVoidedCancel": "Ja, stornieren und freigeben",
+    "pos.openCheck.allVoidedKeep": "Nein, offen lassen",
+    "pos.openCheck.allVoidedCancelReason": "Alle Artikel storniert",
+    "pos.openCheck.allVoidedCancelled": "Rechnung storniert, Tisch frei.",
+    "pos.openCheck.allVoidedNoPermission": "Alles storniert. Stornieren erfordert Berechtigung; Manager fragen.",
     // ---- Open check slice 7: void reasons settings ----
     "inventory.analysis.source.Void": "Aus Artikelstorno",
     "restaurantAdmin.tab.voidReasons": "Stornogründe",

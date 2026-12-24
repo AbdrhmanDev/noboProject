@@ -767,7 +767,8 @@ export default function POSPage() {
   // Cashier who is meant to be able to REQUEST one (the backend decides direct-execute / approval-
   // required / denied). Payments.View is the baseline "may look at this order's payments at all"
   // capability; the backend response is what's authoritative from here, not this frontend check.
-  const canRefundPayments = isConfirmedOrder && paymentsViewPermissionQuery.hasPermission;
+  // Refunds are allowed on Closed orders too (owner decision, all order types); the backend decides the rest.
+  const canRefundPayments = (isConfirmedOrder || isClosedOrder) && paymentsViewPermissionQuery.hasPermission;
   const closeBlockers = [];
 
   if (!isConfirmedOrder) {
@@ -1070,6 +1071,8 @@ export default function POSPage() {
   const [voidError, setVoidError] = useState("");
   // "pay" | "bill": the new items must be sent first -- the cashier confirms, then the request carries sendPendingLines.
   const [sendFirstFor, setSendFirstFor] = useState(null);
+  // Open check (owner decision): every item voided -> ask "إلغاء الحساب وتحرير الترابيزة؟".
+  const [allVoidedPrompt, setAllVoidedPrompt] = useState(false);
   const [sendPendingOnPay, setSendPendingOnPay] = useState(false);
   const voidReasonsQuery = usePosVoidReasons(currentCompanyId, currentBranchId, Boolean(voidTarget));
   const voidApproversQuery = useVoidApprovers(currentCompanyId, currentBranchId, Boolean(voidTarget));
@@ -1107,10 +1110,12 @@ export default function POSPage() {
       if (result.kitchenSlipWarning) {
         // Never silent (owner decision): the void went through, but the kitchen did not get the slip.
         notify(`${t("pos.openCheck.slipNotPrinted")}${result.kitchenSlipNotPrintedStations?.length ? ` (${result.kitchenSlipNotPrintedStations.join("، ")})` : ""}`);
-      } else if (result.allLinesVoided) {
-        notify(t("pos.openCheck.allVoided"));
-      } else {
+      } else if (!result.allLinesVoided) {
         notify(t("pos.openCheck.voidDone"), "success");
+      }
+      if (result.allLinesVoided) {
+        if (cancelPermissionQuery.hasPermission) setAllVoidedPrompt(true);
+        else notify(t("pos.openCheck.allVoidedNoPermission"));
       }
     } catch (error) {
       if (error?.code === "SalesOrder.DraftVersionConflict") draftDetailsQuery.refetch();
@@ -1149,6 +1154,19 @@ export default function POSPage() {
     }
     setSendPendingOnPay(false);
     setPhase("payment");
+  };
+
+  const cancelFullyVoidedCheck = async () => {
+    try {
+      await cancelSalesOrderMutation.mutateAsync({ reason: t("pos.openCheck.allVoidedCancelReason"), releaseTable: true });
+      setAllVoidedPrompt(false);
+      notify(t("pos.openCheck.allVoidedCancelled"), "success");
+      await draftDetailsQuery.refetch();
+      invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+    } catch (error) {
+      setAllVoidedPrompt(false);
+      notify(openCheckErrorText(error, t));
+    }
   };
 
   const confirmSendFirst = () => {
@@ -3255,6 +3273,30 @@ export default function POSPage() {
               </button>
               <button type="button" onClick={confirmSendFirst} className="h-12 flex-1 rounded-xl bg-pos-primary-strong font-bold text-white">
                 {sendFirstFor === "pay" ? t("pos.openCheck.sendAndPay") : t("pos.openCheck.sendAndPrint")}
+              </button>
+            </div>
+          </PosModal>
+        )}
+
+        {allVoidedPrompt && (
+          <PosModal title={t("pos.openCheck.allVoidedTitle")} onClose={() => setAllVoidedPrompt(false)}>
+            <p className="mb-4 text-sm">{t("pos.openCheck.allVoidedBody")}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAllVoidedPrompt(false)}
+                disabled={cancelSalesOrderMutation.isPending}
+                className="h-12 flex-1 rounded-xl border border-pos-border font-bold disabled:opacity-50"
+              >
+                {t("pos.openCheck.allVoidedKeep")}
+              </button>
+              <button
+                type="button"
+                onClick={cancelFullyVoidedCheck}
+                disabled={cancelSalesOrderMutation.isPending}
+                className="h-12 flex-1 rounded-xl bg-pos-danger font-bold text-white disabled:opacity-50"
+              >
+                {t("pos.openCheck.allVoidedCancel")}
               </button>
             </div>
           </PosModal>

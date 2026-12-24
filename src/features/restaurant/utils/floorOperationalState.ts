@@ -106,7 +106,7 @@ export const OPERATIONAL_STATE_BADGE_CLASSES: Record<RestaurantOperationalState,
   RESERVED_SOON: "bg-violet-500/15 text-violet-300",
   OCCUPIED: "bg-blue-500/15 text-blue-300",
   WAITING_PAYMENT: "bg-amber-500/15 text-amber-300",
-  PAID_STILL_SEATED: "bg-teal-500/15 text-teal-300",
+  PAID_STILL_SEATED: "bg-sky-500/15 text-sky-300",
   UNAVAILABLE: "bg-white/10 text-gray-400",
 };
 
@@ -115,7 +115,7 @@ export const OPERATIONAL_STATE_ICON_CLASSES: Record<RestaurantOperationalState, 
   RESERVED_SOON: "text-violet-300",
   OCCUPIED: "text-blue-300",
   WAITING_PAYMENT: "text-amber-300",
-  PAID_STILL_SEATED: "text-teal-300",
+  PAID_STILL_SEATED: "text-sky-300",
   UNAVAILABLE: "text-slate-500",
 };
 
