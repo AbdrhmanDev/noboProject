@@ -74,10 +74,12 @@ export function useApproveSalesOrderPaymentRefund(
     mutationFn: ({
       approvalRequestId,
       pin,
+      posShiftId = null,
     }: {
       approvalRequestId: string;
       pin: string;
-    }) => approveSalesOrderPaymentRefund(companyId as string, approvalRequestId, pin),
+      posShiftId?: string | null;
+    }) => approveSalesOrderPaymentRefund(companyId as string, approvalRequestId, pin, posShiftId),
     onSuccess: () => {
       invalidatePaymentState(queryClient, companyId, branchId, salesOrderId, posTerminalId);
     },

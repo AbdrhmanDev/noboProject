@@ -176,6 +176,8 @@ export function RestaurantTableDetailsDrawer({
   branchId,
   canManage,
   canViewOrders,
+  // Freeing the table needs SalesOrders.Close (owner decision 2026-12-24, the server checks the same); defaults to canManage.
+  canReleaseTable,
   onClose,
 }) {
   const { t } = useI18n();
@@ -222,7 +224,7 @@ export function RestaurantTableDetailsDrawer({
 
   const canSeatGuests = canManage && state === "AVAILABLE";
   const canEditSession = canManage && Boolean(session) && state !== "UNAVAILABLE";
-  const canRelease = canManage && Boolean(session) && !hasOutstandingBalance && !hasBlockingDraftOrder;
+  const canRelease = (canReleaseTable ?? canManage) && Boolean(session) && !hasOutstandingBalance && !hasBlockingDraftOrder;
   const canFlagAttention = canManage && Boolean(session);
 
   const openInPos = (order) => {

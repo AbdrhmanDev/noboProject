@@ -7,6 +7,7 @@ import { useCompany } from "../../../companies/context/CompanyContext";
 import { printCloseShiftReport } from "../../utils/printCloseShiftReport";
 import { shiftOpenDuration, shiftOpenedAt } from "../../utils/shiftTime";
 import { PosModal } from "../PosModal";
+import { OpenChecksWarning } from "./OpenChecksWarning";
 
 // Close shift: the drawer math on one side, laid out like a receipt (opening float + cash sales
 // - cash refunds + cash in - cash out = expected), and the counted-cash entry on the other with
@@ -193,6 +194,16 @@ export function CloseShiftDialog({
           {message}
         </p>
       ))}
+
+      {!lastClosedShift && (
+        <OpenChecksWarning
+          companyId={currentCompanyId}
+          branchId={currentBranchId}
+          currencyCode={currencyCode}
+          minorUnitDigits={minorUnitDigits}
+          enabled={hasOpenShift}
+        />
+      )}
 
       {lastClosedShift && (
         <div className="mt-3 rounded-xl bg-success-soft px-3.5 py-2.5 text-sm text-success">

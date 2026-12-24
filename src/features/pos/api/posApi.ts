@@ -184,3 +184,24 @@ export async function getPosShiftDetails(
 
   return response.data;
 }
+
+// Open check slice 4: the branch's dine-in checks still open (listed before closing a shift; closing stays allowed).
+export type OpenCheckSummary = {
+  salesOrderId: string;
+  orderNumber: string;
+  dailyOrderNumber: number | null;
+  restaurantTableId: string | null;
+  tableCode: string | null;
+  tableName: string | null;
+  lastRoundNumber: number;
+  hasPendingLines: boolean;
+  payableAmount: number;
+  netPaidAmount: number;
+  remainingAmount: number;
+  confirmedAtUtc: string | null;
+};
+
+export async function getOpenChecks(companyId: string, branchId: string) {
+  const response = await httpClient.get<OpenCheckSummary[]>(`/api/companies/${companyId}/branches/${branchId}/pos/open-checks`);
+  return response.data;
+}

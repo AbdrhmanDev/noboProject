@@ -19,6 +19,7 @@ import { ROUTES } from "../../utils/routes";
 const RESTAURANT_VIEW_PERMISSION = "Restaurant.View";
 const RESTAURANT_MANAGE_PERMISSION = "Restaurant.Manage";
 const SALES_ORDERS_VIEW_PERMISSION = "SalesOrders.View";
+const SALES_ORDERS_CLOSE_PERMISSION = "SalesOrders.Close";
 // Sizes the floor grid to exactly the space left on screen: from the grid's top edge to the bottom of
 // the window, minus whatever the page still has BELOW the grid (scroller padding, the section's own
 // padding, AppLayout's padding and footer). With that height the document is never taller than the
@@ -77,6 +78,7 @@ export default function RestaurantFloorPage() {
   const viewPermissionQuery = useHasPermission(currentCompanyId, RESTAURANT_VIEW_PERMISSION);
   const managePermissionQuery = useHasPermission(currentCompanyId, RESTAURANT_MANAGE_PERMISSION);
   const ordersPermissionQuery = useHasPermission(currentCompanyId, SALES_ORDERS_VIEW_PERMISSION);
+  const closePermissionQuery = useHasPermission(currentCompanyId, SALES_ORDERS_CLOSE_PERMISSION);
   const canQuery =
     Boolean(currentCompanyId) &&
     Boolean(currentBranchId) &&
@@ -238,6 +240,7 @@ export default function RestaurantFloorPage() {
                   branchId={currentBranchId}
                   canManage={canManage}
                   canViewOrders={canViewOrders}
+                  canReleaseTable={!closePermissionQuery.isLoading && closePermissionQuery.hasPermission}
                   onClose={() => setSelectedTableId(null)}
                 />
               )}

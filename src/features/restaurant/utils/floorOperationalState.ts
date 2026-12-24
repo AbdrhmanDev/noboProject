@@ -39,27 +39,34 @@ export const OPERATIONAL_STATE_ICON = {
 //             Confirmed/sent to the kitchen, or the bill is already paid but
 //             the guest hasn't left yet (PAID_STILL_SEATED) -- the table is
 //             physically occupied either way, so it must never look "free".
-// "Not sent" wins over "in kitchen": one unsent order on the table is what needs attention.
-export type TableTone = "empty" | "notSent" | "inKitchen";
+//   paidSeated the bill is paid but the guests are still at the table          -> sky blue
+//             (PAID_STILL_SEATED, open check slice 4/7): nothing is owed, the
+//             cashier frees the table when they leave ("Release table").
+// "Not sent" wins over "in kitchen", and an unpaid order over "paid, still seated": what needs attention shows first.
+export type TableTone = "empty" | "notSent" | "inKitchen" | "paidSeated";
 
 export function getTableTone(table: {
   currentSession?: { restaurantTableSessionId: string } | null;
   activeOrders: { status: string; isFullyPaid: boolean }[];
+  operationalState?: string;
 }): TableTone {
   const openOrders = table.activeOrders.filter(
     (order) => order.status !== "Closed" && order.status !== "Cancelled" && !order.isFullyPaid,
   );
   if (openOrders.some((order) => order.status === "Draft")) return "notSent";
-  if (openOrders.length > 0 || table.currentSession) return "inKitchen";
+  if (openOrders.length > 0) return "inKitchen";
+  if (table.operationalState === "PAID_STILL_SEATED") return "paidSeated";
+  if (table.currentSession) return "inKitchen";
   return "empty";
 }
 
-export const TABLE_TONES: TableTone[] = ["empty", "notSent", "inKitchen"];
+export const TABLE_TONES: TableTone[] = ["empty", "notSent", "inKitchen", "paidSeated"];
 
 export const TABLE_TONE_LABEL_KEYS: Record<TableTone, string> = {
   empty: "restaurantFloor.tone.empty",
   notSent: "restaurantFloor.tone.notSent",
   inKitchen: "restaurantFloor.tone.inKitchen",
+  paidSeated: "restaurantFloor.tone.paidSeated",
 };
 
 // The table top itself...
@@ -67,6 +74,7 @@ export const TABLE_TONE_CLASSES: Record<TableTone, string> = {
   empty: "border-white/15 bg-white/[0.03] group-hover:border-white/30",
   notSent: "border-amber-400/80 bg-amber-400/25 group-hover:border-amber-300",
   inKitchen: "border-emerald-400/70 bg-emerald-500/20 group-hover:border-emerald-400",
+  paidSeated: "border-sky-400/80 bg-sky-500/20 group-hover:border-sky-300",
 };
 
 // ...the chairs around it...
@@ -74,6 +82,7 @@ export const TABLE_TONE_CHAIR_CLASSES: Record<TableTone, string> = {
   empty: "bg-white/15",
   notSent: "bg-amber-400/90",
   inKitchen: "bg-emerald-400/80",
+  paidSeated: "bg-sky-400/80",
 };
 
 // ...the number on it...
@@ -81,6 +90,7 @@ export const TABLE_TONE_TEXT_CLASSES: Record<TableTone, string> = {
   empty: "text-slate-300",
   notSent: "text-amber-100",
   inKitchen: "text-emerald-50",
+  paidSeated: "text-sky-50",
 };
 
 // ...and its legend swatch (RestaurantFloorPage).
@@ -88,6 +98,7 @@ export const TABLE_TONE_SWATCH_CLASSES: Record<TableTone, string> = {
   empty: "border-white/25 bg-white/[0.03]",
   notSent: "border-amber-400 bg-amber-400/40",
   inKitchen: "border-emerald-400 bg-emerald-500/30",
+  paidSeated: "border-sky-400 bg-sky-500/30",
 };
 
 export const OPERATIONAL_STATE_BADGE_CLASSES: Record<RestaurantOperationalState, string> = {

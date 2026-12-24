@@ -1818,6 +1818,7 @@ export default function POSPage() {
       await approveRefundMutation.mutateAsync({
         approvalRequestId: pendingRefundApproval.approvalRequestId,
         pin: managerPin,
+        posShiftId: openShiftId,
       });
       setManagerPin("");
       setPendingRefundApproval(null);
@@ -1848,6 +1849,7 @@ export default function POSPage() {
       "PaymentRefund.AlreadyFullyRefunded": t("pos.refundApproval.errors.staleAmount"),
       "PaymentRefund.SalesOrderNotRefundable": t("pos.refundApproval.errors.staleAmount"),
       "PosShift.InsufficientExpectedCash": t("pos.refundApproval.errors.cashValidationFailed"),
+      "PosShift.OpenRequired": t("pos.refundApproval.errors.openShiftRequired"),
       "PosShift.NotOpen": t("pos.refundApproval.errors.cashValidationFailed"),
       "PosShift.CurrencyMismatch": t("pos.refundApproval.errors.cashValidationFailed"),
       "PosShift.RequiredForCashRefund": t("pos.refundApproval.errors.cashValidationFailed"),

@@ -48,10 +48,12 @@ export async function approveSalesOrderPaymentRefund(
   companyId: string,
   approvalRequestId: string,
   pin: string,
+  // The open shift of the device executing the payout: the cash leaves this drawer (the original shift may be closed by now).
+  posShiftId: string | null = null,
 ) {
   const response = await httpClient.post<ApproveSalesOrderPaymentRefundResponse>(
     `${approvalsUrl(companyId)}/${approvalRequestId}/approve-refund`,
-    { pin },
+    posShiftId ? { pin, posShiftId } : { pin },
   );
 
   return response.data;
