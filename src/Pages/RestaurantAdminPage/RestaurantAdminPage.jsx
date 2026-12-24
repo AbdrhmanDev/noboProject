@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Armchair,
+  Ban,
   CircleCheck,
   CirclePause,
   Layers3,
@@ -11,6 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
+import VoidReasonsSettings from "../../features/restaurant/components/VoidReasonsSettings";
 import {
   EmptyState,
   ErrorState,
@@ -668,6 +670,8 @@ export default function RestaurantAdminPage() {
           {[
             ["floors", t("restaurantAdmin.tab.floors"), Layers3],
             ["tables", t("restaurantAdmin.tab.tables"), LayoutGrid],
+            // Open check: void reasons are company settings (Restaurant.Manage).
+            ...(canManage ? [["voidReasons", t("restaurantAdmin.tab.voidReasons"), Ban]] : []),
           ].map(([id, label, Icon]) => (
             <button
               key={id}
@@ -695,6 +699,8 @@ export default function RestaurantAdminPage() {
             title={t("restaurantAdmin.gate.permissionRequired.title")}
             message={t("restaurantAdmin.gate.permissionRequired.message")}
           />
+        ) : tab === "voidReasons" ? (
+          <VoidReasonsSettings companyId={currentCompanyId} canManage={canManage} />
         ) : tab === "floors" ? (
           <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
             <section className="rounded-2xl border border-white/10 bg-[#0c1424] p-3">

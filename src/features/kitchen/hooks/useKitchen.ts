@@ -6,6 +6,7 @@ import type { PrintJobResponse } from "../../devices/types/devices.types";
 import {
   acceptKitchenTicket,
   changeKitchenStationStatus,
+  setKitchenStationBranchDefault,
   createKitchenStation,
   getKitchenStationDetails,
   getKitchenStations,
@@ -22,6 +23,7 @@ import {
 } from "../api/kitchenApi";
 import type {
   ChangeKitchenStationStatusRequest,
+  SetKitchenStationBranchDefaultRequest,
   KitchenStationFilters,
   OpenKitchenTicket,
   OperationalKitchenStation,
@@ -243,6 +245,27 @@ export function useChangeKitchenStationStatus(
         kitchenStationId as string,
         payload,
       ),
+    onSuccess: () =>
+      invalidateKitchenAdmin(queryClient, companyId, branchId, kitchenStationId),
+  });
+}
+
+export function useSetKitchenStationBranchDefault(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+  kitchenStationId: string | null | undefined,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: SetKitchenStationBranchDefaultRequest) =>
+      setKitchenStationBranchDefault(
+        companyId as string,
+        branchId as string,
+        kitchenStationId as string,
+        payload,
+      ),
+    // Another station loses the flag, so refresh the whole admin list, not just this one.
     onSuccess: () =>
       invalidateKitchenAdmin(queryClient, companyId, branchId, kitchenStationId),
   });

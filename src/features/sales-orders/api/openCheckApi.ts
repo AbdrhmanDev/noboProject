@@ -74,6 +74,34 @@ export async function getPosVoidReasons(companyId: string, branchId: string) {
   return response.data;
 }
 
+// Settings (Restaurant.Manage): the company's whole list, inactive included. Reasons are never deleted, only deactivated.
+export type SaveVoidReasonRequest = {
+  name: string;
+  sortOrder: number;
+  returnsToInventory: boolean;
+  noteRequired: boolean;
+  isActive: boolean;
+};
+
+function voidReasonSettingsUrl(companyId: string) {
+  return `/api/companies/${companyId}/settings/void-reasons`;
+}
+
+export async function getVoidReasonSettings(companyId: string) {
+  const response = await httpClient.get<VoidReason[]>(voidReasonSettingsUrl(companyId));
+  return response.data;
+}
+
+export async function createVoidReason(companyId: string, payload: SaveVoidReasonRequest) {
+  const response = await httpClient.post<VoidReason>(voidReasonSettingsUrl(companyId), payload);
+  return response.data;
+}
+
+export async function updateVoidReason(companyId: string, voidReasonId: string, payload: SaveVoidReasonRequest) {
+  const response = await httpClient.put<VoidReason>(`${voidReasonSettingsUrl(companyId)}/${voidReasonId}`, payload);
+  return response.data;
+}
+
 export async function getVoidApprovers(companyId: string, branchId: string) {
   const response = await httpClient.get<VoidApprover[]>(`${salesOrdersBaseUrl(companyId, branchId)}/void-approvers`);
   return response.data;

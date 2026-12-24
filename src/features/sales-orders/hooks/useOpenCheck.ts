@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createVoidReason,
   getPosVoidReasons,
+  getVoidReasonSettings,
+  updateVoidReason,
+  type SaveVoidReasonRequest,
   getVoidApprovers,
   printGuestCheck,
   sendSalesOrderRound,
@@ -51,6 +55,29 @@ export function usePosVoidReasons(companyId: string | null | undefined, branchId
     queryFn: () => getPosVoidReasons(companyId as string, branchId as string),
     enabled: Boolean(companyId) && Boolean(branchId) && enabled,
     staleTime: 60_000,
+  });
+}
+
+export function useVoidReasonSettings(companyId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["sales-orders", "void-reason-settings", companyId],
+    queryFn: () => getVoidReasonSettings(companyId as string),
+    enabled: Boolean(companyId) && enabled,
+  });
+}
+
+// Create (no id) or update a void reason; refreshes the settings list and the POS list.
+export function useSaveVoidReason(companyId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ voidReasonId, payload }: { voidReasonId?: string | null; payload: SaveVoidReasonRequest }) =>
+      voidReasonId
+        ? updateVoidReason(companyId as string, voidReasonId, payload)
+        : createVoidReason(companyId as string, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sales-orders", "void-reason-settings", companyId] });
+      queryClient.invalidateQueries({ queryKey: ["sales-orders", "void-reasons", companyId] });
+    },
   });
 }
 

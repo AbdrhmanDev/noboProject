@@ -101,6 +101,8 @@ export type KitchenStationBase = {
   createdAtUtc: string;
   requireAcceptStep?: boolean;
   targetPrepMinutes?: number;
+  // The branch's default station: lines with no kitchen route print/show here.
+  isBranchDefault?: boolean;
 };
 
 export type KitchenStationListItem = KitchenStationBase & {
@@ -134,6 +136,10 @@ export type UpdateKitchenStationRequest = {
 
 export type ChangeKitchenStationStatusRequest = {
   status: KitchenStationStatus;
+};
+
+export type SetKitchenStationBranchDefaultRequest = {
+  isDefault: boolean;
 };
 
 export type SetProductVariantKitchenRouteRequest = {

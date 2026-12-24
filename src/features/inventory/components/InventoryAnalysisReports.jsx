@@ -151,7 +151,8 @@ export function WasteReport({ companyId, branchId, currencyCode }) {
   ).sort((a, b) => b.value - a.value);
   const detail = [
     { header: t("inventory.phase1.col.date"), value: (row) => row.day },
-    { header: t("inventory.analysis.sourceColumn"), value: (row) => sourceLabel(row.source) },
+    // An item void ("Void", من إلغاء صنف) also names the void reason.
+    { header: t("inventory.analysis.sourceColumn"), value: (row) => (row.voidReason ? `${sourceLabel(row.source)} - ${row.voidReason}` : sourceLabel(row.source)) },
     { header: t("inventory.analysis.reference"), value: (row) => row.reference },
     { header: t("inventory.phase1.col.product"), value: (row) => row.productName },
     { header: t("inventory.stock.col.code"), value: (row) => row.code },

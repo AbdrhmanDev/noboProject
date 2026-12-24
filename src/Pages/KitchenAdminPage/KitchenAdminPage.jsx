@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Route,
   Search,
+  Star,
 } from "lucide-react";
 import AppLayout from "../../components/AppLayout";
 import {
@@ -27,6 +28,7 @@ import { useHasPermission } from "../../features/companies/hooks/useCompanies";
 import { useI18n } from "../../i18n/I18nContext";
 import {
   useChangeKitchenStationStatus,
+  useSetKitchenStationBranchDefault,
   useCreateKitchenStation,
   useKitchenStationDetails,
   useKitchenStations,
@@ -103,7 +105,12 @@ function StationCard({ station, selected, onSelect }) {
           </div>
           <div className="mt-1 truncate text-xs text-slate-400">{station.name}</div>
         </div>
-        <StatusBadge tone={statusTone(station.status)}>{statusLabel(station.status, t)}</StatusBadge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <StatusBadge tone={statusTone(station.status)}>{statusLabel(station.status, t)}</StatusBadge>
+          {station.isBranchDefault && (
+            <StatusBadge tone="info">{t("kitchenAdmin.branchDefault.badge")}</StatusBadge>
+          )}
+        </div>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
         <div className="rounded-lg bg-white/[0.03] p-2">
@@ -133,9 +140,11 @@ function StationForm({
   selectedStation,
   onSubmit,
   onStatusChange,
+  onBranchDefaultChange,
 }) {
   const { t } = useI18n();
   const nextStatus = selectedStation?.status === "Active" ? "Suspended" : "Active";
+  const isBranchDefault = Boolean(selectedStation?.isBranchDefault);
 
   return (
     <form
@@ -229,6 +238,26 @@ function StationForm({
           >
             {nextStatus === "Active" ? <CircleCheck size={15} /> : <CirclePause size={15} />}
             {nextStatus === "Active" ? t("kitchenAdmin.common.activate") : t("kitchenAdmin.common.suspend")}
+          </button>
+        )}
+        {selectedStation && onBranchDefaultChange && (
+          <button
+            type="button"
+            disabled={
+              !canManage || isPending || (!isBranchDefault && selectedStation.status !== "Active")
+            }
+            title={
+              !isBranchDefault && selectedStation.status !== "Active"
+                ? t("kitchenAdmin.branchDefault.activeOnly")
+                : t("kitchenAdmin.branchDefault.hint")
+            }
+            onClick={() => onBranchDefaultChange(!isBranchDefault)}
+            className="flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-bold text-slate-100 transition hover:border-blue-400/40 hover:bg-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Star size={15} className={isBranchDefault ? "fill-current text-amber-300" : ""} />
+            {isBranchDefault
+              ? t("kitchenAdmin.branchDefault.unset")
+              : t("kitchenAdmin.branchDefault.set")}
           </button>
         )}
       </div>
@@ -337,6 +366,11 @@ export default function KitchenAdminPage() {
     currentBranchId,
     selectedStationId,
   );
+  const branchDefaultMutation = useSetKitchenStationBranchDefault(
+    currentCompanyId,
+    currentBranchId,
+    selectedStationId,
+  );
   const routeMutation = useSetProductVariantKitchenRoute(
     currentCompanyId,
     currentBranchId,
@@ -346,7 +380,8 @@ export default function KitchenAdminPage() {
   const isStationMutating =
     createStationMutation.isPending ||
     updateStationMutation.isPending ||
-    statusMutation.isPending;
+    statusMutation.isPending ||
+    branchDefaultMutation.isPending;
   const variants = useMemo(() => {
     const items = catalogQuery.data?.items ?? [];
     return items
@@ -432,6 +467,20 @@ export default function KitchenAdminPage() {
         status === "Active"
           ? t("kitchenAdmin.notice.stationActivated")
           : t("kitchenAdmin.notice.stationSuspended"),
+      );
+    } catch (error) {
+      showNotice(getErrorMessage(error, t));
+    }
+  };
+
+  const changeBranchDefault = async (isDefault) => {
+    try {
+      const updated = await branchDefaultMutation.mutateAsync({ isDefault });
+      setStationForm(formFromStation(updated));
+      showNotice(
+        isDefault
+          ? t("kitchenAdmin.branchDefault.noticeSet")
+          : t("kitchenAdmin.branchDefault.noticeUnset"),
       );
     } catch (error) {
       showNotice(getErrorMessage(error, t));
@@ -674,6 +723,7 @@ export default function KitchenAdminPage() {
                     selectedStation={selectedStation}
                     onSubmit={submitStation}
                     onStatusChange={changeStationStatus}
+                    onBranchDefaultChange={changeBranchDefault}
                   />
 
                   {selectedStation && (

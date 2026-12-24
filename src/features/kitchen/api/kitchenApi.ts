@@ -1,6 +1,7 @@
 import { httpClient } from "../../../shared/api/httpClient";
 import type {
   ChangeKitchenStationStatusRequest,
+  SetKitchenStationBranchDefaultRequest,
   KitchenStationDetails,
   KitchenStationFilters,
   KitchenStationListItem,
@@ -99,6 +100,20 @@ export async function changeKitchenStationStatus(
 ) {
   const response = await httpClient.put<KitchenStationDetails>(
     `${kitchenBaseUrl(companyId, branchId)}/admin/stations/${kitchenStationId}/status`,
+    payload,
+  );
+
+  return response.data;
+}
+
+export async function setKitchenStationBranchDefault(
+  companyId: string,
+  branchId: string,
+  kitchenStationId: string,
+  payload: SetKitchenStationBranchDefaultRequest,
+) {
+  const response = await httpClient.put<KitchenStationDetails>(
+    `${kitchenBaseUrl(companyId, branchId)}/admin/stations/${kitchenStationId}/branch-default`,
     payload,
   );
 
