@@ -1939,6 +1939,11 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- POS printing banner ----
+    "pos.printing.down": "الطباعة متوقفة: جهاز الطباعة مش متصل",
+    "pos.printing.lastSeen": "{name} آخر اتصال من {minutes} دقيقة",
+    "pos.printing.neverSeen": "{name} لسه ما اتصلش",
+    "pos.printing.hint": "اتأكد إن الجهاز شغال ومتصل بالنت، أو كلم المسؤول",
     // ---- Bug A: seated, no order yet ----
     "pos.table.seated": "جالسين",
     "restaurantFloor.tone.seated": "جالسين — لسه مافيش طلب",
@@ -7278,6 +7283,11 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- POS printing banner ----
+    "pos.printing.down": "Printing is stopped: the printing device is not connected",
+    "pos.printing.lastSeen": "{name} last seen {minutes} min ago",
+    "pos.printing.neverSeen": "{name} has not connected yet",
+    "pos.printing.hint": "check that the device is on and online, or call the manager",
     // ---- Bug A: seated, no order yet ----
     "pos.table.seated": "Seated",
     "restaurantFloor.tone.seated": "Seated — no order yet",
@@ -12280,6 +12290,11 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- POS printing banner ----
+    "pos.printing.down": "La impresión está detenida: el equipo de impresión no está conectado",
+    "pos.printing.lastSeen": "{name}: última conexión hace {minutes} min",
+    "pos.printing.neverSeen": "{name} aún no se ha conectado",
+    "pos.printing.hint": "comprueba que el equipo esté encendido y conectado, o avisa al encargado",
     // ---- Bug A: seated, no order yet ----
     "pos.table.seated": "Sentados",
     "restaurantFloor.tone.seated": "Sentados — sin pedido aún",
@@ -16488,6 +16503,11 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- POS printing banner ----
+    "pos.printing.down": "Drucken gestoppt: das Druckgerät ist nicht verbunden",
+    "pos.printing.lastSeen": "{name}: zuletzt vor {minutes} Min. verbunden",
+    "pos.printing.neverSeen": "{name} hat sich noch nicht verbunden",
+    "pos.printing.hint": "prüfe, ob das Gerät an und online ist, oder ruf den Verantwortlichen",
     // ---- Bug A: seated, no order yet ----
     "pos.table.seated": "Gäste sitzen",
     "restaurantFloor.tone.seated": "Gäste sitzen — noch keine Bestellung",

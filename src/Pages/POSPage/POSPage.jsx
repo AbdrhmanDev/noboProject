@@ -107,6 +107,7 @@ import { SCOPE_PRIORITY, SHORTCUT_SCOPES } from "../../features/shortcuts/regist
 import { useShortcutScope } from "../../features/shortcuts/useShortcuts";
 import { ShortcutHint } from "../../features/shortcuts/components/ShortcutHint";
 import { ComplianceAlertBanner } from "../../features/compliance-monitoring/components/ComplianceAlertBanner";
+import { PrintingStatusBanner } from "../../features/pos/components/PrintingStatusBanner";
 import {
   buildDraftRequest,
   buildDraftUpdateRequest,
@@ -2905,6 +2906,8 @@ export default function POSPage() {
           <div className="mx-auto w-full max-w-[2200px] space-y-2">
           {/* ZATCA monitoring (M2): one short line, only while documents of this branch need a person or its certificate is near expiry */}
           <ComplianceAlertBanner companyId={currentCompanyId} branchId={currentBranchId} variant="pos" />
+          {/* Printing outage fix: an agent with printers sent no heartbeat for more than 2 minutes -- nothing will print */}
+          <PrintingStatusBanner companyId={currentCompanyId} branchId={currentBranchId} />
           <header className="flex items-center gap-2 rounded-pos-lg border border-pos-border bg-pos-card p-1.5">
             {phase === "payment" ? (
               // Same toolbar row the Order phase uses (already part of --pos-chrome's budget), so

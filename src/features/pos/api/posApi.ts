@@ -205,3 +205,25 @@ export async function getOpenChecks(companyId: string, branchId: string) {
   const response = await httpClient.get<OpenCheckSummary[]>(`/api/companies/${companyId}/branches/${branchId}/pos/open-checks`);
   return response.data;
 }
+
+// Printing outage fix: the branch's Active agents that have an active printer, and whether one of them is offline (no heartbeat
+// for more than 2 minutes). Agents without printers are never listed.
+export type PosPrintingAgent = {
+  edgeAgentId: string;
+  code: string;
+  name: string;
+  printerCount: number;
+  isOnline: boolean;
+  lastHeartbeatAtUtc: string | null;
+};
+
+export type PosPrintingStatus = {
+  printingDown: boolean;
+  agents: PosPrintingAgent[];
+  checkedAtUtc: string;
+};
+
+export async function getPosPrintingStatus(companyId: string, branchId: string) {
+  const response = await httpClient.get<PosPrintingStatus>(`/api/companies/${companyId}/branches/${branchId}/pos/printing-status`);
+  return response.data;
+}
