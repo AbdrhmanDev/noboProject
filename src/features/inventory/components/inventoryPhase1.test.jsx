@@ -120,6 +120,20 @@ describe("food cost report", () => {
     expect(screen.getAllByText("50.00%").length).toBeGreaterThan(0);
     expect(screen.getByText("2026-12-11")).toBeTruthy();
   });
+
+  it("shows the waste from item voids in its own column next to the waste total (already inside it)", () => {
+    const day = { day: "2026-12-12", salesNet: 100, refundsNet: 0, netSales: 100, consumptionCost: 30, refundedCost: 0, netCost: 30, foodCostPercent: 30,
+      refundWasteValue: 1, otherWasteValue: 2, voidWasteValue: 3.5, wasteValue: 6.5, totalWithWastePercent: 36.5, costMissing: false };
+    state.foodCost = { fromDay: "2026-12-12", toDay: "2026-12-12", timeZone: "Asia/Riyadh", salesNet: 100, refundsNet: 0, netSales: 100, consumptionCost: 30,
+      refundedCost: 0, netCost: 30, foodCostPercent: 30, wasteValue: 6.5, totalWithWastePercent: 36.5, costMissing: false, days: [day], products: [] };
+    render(<InventoryReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    const table = screen.getByRole("table", { name: "inventory.phase1.byDay" });
+    const headers = [...table.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    const voidColumn = headers.indexOf("inventory.phase1.voidWaste (SAR)");
+    expect(voidColumn).toBeGreaterThan(-1);
+    expect(headers[voidColumn + 1]).toBe("inventory.phase1.waste (SAR)");
+    expect(table.querySelector("tbody tr").querySelectorAll("td")[voidColumn].textContent).toBe("3.50");
+  });
 });
 
 describe("item form", () => {

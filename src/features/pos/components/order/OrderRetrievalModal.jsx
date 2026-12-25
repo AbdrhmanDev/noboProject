@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ClipboardList, Search } from "lucide-react";
+import { ar as arLocale, de as deLocale, es as esLocale } from "date-fns/locale";
+import { useI18n } from "../../../../i18n/I18nContext";
 import { PosModal } from "../PosModal";
 import { EmptyState, ErrorState, LoadingState } from "../../../../shared/components/ui";
 import { formatMoney } from "../../../../shared/utils/formatters";
@@ -8,21 +10,13 @@ import { useRetrievableSalesOrders } from "../../../sales-orders/hooks/useDraftS
 import { ROVING_ITEM_SELECTOR, useAutoFocusFirstItem, useGridArrowNav } from "../../../shortcuts/rovingFocus";
 
 const PAGE_SIZE = 20;
-const STATUS_FILTERS = [
-  { id: "", label: "All" },
-  { id: "Draft", label: "Draft" },
-  { id: "Confirmed", label: "Confirmed" },
-  // Only on this explicit filter (never in "All"): open a closed order to refund it.
-  { id: "Closed", label: "Closed" },
-];
-
-const FULFILLMENT_LABELS = {
-  DineIn: "Dine-In",
-  Takeaway: "Takeaway",
-  Delivery: "Delivery",
-};
+// "Closed" only on its explicit filter (never in "All"): open a closed order to refund it.
+const STATUS_FILTERS = ["", "Draft", "Confirmed", "Closed"];
+const FULFILLMENTS = ["DineIn", "Takeaway", "Delivery"];
+const DATE_LOCALES = { ar: arLocale, es: esLocale, de: deLocale };
 
 function OrderRow({ order, onSelect, disabled }) {
+  const { t, lang } = useI18n();
   const isConfirmed = order.status === "Confirmed";
   const isClosed = order.status === "Closed";
 
@@ -45,30 +39,33 @@ function OrderRow({ order, onSelect, disabled }) {
                   : "bg-blue-500/15 text-blue-300"
             }`}
           >
-            {order.status}
+            {STATUS_FILTERS.includes(order.status) && order.status ? t(`pos.retrieve.status.${order.status}`) : order.status}
           </span>
           <span className="text-[10px] text-slate-400">
-            {FULFILLMENT_LABELS[order.fulfillmentType] || order.fulfillmentType || "—"}
-            {order.fulfillmentType === "DineIn" && order.restaurantTableCode
-              ? ` · Table ${order.restaurantTableCode}`
-              : ""}
+            {FULFILLMENTS.includes(order.fulfillmentType) ? t(`pos.retrieve.fulfillment.${order.fulfillmentType}`) : order.fulfillmentType || "—"}
+            {order.fulfillmentType === "DineIn" && order.restaurantTableCode ? (
+              <>
+                {" · "}
+                {t("pos.retrieve.table")} <bdi>{order.restaurantTableCode}</bdi>
+              </>
+            ) : null}
           </span>
           {isConfirmed &&
             (order.isFullyPaid ? (
               <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold text-emerald-300">
-                Paid
+                {t("pos.retrieve.paid")}
               </span>
             ) : (
               <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-300">
-                Remaining {formatMoney(order.remainingAmount, order.currencyCode, 2)}
+                {t("pos.retrieve.remaining")} <bdi>{formatMoney(order.remainingAmount, order.currencyCode, 2)}</bdi>
               </span>
             ))}
         </div>
         <div className="mt-1 text-[10px] text-slate-500">
-          Updated {formatRelativeTime(order.updatedAtUtc)} · {order.orderNumberFormatted}
+          {t("pos.retrieve.updated")} {formatRelativeTime(order.updatedAtUtc, DATE_LOCALES[lang])} · <bdi>{order.orderNumberFormatted}</bdi>
         </div>
       </div>
-      <div className="shrink-0 text-sm font-black text-white">
+      <div className="shrink-0 text-sm font-black text-white" dir="ltr">
         {formatMoney(order.payableAmount, order.currencyCode, 2)}
       </div>
     </button>
@@ -82,6 +79,7 @@ export function OrderRetrievalModal({
   onSelectOrder,
   activatingOrderId,
 }) {
+  const { t, dir } = useI18n();
   const [statusFilter, setStatusFilter] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -116,22 +114,23 @@ export function OrderRetrievalModal({
   useAutoFocusFirstItem(listRef, ROVING_ITEM_SELECTOR, items.length > 0 && !isInitialLoading);
 
   return (
-    <PosModal title="Retrieve Order" onClose={onClose} size="lg">
-      <div className="space-y-3">
+    <PosModal title={t("pos.retrieve.title")} onClose={onClose} size="lg">
+      <div className="space-y-3" dir={dir}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5" role="group" aria-label={t("pos.retrieve.filters")}>
             {STATUS_FILTERS.map((filter) => (
               <button
-                key={filter.id || "all"}
+                key={filter || "all"}
                 type="button"
-                onClick={() => setStatusFilter(filter.id)}
+                aria-pressed={statusFilter === filter}
+                onClick={() => setStatusFilter(filter)}
                 className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold transition ${
-                  statusFilter === filter.id
+                  statusFilter === filter
                     ? "border-blue-400/70 bg-blue-500/15 text-blue-100"
                     : "border-white/10 bg-black/10 text-slate-400"
                 }`}
               >
-                {filter.label}
+                {t(`pos.retrieve.status.${filter || "All"}`)}
               </button>
             ))}
           </div>
@@ -142,17 +141,18 @@ export function OrderRetrievalModal({
           <input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search order number (e.g. 100245 or ORD-100245)"
+            placeholder={t("pos.retrieve.search")}
+            aria-label={t("pos.retrieve.search")}
             className="w-full bg-transparent text-[11px] text-slate-200 outline-none placeholder:text-slate-600"
           />
         </label>
 
-        {isInitialLoading && <LoadingState label="Loading orders..." />}
+        {isInitialLoading && <LoadingState label={t("pos.retrieve.loading")} />}
 
         {query.isError && (
           <ErrorState
-            title="Unable to load orders"
-            message={query.error?.message || "Please try again."}
+            title={t("pos.retrieve.loadError")}
+            message={query.error?.message || t("pos.retrieve.tryAgain")}
           />
         )}
         {query.isError && (
@@ -161,14 +161,14 @@ export function OrderRetrievalModal({
             onClick={() => query.refetch()}
             className="w-full rounded-xl border border-white/10 bg-white/[0.035] py-2 text-xs font-bold text-slate-100"
           >
-            Retry
+            {t("pos.retrieve.retry")}
           </button>
         )}
 
         {!isInitialLoading && !query.isError && items.length === 0 && (
           <EmptyState
-            title="No active orders to retrieve"
-            message="Draft and confirmed orders that haven't been closed or cancelled will appear here."
+            title={t(statusFilter === "Closed" ? "pos.retrieve.emptyClosed" : "pos.retrieve.empty")}
+            message={t(statusFilter === "Closed" ? "pos.retrieve.emptyClosedHint" : "pos.retrieve.emptyHint")}
           />
         )}
 
@@ -192,7 +192,7 @@ export function OrderRetrievalModal({
             {activatingOrderId && (
               <div className="flex items-center justify-center gap-2 rounded-lg bg-blue-500/10 py-2 text-[11px] font-semibold text-blue-200">
                 <ClipboardList size={13} className="animate-pulse" />
-                Opening order...
+                {t("pos.retrieve.opening")}
               </div>
             )}
 
@@ -203,7 +203,7 @@ export function OrderRetrievalModal({
                 onClick={() => query.fetchNextPage()}
                 className="w-full rounded-xl border border-white/10 bg-white/[0.035] py-2 text-xs font-bold text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {query.isFetchingNextPage ? "Loading more..." : "Load more"}
+                {query.isFetchingNextPage ? t("pos.retrieve.loadingMore") : t("pos.retrieve.loadMore")}
               </button>
             )}
           </>

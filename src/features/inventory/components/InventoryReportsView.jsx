@@ -149,6 +149,8 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
           { key: "percent", header: t("inventory.phase1.foodCostPercent"), render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
           { key: "refundWaste", header: `${t("inventory.phase1.refundWaste")}${money}`, type: "currency", total: true, value: (row) => row.refundWasteValue },
           { key: "otherWaste", header: `${t("inventory.phase1.otherWaste")}${money}`, type: "currency", total: true, value: (row) => row.otherWasteValue },
+          // Items voided off open checks and thrown away (by void day); already inside the waste total next to it.
+          { key: "voidWaste", header: `${t("inventory.phase1.voidWaste")}${money}`, type: "currency", total: true, value: (row) => row.voidWasteValue ?? 0 },
           { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
           { key: "withWaste", header: t("inventory.phase1.totalWithWastePercent"), render: (row) => <span className="kit-num" dir="ltr">{percent(row.totalWithWastePercent)}</span> },
           { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing /> : null) },

@@ -102,6 +102,28 @@ export type OpenPosShift = {
   closingNote: string | null;
   cashMovements: PosShiftCashMovement[];
   paymentMethods: PosShiftPaymentMethodSettlement[];
+  // Only on GET /pos/shifts/{id} (not the open-shift call): the shift's item voids and the dine-in checks still open at its close (or now).
+  openCheck?: PosShiftOpenCheckSummary | null;
+};
+
+export type PosShiftVoidReasonTotal = { voidReasonId: string; reasonName: string; count: number; amount: number };
+
+export type PosShiftOpenCheckRow = {
+  salesOrderId: string;
+  orderNumber: number;
+  dailyOrderNumber: number | null;
+  tableCode: string | null;
+  payableAmount: number;
+  confirmedAtUtc: string | null;
+};
+
+export type PosShiftOpenCheckSummary = {
+  voidCount: number;
+  voidAmount: number;
+  openCheckCount: number;
+  openCheckAmount: number;
+  openChecks: PosShiftOpenCheckRow[];
+  voidsByReason?: PosShiftVoidReasonTotal[] | null;
 };
 
 export type ManualPosCashMovementType = "CashIn" | "CashOut";

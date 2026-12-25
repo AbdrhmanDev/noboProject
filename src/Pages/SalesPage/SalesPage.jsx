@@ -8,13 +8,14 @@ import { useBranch } from "../../features/branches/context/BranchContext";
 import { useHasPermission, useMyCompanies } from "../../features/companies/hooks/useCompanies";
 import { SalesOverviewView } from "../../features/sales/components/overview/SalesOverviewView";
 import { SalesOrdersListView } from "../../features/sales/components/orders/SalesOrdersListView";
+import { SalesReportsView } from "../../features/sales/components/reports/SalesReportsView";
 import { OpportunitiesView } from "../../features/sales/opportunities/components/OpportunitiesView";
 import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
 import { FEATURE_SALES_OPPORTUNITIES } from "../../features/feature-flags/constants/featureCodes";
 import { ROUTES, salesOrderDetailsPath } from "../../utils/routes";
 import { SALES_ORDERS_VIEW_PERMISSION } from "../../features/authorization/constants/applicationPermissions";
 
-const TABS = ["overview", "orders", "opportunities"];
+const TABS = ["overview", "orders", "reports", "opportunities"];
 
 export default function SalesPage() {
   const { t } = useI18n();
@@ -35,8 +36,9 @@ export default function SalesPage() {
     setSearchParams(next, { replace: true });
   };
 
-  // The orders list is built on shared/components/kit (NOBO tokens); the other tabs keep the older look.
-  const isKit = activeTab === "orders";
+  // The orders list and the reports are built on shared/components/kit (NOBO tokens); the other tabs keep the older look.
+  const isKit = activeTab === "orders" || activeTab === "reports";
+  const isFill = activeTab === "orders";
 
   const permissionQuery = useHasPermission(currentCompanyId, SALES_ORDERS_VIEW_PERMISSION);
   const canQuery =
@@ -50,8 +52,8 @@ export default function SalesPage() {
   const companyCurrency = myCompaniesQuery.data?.find((company) => company.companyId === currentCompanyId)?.defaultCurrency;
 
   return (
-    <AppLayout activePath={ROUTES.SALES} kit={isKit} fill={isKit}>
-      <main className={`${isKit ? "kit-fill " : "odoo-root "}space-y-3`}>
+    <AppLayout activePath={ROUTES.SALES} kit={isKit} fill={isFill}>
+      <main className={`${isFill ? "kit-fill " : isKit ? "" : "odoo-root "}space-y-3`}>
         {/* Odoo-style app bar: module name + its menu (Overview / Orders) as tabs. */}
         <header className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow-surface)]">
           <div className="flex items-center gap-2 text-lg font-bold text-ink">
@@ -89,6 +91,8 @@ export default function SalesPage() {
           />
         ) : activeTab === "overview" ? (
           <SalesOverviewView companyId={currentCompanyId} branchId={currentBranchId} canQuery={canQuery} />
+        ) : activeTab === "reports" ? (
+          <SalesReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={companyCurrency || ""} />
         ) : activeTab === "opportunities" ? (
           <OpportunitiesView companyId={currentCompanyId} currencyCode={companyCurrency} />
         ) : (

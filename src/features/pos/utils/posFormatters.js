@@ -115,11 +115,12 @@ export function formatPaymentDate(value) {
   }).format(date);
 }
 
-export function formatRelativeTime(value) {
+// locale: a date-fns locale (e.g. ar from "date-fns/locale"); English when omitted.
+export function formatRelativeTime(value, locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  return `${formatDistanceToNowStrict(date, { addSuffix: true })}`;
+  return `${formatDistanceToNowStrict(date, { addSuffix: true, ...(locale ? { locale } : {}) })}`;
 }
 
 export function shortOrderReference(salesOrderId) {

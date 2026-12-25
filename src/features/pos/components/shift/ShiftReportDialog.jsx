@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Printer } from "lucide-react";
 import { formatMoney } from "../../../../shared/utils/formatters";
 import { useSalesOverview } from "../../../sales/hooks/useSalesOrders";
+import { usePosShiftDetails } from "../../hooks/usePosTerminals";
 import { formatPaymentDate } from "../../utils/posFormatters";
 import { PosModal } from "../PosModal";
 import { PRINT_FONT_FACES, PRINT_FONT_STACK, printWhenFontsReady } from "../../../../shared/utils/printFonts";
@@ -9,12 +10,23 @@ import { PRINT_FONT_FACES, PRINT_FONT_STACK, printWhenFontsReady } from "../../.
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
-function buildPrintHtml({ title, meta, cashRows, methodRows, totalCash, orderCount }) {
+function buildPrintHtml({ title, meta, cashRows, methodRows, totalCash, orderCount, openCheck }) {
   const rows = (items) =>
     items.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td class="n">${escapeHtml(value)}</td></tr>`).join("");
   const methods = methodRows
     .map((row) => `<tr><td>${escapeHtml(row.name)}</td><td class="n">${escapeHtml(row.gross)}</td><td class="n">${escapeHtml(row.refunded)}</td><td class="n"><b>${escapeHtml(row.net)}</b></td></tr>`)
     .join("");
+  const voidRows = openCheck
+    ? openCheck.reasons.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td class="n">${escapeHtml(row.count)}</td><td class="n">${escapeHtml(row.amount)}</td></tr>`).join("")
+    : "";
+  const openRows = openCheck
+    ? openCheck.checks.map((row) => `<tr><td>${escapeHtml(row.label)}</td><td class="n">${escapeHtml(row.amount)}</td></tr>`).join("")
+    : "";
+  const openCheckHtml = openCheck
+    ? `<h2>إلغاء الأصناف</h2><table><tr><td>العدد</td><td class="n">${escapeHtml(openCheck.voidCount)}</td></tr><tr><td>القيمة</td><td class="n">${escapeHtml(openCheck.voidAmount)}</td></tr></table>${
+        voidRows ? `<table><tr><th>السبب</th><th class="n">العدد</th><th class="n">القيمة</th></tr>${voidRows}</table>` : ""
+      }<h2>حسابات لسه مفتوحة</h2><table><tr><td>العدد</td><td class="n">${escapeHtml(openCheck.openCount)}</td></tr><tr><td>الإجمالي</td><td class="n">${escapeHtml(openCheck.openAmount)}</td></tr>${openRows}</table>`
+    : "";
 
   return `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
@@ -30,6 +42,7 @@ ${PRINT_FONT_FACES}
 <div class="big"><div>إجمالي النقدية<br><b>${escapeHtml(totalCash)}</b></div><div>عدد الأوردرات<br><b>${escapeHtml(orderCount)}</b></div></div>
 <h2>النقدية</h2><table>${rows(cashRows)}</table>
 <h2>طرق الدفع</h2><table><tr><th>الطريقة</th><th class="n">المدفوع</th><th class="n">المسترد</th><th class="n">الصافي</th></tr>${methods}</table>
+${openCheckHtml}
 </body></html>`;
 }
 
@@ -61,6 +74,10 @@ export function ShiftReportDialog({ shift, companyId, branchId, cashierName, onC
   // Freeze "now" so the overview query key doesn't change on every render.
   const [toUtc] = useState(() => new Date().toISOString());
   const overviewQuery = useSalesOverview(companyId, branchId, { fromUtc: shift.openedAtUtc, toUtc });
+  // The open-shift response has no open-check part; the shift details (GET /pos/shifts/{id}) carry the shift's item voids (in total
+  // and per reason) and the dine-in checks still open now.
+  const detailsQuery = usePosShiftDetails(companyId, branchId, shift.posShiftId);
+  const summary = detailsQuery.data?.openCheck ?? null;
 
   const money = (amount) => formatMoney(amount ?? 0, shift.currencyCode, shift.currencyMinorUnitDigits);
   const orderCount = overviewQuery.isLoading ? "…" : overviewQuery.isError ? "—" : String(overviewQuery.data?.orderCount ?? 0);
@@ -78,6 +95,20 @@ export function ShiftReportDialog({ shift, companyId, branchId, cashierName, onC
     refunded: money(method.refundedAmount),
     net: money(method.netPaidAmount),
   }));
+  const openCheck = summary
+    ? {
+        voidCount: String(summary.voidCount),
+        voidAmount: money(summary.voidAmount),
+        reasons: (summary.voidsByReason ?? []).map((row) => ({ key: row.voidReasonId, name: row.reasonName, count: String(row.count), amount: money(row.amount) })),
+        openCount: String(summary.openCheckCount),
+        openAmount: money(summary.openCheckAmount),
+        checks: (summary.openChecks ?? []).map((row) => ({
+          key: row.salesOrderId,
+          label: `${row.tableCode ? `ترابيزة ${row.tableCode}` : "—"} · ${row.dailyOrderNumber ? `#${row.dailyOrderNumber}` : row.orderNumber}`,
+          amount: money(row.payableAmount),
+        })),
+      }
+    : null;
   const title = "Z Report — تقرير الشيفت";
   const meta = [
     `${shift.terminalName} · ${shift.terminalCode}`,
@@ -88,7 +119,7 @@ export function ShiftReportDialog({ shift, companyId, branchId, cashierName, onC
 
   const handlePrint = () => {
     printHtml(
-      buildPrintHtml({ title, meta, cashRows, methodRows, totalCash: money(shift.expectedCashAmount), orderCount }),
+      buildPrintHtml({ title, meta, cashRows, methodRows, totalCash: money(shift.expectedCashAmount), orderCount, openCheck }),
     );
   };
 
@@ -144,6 +175,35 @@ export function ShiftReportDialog({ shift, companyId, branchId, cashierName, onC
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {openCheck && (
+          <div className="grid gap-3 md:grid-cols-2" data-testid="shift-open-check">
+            <section className="rounded-xl border border-line bg-surface px-3 py-1" aria-label="إلغاء الأصناف">
+              <div className="pt-1.5 text-xs font-black text-ink">إلغاء الأصناف</div>
+              <Row label="العدد" value={openCheck.voidCount} />
+              <Row label="القيمة" value={openCheck.voidAmount} />
+              {openCheck.reasons.length > 0 && (
+                <div className="border-t border-line py-1">
+                  {openCheck.reasons.map((row) => (
+                    <Row key={row.key} label={`${row.name} (${row.count})`} value={row.amount} />
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="rounded-xl border border-line bg-surface px-3 py-1" aria-label="حسابات لسه مفتوحة">
+              <div className="pt-1.5 text-xs font-black text-ink">حسابات لسه مفتوحة</div>
+              <Row label="العدد" value={openCheck.openCount} />
+              <Row label="الإجمالي" value={openCheck.openAmount} />
+              {openCheck.checks.length > 0 && (
+                <div className="max-h-28 overflow-y-auto border-t border-line py-1">
+                  {openCheck.checks.map((row) => (
+                    <Row key={row.key} label={row.label} value={row.amount} />
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
 

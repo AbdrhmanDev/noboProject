@@ -189,6 +189,8 @@ export type FoodCostDay = {
   foodCostPercent: number | null;
   refundWasteValue: number;
   otherWasteValue: number;
+  // Items voided off open checks and thrown away (by void day); part of wasteValue.
+  voidWasteValue?: number;
   wasteValue: number;
   totalWithWastePercent: number | null;
   costMissing: boolean;

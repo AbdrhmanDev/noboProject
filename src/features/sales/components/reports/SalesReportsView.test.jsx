@@ -1,0 +1,126 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ voids: null, tables: null, voidCalls: [], tableCalls: [], csv: [] }));
+
+vi.mock("../../../../i18n/I18nContext", () => ({
+  useI18n: () => ({ t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key), lang: "en", dir: "ltr" }),
+}));
+vi.mock("../../../branches/hooks/useBranches", () => ({
+  isBranchEnterable: (branch) => branch.status === "Active",
+  useMyBranches: () => ({
+    data: [
+      { branchId: "b1", name: "Main", status: "Active" },
+      { branchId: "b2", name: "Mall", status: "Active" },
+    ],
+  }),
+}));
+vi.mock("../../api/openCheckReportsApi", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useVoidReport: (...args) => {
+    state.voidCalls.push(args);
+    return { data: state.voids, isLoading: false, isError: false, error: null };
+  },
+  useTableReport: (...args) => {
+    state.tableCalls.push(args);
+    return { data: state.tables, isLoading: false, isError: false, error: null };
+  },
+}));
+vi.mock("../../../../shared/utils/csv", () => ({ downloadCsv: (name, columns, rows) => state.csv.push({ name, columns, rows }) }));
+
+import { SalesReportsView } from "./SalesReportsView";
+import { groupVoids, periodProblem } from "../../utils/salesReports";
+
+afterEach(() => {
+  cleanup();
+  state.voidCalls = [];
+  state.tableCalls = [];
+  state.csv = [];
+});
+
+const row = (id, { reason = "r1", reasonName = "Burnt", user = "u1", userName = "Sara", manager = "m1", managerName = "Omar", amount = 10, waste = 4, at = "2026-12-20T10:00:00Z" } = {}) => ({
+  voidId: id, voidedAtUtc: at, salesOrderId: `o-${id}`, orderNumber: 100, dailyOrderNumber: 7, tableCode: "T1", roundNumber: 1,
+  productVariantId: "p1", productName: "Burger", variantName: "Burger", quantity: 1, amount, voidReasonId: reason, reasonName,
+  stockAction: waste ? "Waste" : "Restock", note: null, requestedByUserId: user, requestedByName: userName, approvedByUserId: manager,
+  approvedByName: managerName, restockedValue: waste ? 0 : 3, wasteValue: waste,
+});
+
+describe("period check", () => {
+  it("allows up to 92 days, both ends included, and refuses a reversed or missing period", () => {
+    expect(periodProblem("2026-01-01", "2026-04-02")).toBeNull(); // 92 days
+    expect(periodProblem("2026-01-01", "2026-04-03")).toBe("tooLong");
+    expect(periodProblem("2026-02-02", "2026-02-01")).toBe("order");
+    expect(periodProblem("", "2026-02-01")).toBe("missing");
+  });
+});
+
+describe("void totals", () => {
+  it("group per reason / employee / manager / item, most value first, under the latest name", () => {
+    const rows = [
+      row("a", { amount: 5, reasonName: "Old name", at: "2026-12-20T09:00:00Z" }),
+      row("b", { amount: 6, reasonName: "Burnt", at: "2026-12-20T11:00:00Z" }),
+      row("c", { reason: "r2", reasonName: "Changed mind", amount: 20, user: "u2", userName: "Ali" }),
+    ];
+    expect(groupVoids(rows, "reason").map((g) => [g.name, g.count, g.amount])).toEqual([["Changed mind", 1, 20], ["Burnt", 2, 11]]);
+    expect(groupVoids(rows, "employee").map((g) => g.name)).toEqual(["Ali", "Sara"]);
+    expect(groupVoids(rows, "manager")).toHaveLength(1);
+    expect(groupVoids(rows, "item")[0]).toMatchObject({ name: "Burger", count: 3, amount: 31 });
+  });
+});
+
+describe("sales reports", () => {
+  it("void report: filters by employee, totals follow the filter, and the CSV holds the filtered rows", () => {
+    state.voids = {
+      count: 2, quantity: 2, amount: 30, restockedValue: 3, wasteValue: 4, byReason: [], byRequester: [], byApprover: [], byProduct: [],
+      rows: [row("a"), row("b", { user: "u2", userName: "Ali", reason: "r2", reasonName: "Changed mind", amount: 20, waste: 0 })],
+    };
+    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    const [, branch, period, enabled] = state.voidCalls.at(-1);
+    expect(branch).toBe("b1");
+    expect(enabled).toBe(true);
+    expect(period.fromDate <= period.toDate).toBe(true);
+
+    const totals = screen.getByRole("table", { name: "salesReports.voids.totalsLabel" });
+    expect(within(totals).getByText("Burnt")).toBeTruthy();
+    expect(within(totals).getByText("Changed mind")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("salesReports.voids.employee"), { target: { value: "u1" } });
+    expect(within(totals).queryByText("Changed mind")).toBeNull();
+    fireEvent.click(screen.getByText("salesReports.csv"));
+    expect(state.csv).toHaveLength(1);
+    expect(state.csv[0].rows.map((r) => r.voidId)).toEqual(["a"]);
+    expect(state.csv[0].name).toMatch(/^voids-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}$/);
+
+    fireEvent.change(screen.getByLabelText("salesReports.groupBy"), { target: { value: "manager" } });
+    expect(within(totals).getByText("Omar")).toBeTruthy();
+  });
+
+  it("void report: another branch is asked for that branch, and a period over 92 days asks nothing and says why", () => {
+    state.voids = { rows: [] };
+    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    fireEvent.change(screen.getByLabelText("salesReports.branch"), { target: { value: "b2" } });
+    expect(state.voidCalls.at(-1)[1]).toBe("b2");
+    fireEvent.change(screen.getByLabelText("salesReports.from"), { target: { value: "2026-01-01" } });
+    fireEvent.change(screen.getByLabelText("salesReports.to"), { target: { value: "2026-06-01" } });
+    expect(state.voidCalls.at(-1)[3]).toBe(false);
+    expect(screen.getByText('salesReports.periodTooLong {"days":92}')).toBeTruthy();
+  });
+
+  it("table report: per table checks, total, average and the two average times; checks without a table are named", () => {
+    state.tables = {
+      checkCount: 3, totalValue: 150, averageValue: 50, averageCheckMinutes: 42.5, averageSeatedMinutes: 55, tables: [
+        { restaurantTableId: "t1", tableCode: "T1", tableName: "Window", checkCount: 2, totalValue: 120, averageValue: 60, averageCheckMinutes: 40, averageSeatedMinutes: 55 },
+        { restaurantTableId: null, tableCode: null, tableName: null, checkCount: 1, totalValue: 30, averageValue: 30, averageCheckMinutes: null, averageSeatedMinutes: null },
+      ],
+    };
+    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    fireEvent.click(screen.getByText("salesReports.report.tables"));
+    const table = screen.getByRole("table", { name: "salesReports.report.tables" });
+    expect(within(table).getByText("T1 · Window")).toBeTruthy();
+    expect(within(table).getByText("salesReports.tables.noTable")).toBeTruthy();
+    expect(within(table).getByText("40.0")).toBeTruthy();
+    expect(screen.getByText("42.5")).toBeTruthy();
+    fireEvent.click(screen.getByText("salesReports.csv"));
+    expect(state.csv[0].rows).toHaveLength(2);
+  });
+});
