@@ -78,7 +78,7 @@ export function OrderSidebar({
   lifecycleBlocker,
   cancelPermissionQuery,
   voidPreparedPermissionQuery,
-  onOpenRetrieve,
+  onPayLater,
   paymentsViewPermissionQuery,
   canRefundPayments,
   openRefundModal,
@@ -252,7 +252,7 @@ export function OrderSidebar({
             orderType={orderType}
             total={total}
             catalogCurrencyCode={catalogCurrencyCode}
-            onOpenRetrieve={onOpenRetrieve}
+            onPayLater={onPayLater}
           />
         </div>
         {hasOpenShift && onOpenShiftReport && (

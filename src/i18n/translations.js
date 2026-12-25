@@ -1939,6 +1939,10 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- POS: pay later keeps the check on its table ----
+    "pos.payLater.done": "اتبعت للمطبخ — الحساب مفتوح على ترابيزة {table}",
+    // ---- Payment: refused invoice (ORD-107244) ----
+    "pos.invoiceCannotIssue": "الفاتورة ماطلعتش، فالدفع ماتسجلش. جرّب تاني، ولو المشكلة فضلت بلّغ الدعم برقم الطلب.",
     // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
     "pos.table.openNeedsView": "فتح حساب الترابيزة محتاج صلاحية SalesOrders.View.",
     "pos.table.noOpenCheck": "مفيش حساب مفتوح على ترابيزة {table} دلوقتي. القايمة اتحدّثت.",
@@ -7271,6 +7275,10 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- POS: pay later keeps the check on its table ----
+    "pos.payLater.done": "Sent to the kitchen — the check stays open on table {table}",
+    // ---- Payment: refused invoice (ORD-107244) ----
+    "pos.invoiceCannotIssue": "The invoice could not be issued, so the payment was not recorded. Try again; if it keeps failing, contact support with the order number.",
     // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
     "pos.table.openNeedsView": "Opening the table's check needs SalesOrders.View.",
     "pos.table.noOpenCheck": "Table {table} has no open check any more. The list was refreshed.",
@@ -12266,6 +12274,10 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- POS: pay later keeps the check on its table ----
+    "pos.payLater.done": "Enviado a cocina — la cuenta sigue abierta en la mesa {table}",
+    // ---- Payment: refused invoice (ORD-107244) ----
+    "pos.invoiceCannotIssue": "No se pudo emitir la factura, así que el pago no se registró. Inténtalo de nuevo; si sigue fallando, contacta con soporte indicando el número de pedido.",
     // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
     "pos.table.openNeedsView": "Abrir la cuenta de la mesa requiere SalesOrders.View.",
     "pos.table.noOpenCheck": "La mesa {table} ya no tiene cuenta abierta. Se actualizó la lista.",
@@ -16467,6 +16479,10 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- POS: pay later keeps the check on its table ----
+    "pos.payLater.done": "An die Küche gesendet — die Rechnung bleibt an Tisch {table} offen",
+    // ---- Payment: refused invoice (ORD-107244) ----
+    "pos.invoiceCannotIssue": "Die Rechnung konnte nicht erstellt werden, daher wurde die Zahlung nicht erfasst. Versuche es erneut; wenn es weiter fehlschlägt, wende dich mit der Bestellnummer an den Support.",
     // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
     "pos.table.openNeedsView": "Zum Öffnen der Tischrechnung ist SalesOrders.View nötig.",
     "pos.table.noOpenCheck": "Tisch {table} hat keine offene Rechnung mehr. Die Liste wurde aktualisiert.",

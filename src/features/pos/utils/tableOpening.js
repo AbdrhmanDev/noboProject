@@ -31,3 +31,14 @@ export function tableCheckChoice(orders, restaurantTableId, currentSalesOrderId)
   if (open.length === 1) return { kind: "open", salesOrderId: open[0].salesOrderId };
   return { kind: "pick", orders: open };
 }
+
+// "Pay later — continue service" on a dine-in check (dev bug 2026-12-25: it opened the order history instead). What runs before the POS
+// goes back to a clean new order, leaving the check open on its table:
+//   a Draft            -> "confirm"   (round 1 goes to the kitchen)
+//   a Confirmed check  -> "send" when it has unsent lines (the next round), else nothing to do
+//   anything else      -> null        (not a pay-later situation)
+export function payLaterStep({ status, pendingCount = 0 }) {
+  if (status === "Draft") return "confirm";
+  if (status === "Confirmed") return pendingCount > 0 ? "send" : "none";
+  return null;
+}

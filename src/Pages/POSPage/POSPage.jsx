@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { tableCheckChoice, tableTapAction } from "../../features/pos/utils/tableOpening";
+import { payLaterStep, tableCheckChoice, tableTapAction } from "../../features/pos/utils/tableOpening";
 import {
   ArrowRight,
   CheckCircle2,
@@ -1274,7 +1274,7 @@ export default function POSPage() {
       const choice = tableCheckChoice(items, table.restaurantTableId, draftSalesOrderId);
       if (choice.kind === "current") return;
       if (choice.kind === "open") {
-        await retrieveOrder(choice.salesOrderId);
+        await retrieveOrder(choice.salesOrderId, { quiet: true });
         return;
       }
       if (choice.kind === "pick") {
@@ -1350,7 +1350,7 @@ export default function POSPage() {
       notify(key ? t(key) : error?.message || t("pos.merge.failed"));
     }
   };
-  const confirmCurrentOrder = async () => {
+  const confirmCurrentOrder = async ({ quiet = false } = {}) => {
     if (!draftSalesOrderId || !draftOrder || !draftLines.length) return;
 
     if (lineEditor.hasPendingEdits()) {
@@ -1377,9 +1377,10 @@ export default function POSPage() {
       invalidateRestaurantSeating(currentCompanyId, currentBranchId);
       if (confirmed?.taxRegimeRepricing) {
         notifyTaxRegimeRepricing(confirmed.taxRegimeRepricing);
-      } else {
+      } else if (!quiet) {
         notify("Sales order confirmed.", "success");
       }
+      return true;
     } catch (error) {
       if (
         error?.code === "SalesOrder.DraftVersionConflict" ||
@@ -1445,6 +1446,13 @@ export default function POSPage() {
     if (error?.code === "Invoice.TaxRegimeMismatch") {
       refreshPaymentState();
       notify(t("pos.taxRegimeMismatch"));
+      return;
+    }
+
+    // The invoice of the now fully paid order was refused: nothing was recorded (dev bug 2026-12-25, ORD-107244 -- it used to be a bare 500).
+    if (error?.code === "Invoice.CannotIssue") {
+      refreshPaymentState();
+      notify(t("pos.invoiceCannotIssue"));
       return;
     }
 
@@ -1956,6 +1964,33 @@ export default function POSPage() {
     setIsCartOpen(false);
     setPhase("order");
   };
+  // "Pay later — continue service" (dine-in): what is not in the kitchen yet goes there (confirm = round 1, or the next round), then the
+  // POS is clean for the next order and the check stays open on its table (reached from the table). It opened the order history before
+  // (dev bug 2026-12-25).
+  const continueServiceLater = async () => {
+    if (lineEditor.hasPendingEdits()) {
+      notify(t("pos.openCheck.finishEditing"));
+      return;
+    }
+    const step = payLaterStep({ status: draftOrder?.status, pendingCount: openCheckPendingCount });
+    if (!step) return;
+    const tableCode = selectedRestaurantTable?.code || "";
+    if (step === "confirm") {
+      const confirmed = await confirmCurrentOrder({ quiet: true });
+      if (!confirmed) return;
+    } else if (step === "send") {
+      if (!canSendRound) return;
+      try {
+        await sendRoundMutation.mutateAsync();
+      } catch (error) {
+        notify(openCheckErrorText(error, t));
+        return;
+      }
+    }
+    invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+    startNewOrder();
+    notify(t("pos.payLater.done", { table: tableCode }), "success");
+  };
 
   // Retrieval only ever switches which order the POS session is pointed at —
   // it never mutates, clones, or reopens the order being left behind. If the
@@ -1963,7 +1998,8 @@ export default function POSPage() {
   // first so it's never silently abandoned; anything else (nothing active
   // yet, or a Confirmed order that already persisted its own state) is safe
   // to switch away from without asking.
-  const retrieveOrder = async (selectedOrderId) => {
+  // `quiet`: opened from its table (POS table tap, floor screen) -- the cart itself is the answer, no "order opened" toast (dev 2026-12-25).
+  const retrieveOrder = async (selectedOrderId, { quiet = false } = {}) => {
     if (retrievingOrderId || !currentCompanyId || !currentBranchId) return;
 
     if (!salesOrdersViewPermissionQuery.hasPermission) {
@@ -2016,7 +2052,7 @@ export default function POSPage() {
       setIsCartOpen(false);
       setModal(null);
       setPhase("order");
-      notify(`Order opened — ${details.status}.`, "success");
+      if (!quiet) notify(`Order opened — ${details.status}.`, "success");
 
       // Product Grid is the natural workspace for a Draft. A Confirmed order
       // has no editable grid items to land on (every card is disabled), so
@@ -2061,7 +2097,7 @@ export default function POSPage() {
     next.delete("order");
     next.delete("table");
     setSearchParams(next, { replace: true });
-    if (requestedOrderId) handoffRef.current.retrieveOrder(requestedOrderId);
+    if (requestedOrderId) handoffRef.current.retrieveOrder(requestedOrderId, { quiet: true });
     else if (table) handoffRef.current.handleTableSelect(table);
   }, [handoffReady, requestedOrderId, requestedTableId, seatingQuery.data, seatingQuery.isLoading, searchParams, setSearchParams]);
 
@@ -3081,9 +3117,7 @@ export default function POSPage() {
               lifecycleBlocker={lifecycleBlocker}
               cancelPermissionQuery={cancelPermissionQuery}
               voidPreparedPermissionQuery={voidPreparedPermissionQuery}
-              onOpenRetrieve={
-                salesOrdersViewPermissionQuery.hasPermission ? openRetrieve : undefined
-              }
+              onPayLater={continueServiceLater}
               paymentsViewPermissionQuery={paymentsViewPermissionQuery}
               canRefundPayments={canRefundPayments}
               openRefundModal={openRefundModal}

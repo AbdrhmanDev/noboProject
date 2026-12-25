@@ -29,7 +29,7 @@ export function OrderPrimaryAction({
   orderType,
   total,
   catalogCurrencyCode,
-  onOpenRetrieve,
+  onPayLater,
 }) {
   const { t } = useI18n();
   // `getOrderPrimaryAction` decides eligibility (`disabled`) — the branches
@@ -75,8 +75,8 @@ export function OrderPrimaryAction({
     // confirmed and unpaid at this point (nothing forced payment to open),
     // so this is genuinely just "Pay Now" vs "keep serving and pay later",
     // never a paymentTiming/payLater flag. "Later" makes that explicit
-    // instead of leaving it implicit, and reuses the existing Retrieve
-    // Order flow (F6) rather than any new modal/state.
+    // instead of leaving it implicit. It sends what is not sent yet and goes back to a clean POS (onPayLater); the check stays open on
+    // its table -- it used to open the order history instead (dev bug 2026-12-25).
     return (
       <div className="space-y-1.5">
         <button
@@ -88,10 +88,10 @@ export function OrderPrimaryAction({
           {t("pos.action.payNow")} · <span className="pos-num">{formatMoney(remainingAmount, settlementCurrencyCode, settlementMinorUnitDigits)}</span>
           <ShortcutHint action="pos.confirm" className="ms-1" />
         </button>
-        {orderType === "DineIn" && onOpenRetrieve && (
+        {orderType === "DineIn" && onPayLater && (
           <button
             type="button"
-            onClick={onOpenRetrieve}
+            onClick={onPayLater}
             className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold text-muted transition"
           >
             {t("pos.action.payLater")}
@@ -169,7 +169,7 @@ export function OrderPrimaryAction({
         <button
           type="button"
           disabled={primaryAction.disabled}
-          onClick={confirmCurrentOrder}
+          onClick={onPayLater ?? confirmCurrentOrder}
           className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold text-muted transition disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Check size={13} />
