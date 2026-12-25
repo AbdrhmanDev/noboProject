@@ -312,14 +312,19 @@ export function OrderHeader({
                               ? "border-success bg-success-soft text-pos-text"
                               : table.isOccupied
                                 ? "border-pos-danger/60 bg-pos-danger-tint text-pos-danger-text disabled:opacity-60"
-                                : "border-pos-action/60 bg-pos-action-tint text-pos-action-text"
+                                : table.isSeated
+                                  ? "border-indigo-400/70 bg-indigo-500/15 text-pos-text"
+                                  : "border-pos-action/60 bg-pos-action-tint text-pos-action-text"
                         }`}
                       >
                         <span className="block truncate font-bold">{table.code}</span>
                         <span className="block truncate text-[9px] opacity-80">
+                          {/* Seated, no order yet (bug A part 2): "جالسين", like the floor screen -- not "available". */}
                           {table.isOccupied
                             ? t("pos.table.open", { count: table.openSalesOrderCount })
-                            : table.name || t("pos.table.available")}
+                            : table.isSeated
+                              ? t("pos.table.seated")
+                              : table.name || t("pos.table.available")}
                         </span>
                       </button>
                     ))}

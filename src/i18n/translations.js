@@ -1939,6 +1939,9 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- Bug A: seated, no order yet ----
+    "pos.table.seated": "جالسين",
+    "restaurantFloor.tone.seated": "جالسين — لسه مافيش طلب",
     // ---- POS: pay later keeps the check on its table ----
     "pos.payLater.done": "اتبعت للمطبخ — الحساب مفتوح على ترابيزة {table}",
     // ---- Payment: refused invoice (ORD-107244) ----
@@ -7275,6 +7278,9 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- Bug A: seated, no order yet ----
+    "pos.table.seated": "Seated",
+    "restaurantFloor.tone.seated": "Seated — no order yet",
     // ---- POS: pay later keeps the check on its table ----
     "pos.payLater.done": "Sent to the kitchen — the check stays open on table {table}",
     // ---- Payment: refused invoice (ORD-107244) ----
@@ -12274,6 +12280,9 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- Bug A: seated, no order yet ----
+    "pos.table.seated": "Sentados",
+    "restaurantFloor.tone.seated": "Sentados — sin pedido aún",
     // ---- POS: pay later keeps the check on its table ----
     "pos.payLater.done": "Enviado a cocina — la cuenta sigue abierta en la mesa {table}",
     // ---- Payment: refused invoice (ORD-107244) ----
@@ -16479,6 +16488,9 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- Bug A: seated, no order yet ----
+    "pos.table.seated": "Gäste sitzen",
+    "restaurantFloor.tone.seated": "Gäste sitzen — noch keine Bestellung",
     // ---- POS: pay later keeps the check on its table ----
     "pos.payLater.done": "An die Küche gesendet — die Rechnung bleibt an Tisch {table} offen",
     // ---- Payment: refused invoice (ORD-107244) ----

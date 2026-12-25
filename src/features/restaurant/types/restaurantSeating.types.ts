@@ -4,6 +4,8 @@ export type RestaurantSeatingTable = {
   name: string | null;
   sortOrder: number;
   isOccupied: boolean;
+  // Guests seated (open session), no open order yet -- "جالسين" (bug A part 2). Older APIs leave it out.
+  isSeated?: boolean;
   openSalesOrderCount: number;
 };
 
