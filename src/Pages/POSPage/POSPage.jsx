@@ -1,5 +1,6 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { tableCheckChoice, tableTapAction } from "../../features/pos/utils/tableOpening";
 import {
   ArrowRight,
   CheckCircle2,
@@ -1242,12 +1243,50 @@ export default function POSPage() {
 
     updateDraftContext(nextOrderType, selectedRestaurantTableId);
   };
-  const handleTableSelect = (table) => {
-    if (!canEditDraftContext || table.isOccupied) return;
+  // One tap on a table does what it needs (dev bug 2026-12-25: it did nothing on an occupied table, or with a sent check on screen).
+  // mode "transfer" = moving the draft on screen to another FREE table (OrderHeader's transfer picker): never opens anything.
+  const handleTableSelect = async (table, mode = "pick") => {
+    const action = tableTapAction({ table, mode, canEditDraftContext });
+    if (action === "ignore") return;
 
+    if (action === "openCheck") {
+      await openTableCheck(table);
+      return;
+    }
+
+    if (action === "startNew") startNewOrder();
     setOrderType("DineIn");
     setSelectedRestaurantTableId(table.restaurantTableId);
-    updateDraftContext("DineIn", table.restaurantTableId);
+    if (action === "assign") updateDraftContext("DineIn", table.restaurantTableId);
+  };
+  const [retrieveTableId, setRetrieveTableId] = useState(null);
+  const openTableCheck = async (table) => {
+    if (!salesOrdersViewPermissionQuery.hasPermission) {
+      notify(t("pos.table.openNeedsView"));
+      return;
+    }
+    try {
+      const { items = [] } = await getRetrievableSalesOrders(currentCompanyId, currentBranchId, {
+        restaurantTableId: table.restaurantTableId,
+        fulfillmentType: "DineIn",
+        pageSize: 20,
+      });
+      const choice = tableCheckChoice(items, table.restaurantTableId, draftSalesOrderId);
+      if (choice.kind === "current") return;
+      if (choice.kind === "open") {
+        await retrieveOrder(choice.salesOrderId);
+        return;
+      }
+      if (choice.kind === "pick") {
+        setRetrieveTableId(table.restaurantTableId);
+        setModal("retrieve");
+        return;
+      }
+      invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+      notify(t("pos.table.noOpenCheck", { table: table.code }));
+    } catch (error) {
+      notify(error?.message || t("pos.table.openFailed"));
+    }
   };
   // Cart "merge tables": pulls the open DineIn order(s) of another (occupied) table INTO the current
   // order, via the backend merge endpoint -- one server-side transaction per source order, nothing
@@ -1999,6 +2038,33 @@ export default function POSPage() {
     }
   };
 
+  // The floor screen hands over with ?order=<id> (open that check) or ?table=<id> (start / open that table's order). Run once the POS is
+  // ready (an open shift, so the order lands in this shift's session; the permission and, for a table, the table list loaded), then the
+  // parameter is dropped so a reload does not repeat it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const handoffRef = useRef(null);
+  useLayoutEffect(() => {
+    handoffRef.current = { retrieveOrder, handleTableSelect };
+  });
+  const requestedOrderId = searchParams.get("order");
+  const requestedTableId = searchParams.get("table");
+  const handoffReady = Boolean(openShiftId) && !salesOrdersViewPermissionQuery.isLoading && !retrievingOrderId;
+  useEffect(() => {
+    if (!handoffReady || (!requestedOrderId && !requestedTableId)) return;
+    const table = requestedTableId
+      ? seatingQuery.data?.flatMap((floor) => floor.tables).find((candidate) => candidate.restaurantTableId === requestedTableId)
+      : null;
+    if (requestedTableId && !requestedOrderId && !table) {
+      if (seatingQuery.isLoading) return;   // wait for the tables
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("order");
+    next.delete("table");
+    setSearchParams(next, { replace: true });
+    if (requestedOrderId) handoffRef.current.retrieveOrder(requestedOrderId);
+    else if (table) handoffRef.current.handleTableSelect(table);
+  }, [handoffReady, requestedOrderId, requestedTableId, seatingQuery.data, seatingQuery.isLoading, searchParams, setSearchParams]);
+
   // `fromCart`: the add was made inside the open cart (OrderLines' "add another size") -- skip the
   // focus recovery below so focus isn't pulled out of the cart into the product grid.
   const addSellableVariant = async (variant, modifierOptionIds = [], { fromCart = false } = {}) => {
@@ -2623,9 +2689,15 @@ export default function POSPage() {
   // though it doesn't trigger reactivity. `setModal` is only stored here for
   // later use inside onTrigger closures, never called from the effect body
   // itself, so this can't cascade into a render loop.
+  // The plain "retrieve order" (button / F6) lists every open order: no table filter left over from a table tap.
+  const openRetrieve = () => {
+    setRetrieveTableId(null);
+    setModal("retrieve");
+  };
   const pageShortcutStateRef = useRef(null);
   useLayoutEffect(() => {
     pageShortcutStateRef.current = {
+      openRetrieve,
       openPaymentStep,
       startNewOrder,
       handleOrderTypeChange,
@@ -2689,7 +2761,7 @@ export default function POSPage() {
       },
       {
         binding: { code: "F6" },
-        onTrigger: () => pageShortcutStateRef.current.setModal("retrieve"),
+        onTrigger: () => pageShortcutStateRef.current.openRetrieve(),
       },
       {
         binding: { code: "F8" },
@@ -3010,7 +3082,7 @@ export default function POSPage() {
               cancelPermissionQuery={cancelPermissionQuery}
               voidPreparedPermissionQuery={voidPreparedPermissionQuery}
               onOpenRetrieve={
-                salesOrdersViewPermissionQuery.hasPermission ? () => setModal("retrieve") : undefined
+                salesOrdersViewPermissionQuery.hasPermission ? openRetrieve : undefined
               }
               paymentsViewPermissionQuery={paymentsViewPermissionQuery}
               canRefundPayments={canRefundPayments}
@@ -3306,7 +3378,11 @@ export default function POSPage() {
           <OrderRetrievalModal
             currentCompanyId={currentCompanyId}
             currentBranchId={currentBranchId}
-            onClose={() => setModal(null)}
+            restaurantTableId={retrieveTableId}
+            onClose={() => {
+              setModal(null);
+              setRetrieveTableId(null);
+            }}
             onSelectOrder={retrieveOrder}
             activatingOrderId={retrievingOrderId}
           />

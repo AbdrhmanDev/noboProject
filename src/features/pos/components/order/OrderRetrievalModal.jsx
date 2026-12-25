@@ -78,6 +78,8 @@ export function OrderRetrievalModal({
   onClose,
   onSelectOrder,
   activatingOrderId,
+  // Set when an occupied table with several open checks was tapped: only that table's orders.
+  restaurantTableId = null,
 }) {
   const { t, dir } = useI18n();
   const [statusFilter, setStatusFilter] = useState("");
@@ -103,6 +105,7 @@ export function OrderRetrievalModal({
       pageSize: PAGE_SIZE,
       status: statusFilter,
       search: searchTerm,
+      ...(restaurantTableId ? { restaurantTableId } : {}),
     },
     true,
   );

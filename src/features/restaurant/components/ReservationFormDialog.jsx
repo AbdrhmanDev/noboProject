@@ -6,7 +6,7 @@ import {
   useCreateRestaurantReservation,
   useUpdateRestaurantReservation,
 } from "../hooks/useRestaurantReservations";
-import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../utils/restaurantDateTime";
+import { useRestaurantTime } from "../hooks/useRestaurantTime";
 
 function getErrorMessage(error) {
   // Backend rejects overlapping reservations with a normalized ProblemDetails
@@ -21,6 +21,8 @@ function getErrorMessage(error) {
 // the table as a fixed label instead of a picker.
 export function ReservationFormDialog({ companyId, branchId, tables, reservation, onClose, onSuccess }) {
   const { t } = useI18n();
+  // Typed and shown in the company's time zone, not the browser's.
+  const { toInput, fromInput, timeZone } = useRestaurantTime();
   const isEdit = Boolean(reservation);
 
   const [restaurantTableId, setRestaurantTableId] = useState(reservation?.restaurantTableId || "");
@@ -29,9 +31,9 @@ export function ReservationFormDialog({ companyId, branchId, tables, reservation
     reservation?.guestCount ? String(reservation.guestCount) : "",
   );
   const [startsAt, setStartsAt] = useState(
-    reservation ? toDateTimeLocalValue(reservation.startsAtUtc) : "",
+    reservation ? toInput(reservation.startsAtUtc) : "",
   );
-  const [endsAt, setEndsAt] = useState(reservation ? toDateTimeLocalValue(reservation.endsAtUtc) : "");
+  const [endsAt, setEndsAt] = useState(reservation ? toInput(reservation.endsAtUtc) : "");
   const [isVip, setIsVip] = useState(Boolean(reservation?.isVip));
   const [note, setNote] = useState(reservation?.note || "");
   const [formError, setFormError] = useState("");
@@ -54,8 +56,8 @@ export function ReservationFormDialog({ companyId, branchId, tables, reservation
       setFormError(t("restaurantFloor.form.guestNameRequired"));
       return;
     }
-    const startsAtUtc = fromDateTimeLocalValue(startsAt);
-    const endsAtUtc = fromDateTimeLocalValue(endsAt);
+    const startsAtUtc = fromInput(startsAt);
+    const endsAtUtc = fromInput(endsAt);
     if (!startsAtUtc || !endsAtUtc) {
       setFormError(t("restaurantFloor.form.datesRequired"));
       return;
@@ -173,6 +175,7 @@ export function ReservationFormDialog({ companyId, branchId, tables, reservation
             />
           </label>
         </div>
+        <p className="text-[11px] text-slate-500">{t("restaurantFloor.reservations.timeZoneHint", { timeZone })}</p>
 
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-400">
           <input

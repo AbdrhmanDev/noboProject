@@ -4,7 +4,8 @@ import { AlertTriangle, ChefHat, Crown, ExternalLink, Flag, StickyNote, X } from
 import { toast } from "sonner";
 import { useI18n } from "../../../i18n/I18nContext";
 import { StatusBadge } from "../../../shared/components/ui";
-import { formatDateTime, formatMoney } from "../../../shared/utils/formatters";
+import { formatMoney } from "../../../shared/utils/formatters";
+import { useRestaurantTime } from "../hooks/useRestaurantTime";
 import { ROUTES } from "../../../utils/routes";
 import {
   ATTENTION_STATUS_LABEL_KEYS,
@@ -50,6 +51,7 @@ function ATTENTION_STATUS_TONE(status) {
 }
 
 function ActiveOrderCard({ order, canViewOrders, onOpenInPos, t }) {
+  const { format: formatDateTime } = useRestaurantTime();
   const paymentTone = order.isFullyPaid ? "success" : order.remainingAmount > 0 ? "warning" : "neutral";
   const paymentLabel = order.isFullyPaid
     ? t("salesOrders.payment.paid")
@@ -126,6 +128,7 @@ function DraftOrderRow({ order, onOpenInPos, t }) {
 }
 
 function AttentionCard({ attention, canManage, onAcknowledge, onResolve, isPending, t }) {
+  const { format: formatDateTime } = useRestaurantTime();
   return (
     <div className="rounded-xl border border-rose-400/20 bg-rose-500/[0.04] p-3">
       <div className="flex items-center justify-between gap-2">
@@ -181,6 +184,7 @@ export function RestaurantTableDetailsDrawer({
   onClose,
 }) {
   const { t } = useI18n();
+  const { format: formatDateTime } = useRestaurantTime();
   const navigate = useNavigate();
   const [activeDialog, setActiveDialog] = useState(null);
   // Release rejections are shown as a persistent banner (not just a toast)
@@ -227,13 +231,9 @@ export function RestaurantTableDetailsDrawer({
   const canRelease = (canReleaseTable ?? canManage) && Boolean(session) && !hasOutstandingBalance && !hasBlockingDraftOrder;
   const canFlagAttention = canManage && Boolean(session);
 
+  // The POS opens the check itself (?order=, POSPage); it used to only say "retrieve it in the POS" (dev bug 2026-12-25).
   const openInPos = (order) => {
-    toast.info(
-      t("restaurantFloor.toast.retrieveInPos", {
-        order: orderNumberDisplay(order.orderNumber, order.orderNumberFormatted),
-      }),
-    );
-    navigate(ROUTES.POS);
+    navigate(`${ROUTES.POS}?order=${encodeURIComponent(order.salesOrderId)}`);
   };
 
   const goToKitchen = () => navigate(ROUTES.KITCHEN);
@@ -505,7 +505,17 @@ export function RestaurantTableDetailsDrawer({
             {!canViewOrders ? (
               <p className="text-xs text-slate-500">{t("restaurantFloor.details.ordersPermissionRequired")}</p>
             ) : table.activeOrders.length === 0 ? (
-              <p className="text-xs text-slate-500">{t("restaurantFloor.details.noActiveOrder")}</p>
+              <div className="space-y-2">
+                <p className="text-xs text-slate-500">{t("restaurantFloor.details.noActiveOrder")}</p>
+                {/* Seated, nothing ordered yet: start the order for this table in the POS (?table=). */}
+                <button
+                  type="button"
+                  onClick={() => navigate(`${ROUTES.POS}?table=${encodeURIComponent(table.restaurantTableId)}`)}
+                  className="w-full rounded-xl bg-blue-600 py-2 text-xs font-bold text-white"
+                >
+                  {t("restaurantFloor.details.startOrderInPos")}
+                </button>
+              </div>
             ) : (
               <div className="space-y-2">
                 {table.activeOrders.map((order) => (

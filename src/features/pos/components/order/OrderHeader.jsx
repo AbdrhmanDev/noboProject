@@ -292,14 +292,17 @@ export function OrderHeader({
                             ? !table.isOccupied ||
                               table.restaurantTableId === effectiveRestaurantTableId ||
                               isMergePending
-                            : !canEditDraft || isDraftMutationPending || table.isOccupied
+                            : pickerMode === "transfer"
+                              ? !canEditDraft || isDraftMutationPending || table.isOccupied
+                              : // Picking: a free table takes the order, an occupied one opens its check (POSPage.handleTableSelect).
+                                isDraftMutationPending
                         }
                         onClick={() => {
                           if (isMergeMode) {
                             setMergeCandidate(table);
                             return;
                           }
-                          handleTableSelect(table);
+                          handleTableSelect(table, pickerMode === "transfer" ? "transfer" : "pick");
                           closePicker();
                         }}
                         className={`min-h-11 rounded-lg border px-2 py-2 text-[11px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed ${

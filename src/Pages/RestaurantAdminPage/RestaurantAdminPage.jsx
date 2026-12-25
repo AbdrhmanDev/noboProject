@@ -20,7 +20,7 @@ import {
   PageHeader,
   StatusBadge,
 } from "../../shared/components/ui";
-import { formatDateTime } from "../../shared/utils/formatters";
+import { useRestaurantTime } from "../../features/restaurant/hooks/useRestaurantTime";
 import { useI18n } from "../../i18n/I18nContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useCompany } from "../../features/companies/context/CompanyContext";
@@ -157,6 +157,7 @@ function BulkCreateTables({ existingTables, createTable, disabled, onDone }) {
 
 function FloorCard({ floor, selected, onSelect }) {
   const { t } = useI18n();
+  const { format: formatDateTime } = useRestaurantTime();
   return (
     <button
       type="button"
@@ -195,6 +196,7 @@ function FloorCard({ floor, selected, onSelect }) {
 
 function TableCard({ table, selected, onSelect }) {
   const { t } = useI18n();
+  const { format: formatDateTime } = useRestaurantTime();
   return (
     <button
       type="button"
@@ -404,6 +406,7 @@ function TableForm({
 
 export default function RestaurantAdminPage() {
   const { t } = useI18n();
+  const { format: formatDateTime } = useRestaurantTime();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
   const [tab, setTab] = useState("floors");

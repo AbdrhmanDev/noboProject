@@ -1939,6 +1939,12 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
+    "pos.table.openNeedsView": "فتح حساب الترابيزة محتاج صلاحية SalesOrders.View.",
+    "pos.table.noOpenCheck": "مفيش حساب مفتوح على ترابيزة {table} دلوقتي. القايمة اتحدّثت.",
+    "pos.table.openFailed": "مقدرناش نفتح حساب الترابيزة.",
+    "restaurantFloor.details.startOrderInPos": "ابدأ الطلب في الـ POS",
+    "restaurantFloor.reservations.timeZoneHint": "الأوقات بتوقيت الشركة ({timeZone}).",
     // ---- open check slice 9: sales reports, Z report, retrieve order ----
     "salesOrders.tabs.reports": "التقارير",
     "salesReports.report.voids": "إلغاء الأصناف",
@@ -7265,6 +7271,12 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
+    "pos.table.openNeedsView": "Opening the table's check needs SalesOrders.View.",
+    "pos.table.noOpenCheck": "Table {table} has no open check any more. The list was refreshed.",
+    "pos.table.openFailed": "Could not open the table's check.",
+    "restaurantFloor.details.startOrderInPos": "Start the order in the POS",
+    "restaurantFloor.reservations.timeZoneHint": "Times are in the company's time zone ({timeZone}).",
     // ---- open check slice 9: sales reports, Z report, retrieve order ----
     "salesOrders.tabs.reports": "Reports",
     "salesReports.report.voids": "Item voids",
@@ -12254,6 +12266,12 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
+    "pos.table.openNeedsView": "Abrir la cuenta de la mesa requiere SalesOrders.View.",
+    "pos.table.noOpenCheck": "La mesa {table} ya no tiene cuenta abierta. Se actualizó la lista.",
+    "pos.table.openFailed": "No se pudo abrir la cuenta de la mesa.",
+    "restaurantFloor.details.startOrderInPos": "Iniciar el pedido en el TPV",
+    "restaurantFloor.reservations.timeZoneHint": "Las horas están en la zona horaria de la empresa ({timeZone}).",
     // ---- open check slice 9: sales reports, Z report, retrieve order ----
     "salesOrders.tabs.reports": "Informes",
     "salesReports.report.voids": "Anulaciones de artículos",
@@ -16449,6 +16467,12 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- dine-in bugs 2026-12-25: table tap, company time zone ----
+    "pos.table.openNeedsView": "Zum Öffnen der Tischrechnung ist SalesOrders.View nötig.",
+    "pos.table.noOpenCheck": "Tisch {table} hat keine offene Rechnung mehr. Die Liste wurde aktualisiert.",
+    "pos.table.openFailed": "Die Tischrechnung konnte nicht geöffnet werden.",
+    "restaurantFloor.details.startOrderInPos": "Bestellung in der Kasse beginnen",
+    "restaurantFloor.reservations.timeZoneHint": "Zeiten in der Zeitzone des Unternehmens ({timeZone}).",
     // ---- open check slice 9: sales reports, Z report, retrieve order ----
     "salesOrders.tabs.reports": "Berichte",
     "salesReports.report.voids": "Stornierte Artikel",

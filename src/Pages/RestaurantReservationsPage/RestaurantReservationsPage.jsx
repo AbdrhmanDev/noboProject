@@ -3,7 +3,7 @@ import { CalendarClock, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from "../../shared/components/ui";
-import { formatDateTime } from "../../shared/utils/formatters";
+import { useRestaurantTime } from "../../features/restaurant/hooks/useRestaurantTime";
 import { useI18n } from "../../i18n/I18nContext";
 import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useBranch } from "../../features/branches/context/BranchContext";
@@ -42,6 +42,7 @@ const STATUS_LABEL_KEYS = {
 
 export default function RestaurantReservationsPage() {
   const { t } = useI18n();
+  const { format: formatDateTime } = useRestaurantTime();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
 
