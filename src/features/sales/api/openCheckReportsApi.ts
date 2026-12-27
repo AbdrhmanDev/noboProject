@@ -20,6 +20,8 @@ export type VoidReportRow = {
   productVariantId: string;
   productName: string;
   variantName: string;
+  // "Chicken Burger - Large", or just the product name when the product has one variant.
+  itemName?: string;
   quantity: number;
   // What the void took off the check (before tax and discount).
   amount: number;

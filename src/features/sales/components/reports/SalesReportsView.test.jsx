@@ -29,7 +29,7 @@ vi.mock("../../api/openCheckReportsApi", async (importOriginal) => ({
 vi.mock("../../../../shared/utils/csv", () => ({ downloadCsv: (name, columns, rows) => state.csv.push({ name, columns, rows }) }));
 
 import { SalesReportsView } from "./SalesReportsView";
-import { groupVoids, periodProblem } from "../../utils/salesReports";
+import { groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
 
 afterEach(() => {
   cleanup();
@@ -65,6 +65,23 @@ describe("void totals", () => {
     expect(groupVoids(rows, "employee").map((g) => g.name)).toEqual(["Ali", "Sara"]);
     expect(groupVoids(rows, "manager")).toHaveLength(1);
     expect(groupVoids(rows, "item")[0]).toMatchObject({ name: "Burger", count: 3, amount: 31 });
+  });
+});
+
+describe("void money rounding and item names", () => {
+  it("cards, groups and the detail table add the same 2-decimal values", () => {
+    // Three 4-decimal costs: raw they add to 31.155 (31.16), rounded row by row 10.39 + 10.39 + 10.39 = 31.17 -- every place must say the same.
+    const rows = [row("a", { waste: 10.385 }), row("b", { waste: 10.385 }), row("c", { waste: 10.385 })];
+    const detailTotal = rows.reduce((cents, r) => cents + Math.round(r.wasteValue * 100), 0) / 100;
+    expect(sumMoney(rows, (r) => r.wasteValue)).toBe(detailTotal);
+    expect(groupVoids(rows, "item")[0].wasteValue).toBe(detailTotal);
+    expect(sumMoney([{ v: 0.1 }, { v: 0.2 }], (r) => r.v)).toBe(0.3);
+  });
+
+  it("the item is the API name, or product - variant, never with an em dash", () => {
+    expect(groupName.item({ productName: "Chicken Burger", variantName: "Large", itemName: "Chicken Burger" })).toBe("Chicken Burger");
+    expect(groupName.item({ productName: "Chicken Burger", variantName: "Large" })).toBe("Chicken Burger - Large");
+    expect(groupName.item({ productName: "Burger", variantName: "Burger" })).toBe("Burger");
   });
 });
 

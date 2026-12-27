@@ -5,7 +5,7 @@ import { Button, ControlPanel, FieldInput, KpiTile, ListView, Pager, formatNumbe
 import { downloadCsv } from "../../../../shared/utils/csv";
 import { isBranchEnterable, useMyBranches } from "../../../branches/hooks/useBranches";
 import { OPEN_CHECK_PERIOD_TOO_LONG, OPEN_CHECK_REPORT_MAX_DAYS, useTableReport, useVoidReport } from "../../api/openCheckReportsApi";
-import { groupKey, groupName, groupVoids, periodProblem } from "../../utils/salesReports";
+import { groupKey, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
 
 // Sales reports (open check slice 9, owner decisions 2026-12-25): the item-void report and the table report, on the back-office kit
 // like the inventory reports. Access is the API's (SalesOrders.View + branch access; an Own-scoped reader sees only their own).
@@ -114,7 +114,7 @@ export function VoidReport({ companyId, branchId, currencyCode }) {
   );
   const grouped = useMemo(() => groupVoids(rows, groupBy), [rows, groupBy]);
   const totals = useMemo(
-    () => rows.reduce((sum, row) => ({ amount: sum.amount + row.amount, waste: sum.waste + row.wasteValue, restocked: sum.restocked + row.restockedValue }), { amount: 0, waste: 0, restocked: 0 }),
+    () => ({ amount: sumMoney(rows, (row) => row.amount), waste: sumMoney(rows, (row) => row.wasteValue), restocked: sumMoney(rows, (row) => row.restockedValue) }),
     [rows],
   );
   const pageRows = rows.slice((page - 1) * DETAIL_PAGE_SIZE, page * DETAIL_PAGE_SIZE);
