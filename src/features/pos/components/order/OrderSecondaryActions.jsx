@@ -79,6 +79,7 @@ export function OrderSecondaryActions({
   preparationStarted,
   canRequestCancelAfterKitchen,
   canCancelClosedOrder = false,
+  nothingLeftToCancel = false,
   canRequestCancel,
   openLifecycleModal,
   lifecycleBlocker,
@@ -235,7 +236,7 @@ export function OrderSecondaryActions({
                       : t("pos.cart.prepNotStarted")}
                   </div>
                 </div>
-                {preparationStarted ? (
+                {preparationStarted && nothingLeftToCancel ? null : preparationStarted ? (
                   <button
                     type="button"
                     disabled={!canRequestCancelAfterKitchen}
@@ -268,8 +269,8 @@ export function OrderSecondaryActions({
                 </div>
               )}
               {preparationStarted && (
-                <div className="mt-2 text-xs text-pos-muted">
-                  {t("pos.cart.preparedVoidHint")}
+                <div className="mt-2 text-xs text-pos-muted" data-testid="cak-hint">
+                  {nothingLeftToCancel ? t("pos.cak.nothingLeft") : t("pos.cart.preparedVoidHint")}
                 </div>
               )}
             </div>

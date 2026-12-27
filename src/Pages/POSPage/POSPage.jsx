@@ -36,7 +36,7 @@ import { useManualCashMovement } from "../../features/pos/hooks/useManualCashMov
 import { useSellableCatalog } from "../../features/pos/hooks/useSellableCatalog";
 import { useResolveBarcode } from "../../features/pos/hooks/useResolveBarcode";
 import { useKeyboardWedgeScanner } from "../../features/scanning/hooks/useKeyboardWedgeScanner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   draftSalesOrderQueryKeys,
   useConfirmSalesOrder,
@@ -61,7 +61,7 @@ import {
   useReceiveSalesOrderPayment,
   useRefundSalesOrderPayment,
 } from "../../features/payments/hooks/usePayments";
-import { issueFullCreditNote } from "../../features/payments/api/paymentsApi";
+import { getRefundableLines, issueFullCreditNote } from "../../features/payments/api/paymentsApi";
 import {
   useApproveSalesOrderPaymentRefund,
   useSalesOrderPaymentRefundApproval,
@@ -170,6 +170,8 @@ const OPEN_CHECK_ERROR_KEYS = {
   "PrintJob.EdgeAgentUpdateRequired": "pos.openCheck.errors.updateAgent",
   "SalesOrder.PreparationNotStarted": "pos.cak.errors.notStarted",
   "SalesOrder.VoidLineNotAvailable": "pos.cak.errors.lineNotAvailable",
+  "SalesOrder.VoidLineAlreadyRefunded": "pos.cak.errors.alreadyRefunded",
+  "SalesOrder.VoidLineAwaitingRefundApproval": "pos.cak.errors.awaitingRefundApproval",
   "SalesOrder.VoidQuantityInvalid": "pos.cak.errors.quantityInvalid",
   "SalesOrder.CancelRefundIncomplete": "pos.cak.errors.refundIncomplete",
   "SalesOrder.CancelNeedsCreditNote": "pos.cak.errors.needsCreditNote",
@@ -820,9 +822,23 @@ export default function POSPage() {
   // Bug 5: "إلغاء بعد ما المطبخ بدأ" replaces the prepared void: paid or not (the money goes back in the same step), on a manager's PIN.
   // A CLOSED order with an invoice takes it too (opened from the Closed filter): credit note + refund, it stays closed.
   const isClosedInvoicedOrder = isClosedOrder && Boolean(loadedOrder?.invoice);
-  const canCancelClosedOrder = isClosedInvoicedOrder && preparationStarted;
+  // An invoiced order: what is left of each item to cancel (its invoice line less what was refunded or is held by a refund awaiting approval).
+  // Nothing left = no "إلغاء بعد ما المطبخ بدأ"; some left = the dialog lists only that.
+  const invoicedRemainingQuery = useQuery({
+    queryKey: ["lineRefund", "refundable", currentCompanyId, currentBranchId, draftSalesOrderId],
+    queryFn: () => getRefundableLines(currentCompanyId, currentBranchId, draftSalesOrderId),
+    enabled: Boolean(currentCompanyId && currentBranchId && draftSalesOrderId && loadedOrder?.invoice && preparationStarted),
+    retry: false,
+  });
+  const invoicedRemaining = useMemo(() => {
+    const lines = invoicedRemainingQuery.data?.hasInvoice ? invoicedRemainingQuery.data.lines ?? [] : [];
+    if (!loadedOrder?.invoice || !lines.some((line) => line.salesOrderLineId)) return null;
+    return new Map(lines.filter((line) => line.salesOrderLineId).map((line) => [line.salesOrderLineId, Number(line.remainingQuantity) || 0]));
+  }, [loadedOrder, invoicedRemainingQuery.data]);
+  const nothingLeftToCancel = Boolean(invoicedRemaining) && ![...invoicedRemaining.values()].some((quantity) => quantity > 0);
+  const canCancelClosedOrder = isClosedInvoicedOrder && preparationStarted && !nothingLeftToCancel;
   const canRequestCancelAfterKitchen =
-    (isConfirmedOrder || isClosedInvoicedOrder) && preparationStarted && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
+    (isConfirmedOrder || isClosedInvoicedOrder) && preparationStarted && !nothingLeftToCancel && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
   const lifecycleBlocker = preparationStarted
     ? ""
     : netPaidAmount > 0
@@ -1139,13 +1155,18 @@ export default function POSPage() {
     () =>
       (loadedOrder?.lines ?? [])
         .filter((line) => Number(line.quantity) > 0 && (!isOpenCheck || line.roundNumber != null))
+        // An invoiced order: only what was not refunded yet, at most what is left of it.
+        .map((line) => (invoicedRemaining ? { ...line, quantity: Math.min(Number(line.quantity), invoicedRemaining.get(line.salesOrderLineId) ?? 0) } : line))
+        .filter((line) => Number(line.quantity) > 0)
         .slice()
         .sort((a, b) => a.lineNumber - b.lineNumber),
-    [loadedOrder, isOpenCheck],
+    [loadedOrder, isOpenCheck, invoicedRemaining],
   );
   const cancelPreviewEnabled = cancelAfterKitchenOpen && !(Array.isArray(cancelSelection) && cancelSelection.length === 0);
   const cancelPreviewQuery = useCancelAfterKitchenPreview(openCheckScope, loadedOrder?.draftVersion, cancelSelection, cancelPreviewEnabled);
   const cancelReasonsQuery = usePosVoidReasons(currentCompanyId, currentBranchId, cancelAfterKitchenOpen);
+  // Owner decision 2026-12-27: an item refund takes the same void reasons (the reason decides the stock).
+  const refundReasonsQuery = usePosVoidReasons(currentCompanyId, currentBranchId, modal === "lineRefund");
   const cancelApproversQuery = useVoidApprovers(currentCompanyId, currentBranchId, cancelAfterKitchenOpen);
 
   const submitCancelAfterKitchen = async (values) => {
@@ -1822,6 +1843,8 @@ export default function POSPage() {
       return;
     }
     setModal(null);
+    queryClient.invalidateQueries({ queryKey: ["lineRefund"] });
+    if (outcome.kitchenSlipsNotPrinted?.length) notify(`${t("pos.openCheck.slipNotPrinted")} (${outcome.kitchenSlipsNotPrinted.join("، ")})`);
     if (outcome.roundingDifference) {
       notify(t("pos.refund.roundingDifference", { amount: formatMoney(Math.abs(outcome.roundingDifference), settlementCurrencyCode, settlementMinorUnitDigits) }), "warning");
     } else {
@@ -3170,6 +3193,7 @@ export default function POSPage() {
               preparationStarted={preparationStarted}
               canRequestCancelAfterKitchen={canRequestCancelAfterKitchen}
               canCancelClosedOrder={canCancelClosedOrder}
+              nothingLeftToCancel={nothingLeftToCancel}
 
               canRequestCancel={canRequestCancel}
               openLifecycleModal={openLifecycleModal}
@@ -3334,6 +3358,9 @@ export default function POSPage() {
             salesOrderId={draftSalesOrderId}
             preferredPaymentId={refundDraft?.payment?.salesOrderPaymentId || null}
             posShiftId={openShiftId}
+            posTerminalId={currentPosTerminalId || null}
+            reasons={refundReasonsQuery.data}
+            reasonsLoading={refundReasonsQuery.isLoading}
             canRefundDirectly={paymentsRefundPermissionQuery.hasPermission}
             onClose={() => {
               setRefundDraft(null);

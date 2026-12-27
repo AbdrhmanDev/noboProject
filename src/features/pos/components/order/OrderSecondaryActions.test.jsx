@@ -37,4 +37,12 @@ describe("order secondary actions: cancel after the kitchen started", () => {
     expect(container.textContent).not.toContain("pos.cart.preparedVoid");
     expect(screen.queryByLabelText("pos.quick.moreActions")).toBeNull();
   });
+
+  it("an open order whose items were all refunded hides the button and says why", () => {
+    render(<OrderSecondaryActions {...base} isClosedOrder={false} draftOrder={{ salesOrderId: "o1", status: "Confirmed", payments: [] }}
+      canRequestCancelAfterKitchen={false} nothingLeftToCancel openLifecycleModal={vi.fn()} />);
+    openMore();
+    expect(screen.queryByText("pos.cart.preparedVoid")).toBeNull();
+    expect(screen.getByTestId("cak-hint").textContent).toBe("pos.cak.nothingLeft");
+  });
 });

@@ -10,6 +10,14 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Item refunds use the void reasons (owner decision 2026-12-27)
+    "pos.cak.errors.alreadyRefunded": "الأصناف دي اترجعت بالفعل.",
+    "pos.cak.errors.awaitingRefundApproval": "الأصناف دي عليها مرتجع مستني موافقة المدير.",
+    "pos.cak.nothingLeft": "كل الأصناف اترجعت، مافيش حاجة تتلغي.",
+    "pos.lineRefund.reasonDecidesStock": "السبب هو اللي بيحدد: الأصناف ترجع للمخزون ولا تتحسب هدر.",
+    "pos.lineRefund.error.SalesOrder.VoidReasonInvalid": "اختار سبب من القائمة.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteRequired": "السبب ده محتاج ملاحظة.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteTooLong": "الملاحظة طويلة (500 حرف بالكتير).",
     // ---- Language switcher ----
     "lang.select": "اختر اللغة",
     "lang.arabic": "العربية",
@@ -5392,6 +5400,14 @@ export const translations = {
   },
 
   en: {
+    // Item refunds use the void reasons (owner decision 2026-12-27)
+    "pos.cak.errors.alreadyRefunded": "These items were already refunded.",
+    "pos.cak.errors.awaitingRefundApproval": "These items are on a refund waiting for a manager's approval.",
+    "pos.cak.nothingLeft": "Everything was refunded; nothing is left to cancel.",
+    "pos.lineRefund.reasonDecidesStock": "The reason decides: the items go back to stock or count as waste.",
+    "pos.lineRefund.error.SalesOrder.VoidReasonInvalid": "Pick a reason from the list.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteRequired": "This reason needs a note.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteTooLong": "The note is too long (500 characters at most).",
     "lang.select": "Select language",
     "lang.arabic": "العربية",
     "lang.english": "English",
@@ -10744,6 +10760,14 @@ export const translations = {
   },
 
   es: {
+    // Item refunds use the void reasons (owner decision 2026-12-27)
+    "pos.cak.errors.alreadyRefunded": "Estos productos ya se reembolsaron.",
+    "pos.cak.errors.awaitingRefundApproval": "Estos productos están en un reembolso pendiente de aprobación.",
+    "pos.cak.nothingLeft": "Todo se reembolsó; no queda nada por cancelar.",
+    "pos.lineRefund.reasonDecidesStock": "El motivo decide: los productos vuelven al inventario o cuentan como merma.",
+    "pos.lineRefund.error.SalesOrder.VoidReasonInvalid": "Elige un motivo de la lista.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteRequired": "Este motivo necesita una nota.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteTooLong": "La nota es demasiado larga (500 caracteres como máximo).",
     "lang.select": "Seleccionar idioma",
     "lang.arabic": "العربية",
     "lang.english": "English",
@@ -14989,6 +15013,14 @@ export const translations = {
   },
 
   de: {
+    // Item refunds use the void reasons (owner decision 2026-12-27)
+    "pos.cak.errors.alreadyRefunded": "Diese Artikel wurden bereits erstattet.",
+    "pos.cak.errors.awaitingRefundApproval": "Diese Artikel sind in einer Erstattung, die auf Freigabe wartet.",
+    "pos.cak.nothingLeft": "Alles wurde erstattet; nichts mehr zu stornieren.",
+    "pos.lineRefund.reasonDecidesStock": "Der Grund entscheidet: zurück ins Lager oder Verlust.",
+    "pos.lineRefund.error.SalesOrder.VoidReasonInvalid": "Wähle einen Grund aus der Liste.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteRequired": "Dieser Grund braucht eine Notiz.",
+    "pos.lineRefund.error.SalesOrder.VoidNoteTooLong": "Die Notiz ist zu lang (höchstens 500 Zeichen).",
     "lang.select": "Sprache auswählen",
     "lang.arabic": "العربية",
     "lang.english": "English",

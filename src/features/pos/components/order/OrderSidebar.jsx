@@ -74,6 +74,7 @@ export function OrderSidebar({
   preparationStarted,
   canRequestCancelAfterKitchen,
   canCancelClosedOrder,
+  nothingLeftToCancel,
   canRequestCancel,
   openLifecycleModal,
   lifecycleBlocker,
@@ -194,6 +195,7 @@ export function OrderSidebar({
         preparationStarted={preparationStarted}
         canRequestCancelAfterKitchen={canRequestCancelAfterKitchen}
         canCancelClosedOrder={canCancelClosedOrder}
+        nothingLeftToCancel={nothingLeftToCancel}
 
         canRequestCancel={canRequestCancel}
         openLifecycleModal={openLifecycleModal}

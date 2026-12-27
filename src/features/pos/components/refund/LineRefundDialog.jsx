@@ -10,15 +10,20 @@ import { lineRefundErrorText as errorText } from "./lineRefundErrors";
 // Phase 2c -- refund by lines. The cashier picks the items and quantities to return (or "refund everything"); the server computes the credit
 // note for exactly those lines and the refund equal to it (read-only here, never typed), split across the order's payments when needed.
 // A cashier who may not refund gets an approval request that reserves the chosen quantities.
+// Owner decision 2026-12-27: the reason is one of the company's void reasons (a note when the reason needs one) -- the same list as "إلغاء بعد
+// ما المطبخ بدأ" -- and it decides for every refunded item whether it goes back to stock or is waste. No free-text reason.
 
 function newKey() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? `line-refund-${crypto.randomUUID()}` : `line-refund-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export function LineRefundDialog({ companyId, branchId, salesOrderId, preferredPaymentId, posShiftId, canRefundDirectly, onClose, onNoInvoice, onDone }) {
+export function LineRefundDialog({
+  companyId, branchId, salesOrderId, preferredPaymentId, posShiftId, posTerminalId, canRefundDirectly, reasons, reasonsLoading, onClose, onNoInvoice, onDone,
+}) {
   const { t } = useI18n();
   const [quantities, setQuantities] = useState({});
-  const [reason, setReason] = useState("");
+  const [reasonId, setReasonId] = useState("");
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey] = useState(newKey);
@@ -53,6 +58,8 @@ export function LineRefundDialog({ companyId, branchId, salesOrderId, preferredP
   const money = (value) => formatMoney(value, currency, digits);
   const lines = data?.lines ?? [];
   const nothingLeft = lines.length > 0 && lines.every((line) => line.remainingQuantity <= 0);
+  const reason = useMemo(() => reasons?.find((item) => item.id === reasonId) || null, [reasons, reasonId]);
+  const noteMissing = Boolean(reason?.noteRequired) && !note.trim();
 
   const setQuantity = (line, value) => {
     const next = Math.max(0, Math.min(line.remainingQuantity, value));
@@ -66,7 +73,8 @@ export function LineRefundDialog({ companyId, branchId, salesOrderId, preferredP
 
   const submit = async () => {
     if (selected.length === 0) return setError(t("pos.lineRefund.chooseItems"));
-    if (!reason.trim()) return setError(t("pos.lineRefund.reasonRequired"));
+    if (!reason) return setError(t("pos.openCheck.errors.reasonInvalid"));
+    if (noteMissing) return setError(t("pos.openCheck.errors.noteRequired"));
     if (!preview.data) return;
     if (preview.data.requiresOpenShift && !posShiftId) return setError(t("pos.lineRefund.error.PosShift.RequiredForCashRefund"));
     setIsSubmitting(true);
@@ -76,7 +84,9 @@ export function LineRefundDialog({ companyId, branchId, salesOrderId, preferredP
         lines: selected,
         preferredPaymentId: preferredPaymentId || null,
         posShiftId: posShiftId || null,
-        reason: reason.trim(),
+        voidReasonId: reason.id,
+        note: note.trim() || null,
+        posTerminalId: posTerminalId || null,
       });
       onDone?.(outcome);
     } catch (failure) {
@@ -152,14 +162,36 @@ export function LineRefundDialog({ companyId, branchId, salesOrderId, preferredP
               </div>
             )}
 
-            <label className="block text-xs text-slate-400">{t("pos.lineRefund.reason")}</label>
-            <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500}
-              className="h-16 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-xs outline-none" />
+            <div>
+              <div className="mb-1 text-xs text-slate-400">{t("pos.lineRefund.reason")}</div>
+              {reasonsLoading ? (
+                <p className="text-xs text-slate-500">…</p>
+              ) : !reasons?.length ? (
+                <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">{t("pos.openCheck.noReasons")}</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2" data-testid="refund-reasons">
+                  {reasons.map((item) => (
+                    <button key={item.id} type="button" onClick={() => { setReasonId(item.id); setError(""); }} aria-pressed={reasonId === item.id}
+                      className={`rounded-xl border px-3 py-2 text-start text-xs transition ${reasonId === item.id ? "border-rose-400/60 bg-rose-500/15 font-bold text-slate-100" : "border-white/10 text-slate-300"}`}>
+                      <div>{item.name}</div>
+                      <div className="text-[11px] text-slate-500">{item.returnsToInventory ? t("pos.openCheck.backToStock") : t("pos.openCheck.waste")}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="mt-1 text-[11px] text-slate-500">{t("pos.lineRefund.reasonDecidesStock")}</p>
+            </div>
+
+            <label className="block">
+              <span className="mb-1 block text-xs text-slate-400">{t("pos.openCheck.voidNote")}{reason?.noteRequired ? " *" : ""}</span>
+              <input value={note} maxLength={500} onChange={(event) => { setNote(event.target.value); setError(""); }}
+                className="h-10 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-xs outline-none" />
+            </label>
 
             {!canRefundDirectly && <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">{t("pos.refundApproval.directPermissionHint")}</p>}
             {error && <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">{error}</p>}
 
-            <button type="button" onClick={submit} disabled={isSubmitting || selected.length === 0 || !preview.data}
+            <button type="button" onClick={submit} disabled={isSubmitting || selected.length === 0 || !preview.data || !reason || noteMissing}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50">
               <RotateCcw size={15} />
               {preview.data ? t("pos.lineRefund.confirm", { amount: money(preview.data.refundAmount) }) : t("pos.lineRefund.confirmEmpty")}

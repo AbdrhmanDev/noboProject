@@ -225,6 +225,8 @@ export type RefundableLine = {
   reservedQuantity: number;
   remainingQuantity: number;
   lineGrossAmount: number;
+  // The order line it invoices: the POS lists only what is left to cancel after the kitchen started by it.
+  salesOrderLineId?: string | null;
 };
 
 export type RefundablePayment = {
@@ -270,6 +272,8 @@ export type LineRefundOutcome = {
   roundingDifference: number;
   allocations: LineRefundAllocation[];
   approval: { approvalRequestId: string; status: string; expiresAtUtc: string; amount: number; currencyCode: string } | null;
+  // Kitchen printers the cancel slip did not reach (items still being prepared were taken off the kitchen).
+  kitchenSlipsNotPrinted?: string[] | null;
 };
 
 export async function getRefundableLines(companyId: string, branchId: string, salesOrderId: string) {
@@ -286,7 +290,10 @@ export async function previewLineRefund(
 
 export async function refundOrderLines(
   companyId: string, branchId: string, salesOrderId: string, idempotencyKey: string,
-  payload: { lines: LineRefundLineInput[]; preferredPaymentId: string | null; posShiftId: string | null; reason: string },
+  // Owner decision 2026-12-27: a void reason from the list (note when it needs one) decides the stock; no free-text reason.
+  payload: {
+    lines: LineRefundLineInput[]; preferredPaymentId: string | null; posShiftId: string | null; voidReasonId: string; note: string | null; posTerminalId: string | null;
+  },
 ) {
   const response = await httpClient.post<LineRefundOutcome>(`${salesOrdersUrl(companyId, branchId)}/${salesOrderId}/line-refunds`, payload, {
     headers: { "Idempotency-Key": idempotencyKey },
