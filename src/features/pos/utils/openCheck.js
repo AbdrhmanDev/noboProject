@@ -16,3 +16,11 @@ export function sentLinesOf(order) {
     .slice()
     .sort((a, b) => a.roundNumber - b.roundNumber || a.lineNumber - b.lineNumber);
 }
+
+/** Cancel after the kitchen started: null when every item is ticked in full (everything still on the order), else the ticked items. */
+export function cancelSelectionPayload(lines, picks) {
+  const ticked = lines.filter((line) => picks[line.salesOrderLineId]?.checked && picks[line.salesOrderLineId].quantity > 0);
+  if (ticked.length === 0) return [];
+  const everything = ticked.length === lines.length && ticked.every((line) => picks[line.salesOrderLineId].quantity === Number(line.quantity));
+  return everything ? null : ticked.map((line) => ({ salesOrderLineId: line.salesOrderLineId, quantity: picks[line.salesOrderLineId].quantity }));
+}

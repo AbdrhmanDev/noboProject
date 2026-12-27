@@ -82,7 +82,6 @@ export function OrderSecondaryActions({
   openLifecycleModal,
   lifecycleBlocker,
   cancelPermissionQuery,
-  voidPreparedPermissionQuery,
   shouldShowPaymentPanel,
   paymentsViewPermissionQuery,
   canRefundPayments,
@@ -137,8 +136,8 @@ export function OrderSecondaryActions({
     null;
   const MethodIcon = activeChoice?.icon || CreditCard;
   const hasDiscount = Boolean(draftOrder?.discount);
-  // "Void all" is the existing cancel flow (Prepared Void once the kitchen has started),
-  // so it keeps its permission checks and reason dialog.
+  // "Void all": the plain cancel before the kitchen started; once it started, "إلغاء بعد ما المطبخ بدأ" (items, reason, manager PIN, refund).
+
   const voidAllAction = preparationStarted ? "preparedVoid" : "cancel";
   const canVoidAll = Boolean(draftOrder) && (preparationStarted ? canRequestPreparedVoid : canRequestCancel);
   const canVoidLine = Boolean(selectedLineId) && canEditDraftLines && !isDraftMutationPending;
@@ -265,9 +264,9 @@ export function OrderSecondaryActions({
                   {t("pos.cart.cancelPermission")}
                 </div>
               )}
-              {preparationStarted && !voidPreparedPermissionQuery.hasPermission && (
+              {preparationStarted && (
                 <div className="mt-2 text-xs text-pos-muted">
-                  {t("pos.cart.voidPermission")}
+                  {t("pos.cart.preparedVoidHint")}
                 </div>
               )}
             </div>

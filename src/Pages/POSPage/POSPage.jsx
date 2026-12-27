@@ -46,7 +46,6 @@ import {
   useDraftSalesOrderDetails,
   useMergeSalesOrders,
   useRequestSalesOrderDiscount,
-  useVoidPreparedSalesOrder,
   useUpdateDraftSalesOrder,
 } from "../../features/sales-orders/hooks/useDraftSalesOrder";
 import { LineRefundDialog } from "../../features/pos/components/refund/LineRefundDialog";
@@ -142,7 +141,10 @@ import {
 import { PosModal } from "../../features/pos/components/PosModal";
 import { isOpenCheckOrder, sentLinesOf, toEditableOrder } from "../../features/pos/utils/openCheck";
 import { VoidSentLineDialog } from "../../features/pos/components/openCheck/VoidSentLineDialog";
+import { CancelAfterKitchenDialog } from "../../features/pos/components/openCheck/CancelAfterKitchenDialog";
 import {
+  useCancelAfterKitchen,
+  useCancelAfterKitchenPreview,
   usePosVoidReasons,
   usePrintGuestCheck,
   useSendSalesOrderRound,
@@ -167,6 +169,15 @@ const OPEN_CHECK_ERROR_KEYS = {
   "SalesOrder.HasUnsentLines": "pos.openCheck.errors.unsent",
   "SalesOrder.GuestCheckNotAllowed": "pos.openCheck.errors.billNotAllowed",
   "PrintJob.EdgeAgentUpdateRequired": "pos.openCheck.errors.updateAgent",
+  "SalesOrder.PreparationNotStarted": "pos.cak.errors.notStarted",
+  "SalesOrder.VoidLineNotAvailable": "pos.cak.errors.lineNotAvailable",
+  "SalesOrder.VoidQuantityInvalid": "pos.cak.errors.quantityInvalid",
+  "SalesOrder.CancelRefundIncomplete": "pos.cak.errors.refundIncomplete",
+  "SalesOrder.CancelNeedsCreditNote": "pos.cak.errors.needsCreditNote",
+  "SalesOrder.NotVoidable": "pos.cak.errors.notVoidable",
+  "PosShift.RequiredForCashRefund": "pos.cak.shiftNeeded",
+  "PosShift.NotOpen": "pos.cak.shiftNeeded",
+  "PosShift.InsufficientExpectedCash": "pos.cak.errors.notEnoughCash",
 };
 
 function openCheckErrorText(error, t) {
@@ -417,11 +428,11 @@ export default function POSPage() {
     currentBranchId,
     draftSalesOrderId,
   );
-  const voidPreparedSalesOrderMutation = useVoidPreparedSalesOrder(
-    currentCompanyId,
-    currentBranchId,
-    draftSalesOrderId,
-  );
+  const cancelAfterKitchenMutation = useCancelAfterKitchen({
+    companyId: currentCompanyId,
+    branchId: currentBranchId,
+    salesOrderId: draftSalesOrderId,
+  });
   // Loaded as soon as the cashier is allowed to take payments (not only once a draft exists), so
   // the basket's payment-method choice is usable on an empty cart too.
   const paymentMethodsQuery = useActivePaymentMethods(
@@ -811,15 +822,12 @@ export default function POSPage() {
     netPaidAmount === 0 &&
     cancelPermissionQuery.hasPermission &&
     !cancelSalesOrderMutation.isPending;
+  // Bug 5: "إلغاء بعد ما المطبخ بدأ" replaces the prepared void: paid or not (the money goes back in the same step), on a manager's PIN.
   const canRequestPreparedVoid =
-    isConfirmedOrder &&
-    preparationStarted &&
-    !hasCancelledKitchenTicket &&
-    netPaidAmount === 0 &&
-    voidPreparedPermissionQuery.hasPermission &&
-    !voidPreparedSalesOrderMutation.isPending;
-  const lifecycleBlocker =
-    netPaidAmount > 0
+    isConfirmedOrder && preparationStarted && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
+  const lifecycleBlocker = preparationStarted
+    ? ""
+    : netPaidAmount > 0
       ? "Refund the payment before cancelling this order."
       : hasCancelledKitchenTicket
         ? "Order kitchen state changed. Refresh before lifecycle action."
@@ -1122,6 +1130,54 @@ export default function POSPage() {
     } catch (error) {
       if (error?.code === "SalesOrder.DraftVersionConflict") draftDetailsQuery.refetch();
       setVoidError(openCheckErrorText(error, t));
+    }
+  };
+
+  // Bug 5: "إلغاء بعد ما المطبخ بدأ" -- every item still on the order (sent ones on an open check), all ticked by default.
+  const [cancelAfterKitchenOpen, setCancelAfterKitchenOpen] = useState(false);
+  const [cancelAfterKitchenError, setCancelAfterKitchenError] = useState("");
+  const [cancelSelection, setCancelSelection] = useState(null);
+  const cancelableLines = useMemo(
+    () =>
+      (loadedOrder?.lines ?? [])
+        .filter((line) => Number(line.quantity) > 0 && (!isOpenCheck || line.roundNumber != null))
+        .slice()
+        .sort((a, b) => a.lineNumber - b.lineNumber),
+    [loadedOrder, isOpenCheck],
+  );
+  const cancelPreviewEnabled = cancelAfterKitchenOpen && !(Array.isArray(cancelSelection) && cancelSelection.length === 0);
+  const cancelPreviewQuery = useCancelAfterKitchenPreview(openCheckScope, loadedOrder?.draftVersion, cancelSelection, cancelPreviewEnabled);
+  const cancelReasonsQuery = usePosVoidReasons(currentCompanyId, currentBranchId, cancelAfterKitchenOpen);
+  const cancelApproversQuery = useVoidApprovers(currentCompanyId, currentBranchId, cancelAfterKitchenOpen);
+
+  const submitCancelAfterKitchen = async (values) => {
+    if (!loadedOrder) return;
+    setCancelAfterKitchenError("");
+    try {
+      const result = await cancelAfterKitchenMutation.mutateAsync({
+        ...values,
+        expectedDraftVersion: loadedOrder.draftVersion,
+        posTerminalId: currentPosTerminalId || null,
+        posShiftId: openShiftId,
+      });
+      setCancelAfterKitchenOpen(false);
+      setCancelSelection(null);
+      invalidateRestaurantSeating(currentCompanyId, currentBranchId);
+      refreshPaymentState();
+      const money = formatMoney(result.refundedAmount, settlementCurrencyCode, settlementMinorUnitDigits);
+      const parts = [
+        result.orderCancelled ? t("pos.cak.doneCancelled") : result.orderClosed ? t("pos.cak.doneClosed") : t("pos.cak.done"),
+        result.refundedAmount > 0 ? t("pos.cak.doneRefund", { amount: money }) : "",
+        result.creditNoteNumber ? t("pos.cak.doneCreditNote", { number: result.creditNoteNumber }) : "",
+      ].filter(Boolean);
+      notify(parts.join(" · "), "success");
+      if (result.kitchenSlipWarning) {
+        // Never silent (owner decision): the cancel went through, but the kitchen did not get the slip.
+        notify(`${t("pos.openCheck.slipNotPrinted")}${result.kitchenSlipNotPrintedStations?.length ? ` (${result.kitchenSlipNotPrintedStations.join("، ")})` : ""}`);
+      }
+    } catch (error) {
+      if (error?.code === "SalesOrder.DraftVersionConflict") draftDetailsQuery.refetch();
+      setCancelAfterKitchenError(openCheckErrorText(error, t));
     }
   };
 
@@ -1514,8 +1570,13 @@ export default function POSPage() {
     }
   };
   const openLifecycleModal = (action) => {
+    if (action === "preparedVoid") {
+      setCancelAfterKitchenError("");
+      setCancelAfterKitchenOpen(true);
+      return;
+    }
     setLifecycleDraft({ action, reason: "" });
-    setModal(action === "preparedVoid" ? "preparedVoidOrder" : "cancelOrder");
+    setModal("cancelOrder");
   };
   const runLifecycleAction = async () => {
     if (!lifecycleDraft || !draftSalesOrderId) return;
@@ -1527,13 +1588,8 @@ export default function POSPage() {
     }
 
     try {
-      if (lifecycleDraft.action === "preparedVoid") {
-        await voidPreparedSalesOrderMutation.mutateAsync({ reason });
-        notify("Prepared order voided.", "success");
-      } else {
-        await cancelSalesOrderMutation.mutateAsync({ reason });
-        notify("Sales order cancelled.", "success");
-      }
+      await cancelSalesOrderMutation.mutateAsync({ reason });
+      notify("Sales order cancelled.", "success");
 
       setLifecycleDraft(null);
       setModal(null);
@@ -3357,8 +3413,32 @@ export default function POSPage() {
           runLifecycleAction={runLifecycleAction}
         />
 
+        {cancelAfterKitchenOpen && loadedOrder && (
+          <CancelAfterKitchenDialog
+            lines={cancelableLines}
+            reasons={cancelReasonsQuery.data}
+            approvers={cancelApproversQuery.data}
+            isLoading={cancelReasonsQuery.isLoading || cancelApproversQuery.isLoading}
+            preview={cancelPreviewQuery.data}
+            isPreviewing={cancelPreviewQuery.isFetching}
+            previewError={cancelPreviewQuery.error ? openCheckErrorText(cancelPreviewQuery.error, t) : ""}
+            hasOpenShift={Boolean(openShiftId)}
+            formatAmount={(amount) => formatMoney(amount, settlementCurrencyCode, settlementMinorUnitDigits)}
+            isSubmitting={cancelAfterKitchenMutation.isPending}
+            error={cancelAfterKitchenError}
+            onSelectionChange={setCancelSelection}
+            onSubmit={submitCancelAfterKitchen}
+            onClose={() => {
+              setCancelAfterKitchenOpen(false);
+              setCancelSelection(null);
+              setCancelAfterKitchenError("");
+            }}
+          />
+        )}
+
         {voidTarget && (
           <VoidSentLineDialog
+
             line={voidTarget}
             reasons={voidReasonsQuery.data}
             approvers={voidApproversQuery.data}

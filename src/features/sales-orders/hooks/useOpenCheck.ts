@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelAfterKitchen,
+  previewCancelAfterKitchen,
+  type CancelAfterKitchenLine,
+  type CancelAfterKitchenRequest,
   createVoidReason,
+
   getPosVoidReasons,
   getVoidReasonSettings,
   updateVoidReason,
@@ -87,5 +92,34 @@ export function useVoidApprovers(companyId: string | null | undefined, branchId:
     queryFn: () => getVoidApprovers(companyId as string, branchId as string),
     enabled: Boolean(companyId) && Boolean(branchId) && enabled,
     staleTime: 60_000,
+  });
+}
+
+// Bug 5: the summary before the manager confirms (what goes back and how), asked again whenever the selection changes. Saves nothing.
+export function useCancelAfterKitchenPreview(
+  scope: Scope,
+  expectedDraftVersion: number | null | undefined,
+  lines: CancelAfterKitchenLine[] | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["sales-orders", "cancel-after-kitchen-preview", scope.companyId, scope.branchId, scope.salesOrderId, expectedDraftVersion, lines],
+    queryFn: () =>
+      previewCancelAfterKitchen(scope.companyId as string, scope.branchId as string, scope.salesOrderId as string, {
+        expectedDraftVersion: expectedDraftVersion as number,
+        lines,
+      }),
+    enabled: Boolean(scope.companyId && scope.branchId && scope.salesOrderId) && expectedDraftVersion != null && enabled,
+    retry: false,
+    staleTime: 0,
+  });
+}
+
+export function useCancelAfterKitchen(scope: Scope) {
+  const refresh = useRefreshOrder(scope);
+  return useMutation({
+    mutationFn: (payload: CancelAfterKitchenRequest) =>
+      cancelAfterKitchen(scope.companyId as string, scope.branchId as string, scope.salesOrderId as string, payload),
+    onSuccess: refresh,
   });
 }

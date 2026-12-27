@@ -135,3 +135,58 @@ export async function printGuestCheck(
   );
   return response.data;
 }
+
+// Bug 5: "إلغاء بعد ما المطبخ بدأ" -- the selected items (lines null = everything still on the order), a void reason, a manager's PIN.
+// A paid order gets its extra back by the same methods (cash from this device's open shift); an invoiced one gets a credit note too.
+export type CancelAfterKitchenLine = { salesOrderLineId: string; quantity: number };
+
+export type CancelAfterKitchenPreviewRequest = { expectedDraftVersion: number; lines: CancelAfterKitchenLine[] | null };
+
+export type CancelAfterKitchenRefund = { salesOrderPaymentId: string; methodName: string; methodKind: string; amount: number };
+
+export type CancelAfterKitchenPreview = {
+  invoiced: boolean;
+  refundAmount: number;
+  refunds: CancelAfterKitchenRefund[];
+  requiresOpenShift: boolean;
+  managerNeedsRefundRight: boolean;
+  orderCancelled: boolean;
+  orderClosed: boolean;
+  payableAmount: number;
+};
+
+export type CancelAfterKitchenRequest = CancelAfterKitchenPreviewRequest & {
+  voidReasonId: string;
+  note: string | null;
+  managerMembershipId: string;
+  managerPin: string;
+  posTerminalId: string | null;
+  posShiftId: string | null;
+};
+
+export type CancelAfterKitchenResponse = {
+  salesOrderId: string;
+  status: string;
+  orderCancelled: boolean;
+  payableAmount: number;
+  draftVersion: number;
+  lines: { salesOrderLineVoidId: string; salesOrderLineId: string; voidedQuantity: number; remainingQuantity: number; stockAction: string }[];
+  tableRelease: string | null;
+  kitchenSlipWarning: string | null;
+  kitchenSlipNotPrintedStations: string[];
+  refundedAmount: number;
+  refunds: (CancelAfterKitchenRefund & { salesOrderPaymentRefundId: string })[];
+  creditNoteId: string | null;
+  creditNoteNumber: string | null;
+  orderClosed: boolean;
+};
+
+export async function previewCancelAfterKitchen(companyId: string, branchId: string, salesOrderId: string, payload: CancelAfterKitchenPreviewRequest) {
+  const response = await httpClient.post<CancelAfterKitchenPreview>(`${salesOrdersBaseUrl(companyId, branchId)}/${salesOrderId}/cancel-after-kitchen/preview`, payload);
+  return response.data;
+}
+
+export async function cancelAfterKitchen(companyId: string, branchId: string, salesOrderId: string, payload: CancelAfterKitchenRequest) {
+  const response = await httpClient.post<CancelAfterKitchenResponse>(`${salesOrdersBaseUrl(companyId, branchId)}/${salesOrderId}/cancel-after-kitchen`, payload);
+  return response.data;
+}
