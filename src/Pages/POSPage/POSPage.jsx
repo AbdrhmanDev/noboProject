@@ -54,7 +54,7 @@ import {
   getSalesOrderDetails,
 } from "../../features/sales-orders/api/draftSalesOrdersApi";
 import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
-import { FEATURE_SCALE_BRIDGE, FEATURE_SCALE_SIMULATOR, FEATURE_TABLE_MERGE } from "../../features/feature-flags/constants/featureCodes";
+import { FEATURE_POS_Z_REPORT, FEATURE_SCALE_BRIDGE, FEATURE_SCALE_SIMULATOR, FEATURE_TABLE_MERGE } from "../../features/feature-flags/constants/featureCodes";
 import { useDraftLineEditor } from "../../features/pos/hooks/useDraftLineEditor";
 import {
   useActivePaymentMethods,
@@ -82,6 +82,7 @@ import { PaymentStep } from "../../features/pos/components/payment/PaymentStep";
 import { CompleteStep } from "../../features/pos/components/payment/CompleteStep";
 import { ShiftDialogs } from "../../features/pos/components/shift/ShiftDialogs";
 import { ShiftReportDialog } from "../../features/pos/components/shift/ShiftReportDialog";
+import { PosShiftReport } from "../../features/pos/components/shift/PosShiftReport";
 import { PosMiscDialogs } from "../../features/pos/components/PosMiscDialogs";
 import { NumericKeypadModal } from "../../features/pos/components/keypad/NumericKeypadModal";
 import { ScaleSimulatorPanel } from "../../features/pos/components/scale/ScaleSimulatorPanel";
@@ -212,6 +213,8 @@ export default function POSPage() {
   const tableMergeEnabled = useFeature(FEATURE_TABLE_MERGE).enabled;
   const scaleBridgeEnabled = useFeature(FEATURE_SCALE_BRIDGE).enabled;
   const scaleSimulatorEnabled = useFeature(FEATURE_SCALE_SIMULATOR).enabled;
+  // The new X/Z report + thermal print (pos.zReport); off = the shift report as before. The Z number is recorded at close either way.
+  const zReportEnabled = useFeature(FEATURE_POS_Z_REPORT).enabled;
   const queryClient = useQueryClient();
   const { t } = useI18n();
   const { status, session, logout } = useAuth();
@@ -554,6 +557,8 @@ export default function POSPage() {
   const [countedCashInput, setCountedCashInput] = useState("");
   const [closingNoteInput, setClosingNoteInput] = useState("");
   const [lastClosedShift, setLastClosedShift] = useState(null);
+  // The shift whose Z report is shown (and printed once) right after it was closed.
+  const [zReportShiftId, setZReportShiftId] = useState(null);
   const [selectedLineId, setSelectedLineId] = useState(null);
   const [quantityKeypadTarget, setQuantityKeypadTarget] = useState(null);
   const searchInputRef = useRef(null);
@@ -1722,6 +1727,10 @@ export default function POSPage() {
       startNewOrder();
       await openShiftQuery.refetch();
       notify("POS shift closed.", "success");
+      if (zReportEnabled) {
+        setZReportShiftId(result.posShiftId);
+        setModal("zReport");
+      }
     } catch (error) {
       handleCloseShiftError(error);
     }
@@ -3531,12 +3540,25 @@ export default function POSPage() {
         )}
 
         {modal === "shiftReport" && openShiftQuery.data && (
-          <ShiftReportDialog
+          <PosShiftReport
             shift={openShiftQuery.data}
             companyId={currentCompanyId}
             branchId={currentBranchId}
             cashierName={currentCashierName}
             onClose={() => setModal(null)}
+          />
+        )}
+
+        {modal === "zReport" && zReportShiftId && zReportEnabled && (
+          <ShiftReportDialog
+            posShiftId={zReportShiftId}
+            companyId={currentCompanyId}
+            branchId={currentBranchId}
+            autoPrint
+            onClose={() => {
+              setModal(null);
+              setZReportShiftId(null);
+            }}
           />
         )}
 

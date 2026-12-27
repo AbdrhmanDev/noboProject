@@ -1,5 +1,6 @@
 import { httpClient } from "../../../shared/api/httpClient";
 import type { ApiError } from "../../../shared/api/apiError";
+import type { RenderedDocument } from "../../invoice-templates/types/invoiceTemplate.types";
 import type {
   ClosePosShiftRequest,
   ClosePosShiftResponse,
@@ -225,5 +226,52 @@ export type PosPrintingStatus = {
 
 export async function getPosPrintingStatus(companyId: string, branchId: string) {
   const response = await httpClient.get<PosPrintingStatus>(`/api/companies/${companyId}/branches/${branchId}/pos/printing-status`);
+  return response.data;
+}
+
+// Z report (owner decisions 2026-12-27): the shift report exactly as the receipt printer gets it -- X (no number) while the shift is open,
+// Z once it is closed. The screen and the browser's 80 mm print show this same document.
+export type PosZReportDocument = {
+  posShiftId: string;
+  status: "Open" | "Closed";
+  zReportNumber: number | null;
+  document: RenderedDocument;
+};
+
+export async function getPosZReport(companyId: string, branchId: string, posShiftId: string, language: string) {
+  const response = await httpClient.get<PosZReportDocument>(
+    `/api/companies/${companyId}/branches/${branchId}/pos/shifts/${posShiftId}/z-report`,
+    { params: { language } },
+  );
+  return response.data;
+}
+
+export type PrintPosZReportResponse = {
+  printJobId: string;
+  posShiftId: string;
+  deviceId: string;
+  status: string;
+  createdAtUtc: string;
+  wasAlreadyProcessed: boolean;
+};
+
+function zReportPrintKey() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return `zreport-${crypto.randomUUID()}`;
+  return `zreport-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+// Each press is a new print (a new key). Refused with PrintJob.EdgeAgentUpdateRequired / PrintJob.EdgeAgentOffline / no printer: the POS then
+// prints the same document from the browser.
+export async function printPosZReport(
+  companyId: string,
+  branchId: string,
+  posShiftId: string,
+  options: { deviceId?: string | null; language: string },
+) {
+  const response = await httpClient.post<PrintPosZReportResponse>(
+    `/api/companies/${companyId}/branches/${branchId}/pos/shifts/${posShiftId}/z-report/print`,
+    { deviceId: options.deviceId ?? null, language: options.language },
+    { headers: { "Idempotency-Key": zReportPrintKey() } },
+  );
   return response.data;
 }

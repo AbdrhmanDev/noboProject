@@ -10,6 +10,22 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Z report (2026-12-27)
+    "pos.zReport.titleZ": "تقرير Z رقم {number}",
+    "pos.zReport.titleX": "تقرير X (مؤقت)",
+    "pos.zReport.loading": "جاري تحميل التقرير...",
+    "pos.zReport.loadError": "تعذر تحميل التقرير.",
+    "pos.zReport.sent": "اتبعت التقرير لطابعة الإيصالات.",
+    "pos.zReport.print": "طباعة",
+    "pos.zReport.printing": "جاري الإرسال...",
+    "pos.zReport.printBrowser": "طباعة من المتصفح",
+    "pos.zReport.close": "إغلاق",
+    "pos.zReport.fallback.updateAgent": "برنامج الطباعة قديم (محتاج 1.0.9.0)، فاتطبع من المتصفح.",
+    "pos.zReport.fallback.offline": "برنامج الطباعة مش متصل، فاتطبع من المتصفح.",
+    "pos.zReport.fallback.noPrinter": "مفيش طابعة إيصالات متظبطة للجهاز ده، فاتطبع من المتصفح.",
+    "pos.zReport.fallback.generic": "تعذر الإرسال للطابعة، فاتطبع من المتصفح.",
+    "posShiftHistory.action.zReport": "تقرير Z",
+    "posShiftHistory.action.zReportNumbered": "تقرير Z رقم {number}",
     // Item refunds use the void reasons (owner decision 2026-12-27)
     "pos.cak.errors.alreadyRefunded": "الأصناف دي اترجعت بالفعل.",
     "pos.cak.errors.awaitingRefundApproval": "الأصناف دي عليها مرتجع مستني موافقة المدير.",
@@ -5400,6 +5416,22 @@ export const translations = {
   },
 
   en: {
+    // Z report (2026-12-27)
+    "pos.zReport.titleZ": "Z report No. {number}",
+    "pos.zReport.titleX": "X report (interim)",
+    "pos.zReport.loading": "Loading the report...",
+    "pos.zReport.loadError": "Could not load the report.",
+    "pos.zReport.sent": "The report was sent to the receipt printer.",
+    "pos.zReport.print": "Print",
+    "pos.zReport.printing": "Sending...",
+    "pos.zReport.printBrowser": "Print from browser",
+    "pos.zReport.close": "Close",
+    "pos.zReport.fallback.updateAgent": "The print agent is too old (1.0.9.0 needed), so it was printed from the browser.",
+    "pos.zReport.fallback.offline": "The print agent is offline, so it was printed from the browser.",
+    "pos.zReport.fallback.noPrinter": "No receipt printer is set up for this device, so it was printed from the browser.",
+    "pos.zReport.fallback.generic": "Could not send to the printer, so it was printed from the browser.",
+    "posShiftHistory.action.zReport": "Z report",
+    "posShiftHistory.action.zReportNumbered": "Z report No. {number}",
     // Item refunds use the void reasons (owner decision 2026-12-27)
     "pos.cak.errors.alreadyRefunded": "These items were already refunded.",
     "pos.cak.errors.awaitingRefundApproval": "These items are on a refund waiting for a manager's approval.",
@@ -10760,6 +10792,22 @@ export const translations = {
   },
 
   es: {
+    // Z report (2026-12-27)
+    "pos.zReport.titleZ": "Informe Z n.º {number}",
+    "pos.zReport.titleX": "Informe X (provisional)",
+    "pos.zReport.loading": "Cargando el informe...",
+    "pos.zReport.loadError": "No se pudo cargar el informe.",
+    "pos.zReport.sent": "El informe se envió a la impresora de recibos.",
+    "pos.zReport.print": "Imprimir",
+    "pos.zReport.printing": "Enviando...",
+    "pos.zReport.printBrowser": "Imprimir desde el navegador",
+    "pos.zReport.close": "Cerrar",
+    "pos.zReport.fallback.updateAgent": "El agente de impresión es antiguo (se necesita 1.0.9.0); se imprimió desde el navegador.",
+    "pos.zReport.fallback.offline": "El agente de impresión está desconectado; se imprimió desde el navegador.",
+    "pos.zReport.fallback.noPrinter": "No hay impresora de recibos para este dispositivo; se imprimió desde el navegador.",
+    "pos.zReport.fallback.generic": "No se pudo enviar a la impresora; se imprimió desde el navegador.",
+    "posShiftHistory.action.zReport": "Informe Z",
+    "posShiftHistory.action.zReportNumbered": "Informe Z n.º {number}",
     // Item refunds use the void reasons (owner decision 2026-12-27)
     "pos.cak.errors.alreadyRefunded": "Estos productos ya se reembolsaron.",
     "pos.cak.errors.awaitingRefundApproval": "Estos productos están en un reembolso pendiente de aprobación.",
@@ -15013,6 +15061,22 @@ export const translations = {
   },
 
   de: {
+    // Z report (2026-12-27)
+    "pos.zReport.titleZ": "Z-Bericht Nr. {number}",
+    "pos.zReport.titleX": "X-Bericht (vorläufig)",
+    "pos.zReport.loading": "Bericht wird geladen...",
+    "pos.zReport.loadError": "Der Bericht konnte nicht geladen werden.",
+    "pos.zReport.sent": "Der Bericht wurde an den Belegdrucker gesendet.",
+    "pos.zReport.print": "Drucken",
+    "pos.zReport.printing": "Wird gesendet...",
+    "pos.zReport.printBrowser": "Im Browser drucken",
+    "pos.zReport.close": "Schließen",
+    "pos.zReport.fallback.updateAgent": "Der Druckagent ist zu alt (1.0.9.0 nötig), daher wurde im Browser gedruckt.",
+    "pos.zReport.fallback.offline": "Der Druckagent ist offline, daher wurde im Browser gedruckt.",
+    "pos.zReport.fallback.noPrinter": "Für dieses Gerät ist kein Belegdrucker eingerichtet, daher wurde im Browser gedruckt.",
+    "pos.zReport.fallback.generic": "Senden an den Drucker fehlgeschlagen, daher wurde im Browser gedruckt.",
+    "posShiftHistory.action.zReport": "Z-Bericht",
+    "posShiftHistory.action.zReportNumbered": "Z-Bericht Nr. {number}",
     // Item refunds use the void reasons (owner decision 2026-12-27)
     "pos.cak.errors.alreadyRefunded": "Diese Artikel wurden bereits erstattet.",
     "pos.cak.errors.awaitingRefundApproval": "Diese Artikel sind in einer Erstattung, die auf Freigabe wartet.",

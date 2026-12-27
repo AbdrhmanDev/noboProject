@@ -23,6 +23,9 @@ import {
   usePosTerminals,
 } from "../../features/pos/hooks/usePosTerminals";
 import { POS_VIEW_PERMISSION } from "../../features/authorization/constants/applicationPermissions";
+import { ShiftReportDialog } from "../../features/pos/components/shift/ShiftReportDialog";
+import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
+import { FEATURE_POS_Z_REPORT } from "../../features/feature-flags/constants/featureCodes";
 
 const PAGE_SIZE = 25;
 
@@ -149,7 +152,7 @@ function ShiftRow({ shift, selected, onSelect }) {
   );
 }
 
-function DetailsPanel({ query }) {
+function DetailsPanel({ query, onOpenZReport }) {
   const { t } = useI18n();
   if (query.isLoading) return <LoadingState label={t("posShiftHistory.loadingDetails")} />;
   if (query.isError) {
@@ -187,9 +190,24 @@ function DetailsPanel({ query }) {
             {shift.terminalCode} · {shift.terminalName}
           </h2>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusTone(shift.status)}`}>
-          {statusLabel(shift.status, t)}
-        </span>
+        <div className="flex items-center gap-2">
+          {shift.status === "Closed" && onOpenZReport && (
+            <button
+              type="button"
+              onClick={() => onOpenZReport(shift.posShiftId)}
+              data-testid="z-report-reprint"
+              className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.035] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/[0.08]"
+            >
+              <ReceiptText size={14} />
+              {shift.zReport?.number
+                ? t("posShiftHistory.action.zReportNumbered", { number: String(shift.zReport.number).padStart(6, "0") })
+                : t("posShiftHistory.action.zReport")}
+            </button>
+          )}
+          <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusTone(shift.status)}`}>
+            {statusLabel(shift.status, t)}
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -300,6 +318,9 @@ export default function POSShiftHistoryPage() {
   const [openedFrom, setOpenedFrom] = useState("");
   const [openedTo, setOpenedTo] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
+  const [zReportShiftId, setZReportShiftId] = useState(null);
+  // Reprint of a closed Z only with pos.zReport; off = the history page as before.
+  const zReportEnabled = useFeature(FEATURE_POS_Z_REPORT).enabled;
 
   const permissionQuery = useHasPermission(currentCompanyId, POS_VIEW_PERMISSION);
   const canQuery =
@@ -505,9 +526,17 @@ export default function POSShiftHistoryPage() {
                 )}
               </section>
 
-              <DetailsPanel query={detailsQuery} />
+              <DetailsPanel query={detailsQuery} onOpenZReport={zReportEnabled ? setZReportShiftId : null} />
             </div>
           </>
+        )}
+        {zReportShiftId && zReportEnabled && (
+          <ShiftReportDialog
+            posShiftId={zReportShiftId}
+            companyId={currentCompanyId}
+            branchId={currentBranchId}
+            onClose={() => setZReportShiftId(null)}
+          />
         )}
       </main>
     </AppLayout>

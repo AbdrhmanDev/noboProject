@@ -104,6 +104,10 @@ export type OpenPosShift = {
   paymentMethods: PosShiftPaymentMethodSettlement[];
   // Only on GET /pos/shifts/{id} (not the open-shift call): the shift's item voids and the dine-in checks still open at its close (or now).
   openCheck?: PosShiftOpenCheckSummary | null;
+  // Z/X report summary (header + sales); number is set only once the shift is closed.
+  zReport?: { number: number | null; sales?: Record<string, unknown> } | null;
+  // For everyone: the orders invoiced on this shift only.
+  shiftOrderCount?: number | null;
 };
 
 export type PosShiftVoidReasonTotal = { voidReasonId: string; reasonName: string; count: number; amount: number };
@@ -161,6 +165,8 @@ export type ClosePosShiftResponse = {
   closedByUserId: string;
   closedAtUtc: string;
   wasAlreadyClosed: boolean;
+  // The Z report number given at close (per branch, never reused).
+  zReportNumber?: number | null;
 };
 
 export type PosShiftStatus = "Open" | "Closed";

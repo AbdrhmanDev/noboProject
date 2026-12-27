@@ -5,6 +5,8 @@ import {
   getPosShifts,
   getPosTerminalDetails,
   getPosTerminals,
+  getPosZReport,
+  printPosZReport,
   updatePosTerminal,
 } from "../api/posApi";
 import type {
@@ -32,6 +34,8 @@ export const posQueryKeys = {
   ) => ["pos", "shifts", companyId, branchId, filters] as const,
   shiftDetails: (companyId: string, branchId: string, posShiftId: string) =>
     ["pos", "shift", companyId, branchId, posShiftId] as const,
+  zReport: (companyId: string, branchId: string, posShiftId: string, language: string) =>
+    ["pos", "z-report", companyId, branchId, posShiftId, language] as const,
 };
 
 export function isTerminalEnterable(status: string) {
@@ -106,6 +110,34 @@ export function usePosShiftDetails(
         posShiftId as string,
       ),
     enabled: Boolean(companyId) && Boolean(branchId) && Boolean(posShiftId) && enabled,
+  });
+}
+
+// Z report (owner decisions 2026-12-27): the shift report as the printer gets it. Always fresh: an open shift's X report changes with
+// every sale, and a reprint prints its own print time.
+export function usePosZReport(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+  posShiftId: string | null | undefined,
+  language: string,
+) {
+  return useQuery({
+    queryKey: posQueryKeys.zReport(companyId || "", branchId || "", posShiftId || "", language),
+    queryFn: () => getPosZReport(companyId as string, branchId as string, posShiftId as string, language),
+    enabled: Boolean(companyId) && Boolean(branchId) && Boolean(posShiftId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function usePrintPosZReport(
+  companyId: string | null | undefined,
+  branchId: string | null | undefined,
+  posShiftId: string | null | undefined,
+) {
+  return useMutation({
+    mutationFn: (options: { deviceId?: string | null; language: string }) =>
+      printPosZReport(companyId as string, branchId as string, posShiftId as string, options),
   });
 }
 

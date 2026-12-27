@@ -1,75 +1,99 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ details: null, detailsArgs: null }));
+const state = vi.hoisted(() => ({ report: null, reportArgs: null, printArgs: null, printImpl: null, browserPrints: [] }));
 
-vi.mock("../../../sales/hooks/useSalesOrders", () => ({ useSalesOverview: () => ({ data: { orderCount: 4 }, isLoading: false, isError: false }) }));
+vi.mock("../../../../i18n/I18nContext", () => ({
+  useI18n: () => ({ lang: "ar", t: (key, params) => (params ? `${key}|${Object.values(params).join(",")}` : key) }),
+}));
 vi.mock("../../hooks/usePosTerminals", () => ({
-  usePosShiftDetails: (...args) => {
-    state.detailsArgs = args;
-    return { data: state.details, isLoading: false, isError: false };
+  usePosZReport: (...args) => {
+    state.reportArgs = args;
+    return { data: state.report, isLoading: false, isError: false };
+  },
+  usePrintPosZReport: (...args) => {
+    state.printArgs = args;
+    return { isPending: false, mutateAsync: (body) => state.printImpl(body) };
   },
 }));
-vi.mock("../PosModal", () => ({ PosModal: ({ children }) => <div>{children}</div> }));
+vi.mock("../../utils/printRenderedDocument80mm", () => ({
+  printRenderedDocument80mm: (document, title) => state.browserPrints.push({ document, title }),
+}));
+vi.mock("../../../invoice-templates/components/RenderedDocumentPreview", () => ({
+  RenderedDocumentPreview: ({ document }) => <div>{document.marker}</div>,
+}));
+vi.mock("../PosModal", () => ({ PosModal: ({ title, children }) => <div><h2>{title}</h2>{children}</div> }));
 
 import { ShiftReportDialog } from "./ShiftReportDialog";
 
 afterEach(() => {
   cleanup();
-  state.details = null;
+  state.report = null;
+  state.printImpl = null;
+  state.browserPrints = [];
 });
 
-const shift = {
-  posShiftId: "s1",
-  terminalName: "POS 1",
-  terminalCode: "POS1",
-  openedAtUtc: "2026-12-25T08:00:00Z",
-  currencyCode: "SAR",
-  currencyMinorUnitDigits: 2,
-  openingFloatAmount: 100,
-  cashPaymentsAmount: 50,
-  cashRefundsAmount: 0,
-  cashInAmount: 0,
-  cashOutAmount: 0,
-  expectedCashAmount: 150,
-  paymentMethods: [],
-};
+const closed = { posShiftId: "s1", status: "Closed", zReportNumber: 7, document: { marker: "Z-DOC" } };
+const open = { posShiftId: "s1", status: "Open", zReportNumber: null, document: { marker: "X-DOC" } };
 
-describe("Z report", () => {
-  it("reads the shift details and shows the shift's voids (count, value, per reason) and the checks still open", () => {
-    state.details = {
-      ...shift,
-      openCheck: {
-        voidCount: 3,
-        voidAmount: 27.5,
-        openCheckCount: 2,
-        openCheckAmount: 75,
-        voidsByReason: [
-          { voidReasonId: "r1", reasonName: "اتحرق", count: 2, amount: 20 },
-          { voidReasonId: "r2", reasonName: "العميل غيّر رأيه", count: 1, amount: 7.5 },
-        ],
-        openChecks: [
-          { salesOrderId: "o1", orderNumber: 101, dailyOrderNumber: 12, tableCode: "T2", payableAmount: 45, confirmedAtUtc: null },
-          { salesOrderId: "o2", orderNumber: 102, dailyOrderNumber: null, tableCode: null, payableAmount: 30, confirmedAtUtc: null },
-        ],
-      },
-    };
-    render(<ShiftReportDialog shift={shift} companyId="c1" branchId="b1" cashierName="Ali" onClose={() => {}} />);
+describe("Z / X report dialog", () => {
+  it("shows the server's document, titled with the padded Z number of a closed shift", () => {
+    state.report = closed;
+    render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" onClose={() => {}} />);
 
-    expect(state.detailsArgs).toEqual(["c1", "b1", "s1"]);
-    const voids = within(screen.getByRole("region", { name: "إلغاء الأصناف" }));
-    expect(voids.getByText("3")).toBeTruthy();
-    expect(voids.getByText("اتحرق (2)")).toBeTruthy();
-    expect(voids.getByText("العميل غيّر رأيه (1)")).toBeTruthy();
-    const open = within(screen.getByRole("region", { name: "حسابات لسه مفتوحة" }));
-    expect(open.getByText("2")).toBeTruthy();
-    expect(open.getByText("ترابيزة T2 · #12")).toBeTruthy();
-    expect(open.getByText("— · 102")).toBeTruthy();
+    expect(state.reportArgs).toEqual(["c1", "b1", "s1", "ar"]);
+    expect(screen.getByRole("heading").textContent).toBe("pos.zReport.titleZ|000007");
+    expect(screen.getByTestId("z-report-paper").textContent).toBe("Z-DOC");
   });
 
-  it("shows no open-check part while the shift details have none", () => {
-    render(<ShiftReportDialog shift={shift} companyId="c1" branchId="b1" cashierName="Ali" onClose={() => {}} />);
-    expect(screen.queryByTestId("shift-open-check")).toBeNull();
-    expect(screen.getByText("عدد الأوردرات")).toBeTruthy();
+  it("titles an open shift as an interim X report", () => {
+    state.report = open;
+    render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" onClose={() => {}} />);
+    expect(screen.getByRole("heading").textContent).toBe("pos.zReport.titleX");
+  });
+
+  it("sends it to the receipt printer through the agent", async () => {
+    state.report = closed;
+    state.printImpl = vi.fn().mockResolvedValue({ printJobId: "j1" });
+    render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" onClose={() => {}} />);
+
+    fireEvent.click(screen.getByText("pos.zReport.print"));
+    await waitFor(() => expect(screen.getByTestId("z-print-status").textContent).toBe("pos.zReport.sent"));
+    expect(state.printImpl).toHaveBeenCalledWith({ language: "ar" });
+    expect(state.browserPrints).toHaveLength(0);
+  });
+
+  it.each([
+    ["PrintJob.EdgeAgentUpdateRequired", "pos.zReport.fallback.updateAgent"],
+    ["PrintJob.EdgeAgentOffline", "pos.zReport.fallback.offline"],
+    ["PrintJob.NoPrinterAvailable", "pos.zReport.fallback.noPrinter"],
+    ["Something.Else", "pos.zReport.fallback.generic"],
+  ])("falls back to the browser 80 mm print on %s", async (code, message) => {
+    state.report = closed;
+    state.printImpl = () => Promise.reject(Object.assign(new Error("x"), { code }));
+    render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" onClose={() => {}} />);
+
+    fireEvent.click(screen.getByText("pos.zReport.print"));
+    await waitFor(() => expect(screen.getByTestId("z-print-status").textContent).toBe(message));
+    expect(state.browserPrints).toEqual([{ document: closed.document, title: "pos.zReport.titleZ|000007" }]);
+  });
+
+  it("prints once by itself when opened right after the close", async () => {
+    state.report = closed;
+    state.printImpl = vi.fn().mockResolvedValue({ printJobId: "j1" });
+    const { rerender } = render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" autoPrint onClose={() => {}} />);
+    await waitFor(() => expect(state.printImpl).toHaveBeenCalledTimes(1));
+    rerender(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" autoPrint onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("z-print-status")).toBeTruthy());
+    expect(state.printImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("prints from the browser on request without calling the agent", () => {
+    state.report = open;
+    state.printImpl = vi.fn();
+    render(<ShiftReportDialog posShiftId="s1" companyId="c1" branchId="b1" onClose={() => {}} />);
+    fireEvent.click(screen.getByText("pos.zReport.printBrowser"));
+    expect(state.browserPrints).toHaveLength(1);
+    expect(state.printImpl).not.toHaveBeenCalled();
   });
 });
