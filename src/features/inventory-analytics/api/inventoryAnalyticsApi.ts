@@ -288,3 +288,158 @@ export function useMaxFoodCostMutation(companyId?: string | null) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory-analytics", companyId || ""] }),
   });
 }
+
+// ---- Inventory Phase 4.4: COGS, days on hand, dead / slow stock (GET /api/companies/{c}/inventory/analytics/...?branch=&location=) ----
+// No branch = the whole company (the owner or a member with every branch); a location needs its branch.
+
+export type StockScopeParams = { branchId: string | null; locationId: string | null };
+
+export type CogsColumns = {
+  opening: number;
+  receipts: number;
+  revaluation: number;
+  transfersIn: number;
+  transfersOut: number;
+  closing: number;
+  sold: number;
+  refundWaste: number;
+  voidWaste: number;
+  wasteDocuments: number;
+  transitLoss: number;
+  countVariance: number;
+  manualAdjustments: number;
+  totalWithLosses: number;
+  difference: number;
+};
+
+export type CogsItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  openingQuantity: number;
+  closingQuantity: number;
+  values: CogsColumns;
+  costMissing: boolean;
+};
+
+export type CogsLocation = { inventoryLocationId: string; code: string; name: string; branchId: string; branchName: string; values: CogsColumns; costMissing: boolean };
+
+export type CogsFoodCostCheck = {
+  netSales: number;
+  foodCostNetCost: number;
+  foodCostRefundWaste: number;
+  foodCostVoidWaste: number;
+  foodCostOtherWaste: number;
+  soldDifference: number;
+  refundWasteDifference: number;
+  voidWasteDifference: number;
+  otherWasteDifference: number;
+  cogsPercent: number | null;
+};
+
+export type CogsReport = {
+  fromDay: string;
+  toDay: string;
+  timeZone: string;
+  scope: "Company" | "Branch" | "Location";
+  branchId: string | null;
+  inventoryLocationId: string | null;
+  totals: CogsColumns;
+  costMissing: boolean;
+  uncostedLines: number;
+  locations: CogsLocation[];
+  items: CogsItem[];
+  foodCost: CogsFoodCostCheck | null;
+};
+
+export type DaysOnHandItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  quantity: number;
+  value: number;
+  usageQuantity: number;
+  averageDailyUsage: number | null;
+  daysOnHand: number | null;
+  lastUsedAtUtc: string | null;
+  costMissing: boolean;
+};
+
+export type DaysOnHandReport = { scope: string; branchId: string | null; inventoryLocationId: string | null; windowDays: number; asOfUtc: string; totalValue: number; items: DaysOnHandItem[] };
+
+export type SlowStockItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  status: "Dead" | "Slow";
+  quantity: number;
+  value: number;
+  usageQuantity: number;
+  daysOnHand: number | null;
+  lastUsedAtUtc: string | null;
+  daysSinceLastUse: number | null;
+  costMissing: boolean;
+};
+
+export type SlowStockReport = {
+  scope: string;
+  branchId: string | null;
+  inventoryLocationId: string | null;
+  deadDays: number;
+  slowDays: number;
+  asOfUtc: string;
+  deadCount: number;
+  deadValue: number;
+  slowCount: number;
+  slowValue: number;
+  items: SlowStockItem[];
+};
+
+const scopeParams = (scope: StockScopeParams) => ({
+  ...(scope.branchId ? { branch: scope.branchId } : {}),
+  ...(scope.branchId && scope.locationId ? { location: scope.locationId } : {}),
+});
+const companyAnalytics = (companyId: string) => `/api/companies/${companyId}/inventory/analytics`;
+const scopeKey = (scope: StockScopeParams) => `${scope.branchId || "company"}:${scope.locationId || ""}`;
+
+export const stockHealthApi = {
+  cogs: async (companyId: string, scope: StockScopeParams, from: string, to: string) =>
+    (await httpClient.get<CogsReport>(`${companyAnalytics(companyId)}/cogs`, { params: { ...scopeParams(scope), from, to } })).data,
+  daysOnHand: async (companyId: string, scope: StockScopeParams, days: number) =>
+    (await httpClient.get<DaysOnHandReport>(`${companyAnalytics(companyId)}/days-on-hand`, { params: { ...scopeParams(scope), days } })).data,
+  slowStock: async (companyId: string, scope: StockScopeParams, days: number, slowDays: number) =>
+    (await httpClient.get<SlowStockReport>(`${companyAnalytics(companyId)}/slow-stock`, { params: { ...scopeParams(scope), days, slowDays } })).data,
+};
+
+export const useCogs = (companyId: string | null | undefined, scope: StockScopeParams, from?: string, to?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "cogs", scopeKey(scope), from || "", to || ""],
+    queryFn: () => stockHealthApi.cogs(companyId as string, scope, from as string, to as string),
+    enabled: Boolean(companyId && from && to && enabled),
+    retry: false,
+  });
+
+export const useDaysOnHand = (companyId: string | null | undefined, scope: StockScopeParams, days: number, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "days-on-hand", scopeKey(scope), days],
+    queryFn: () => stockHealthApi.daysOnHand(companyId as string, scope, days),
+    enabled: Boolean(companyId && enabled),
+    retry: false,
+  });
+
+export const useSlowStock = (companyId: string | null | undefined, scope: StockScopeParams, days: number, slowDays: number, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "slow-stock", scopeKey(scope), days, slowDays],
+    queryFn: () => stockHealthApi.slowStock(companyId as string, scope, days, slowDays),
+    enabled: Boolean(companyId && enabled),
+    retry: false,
+  });

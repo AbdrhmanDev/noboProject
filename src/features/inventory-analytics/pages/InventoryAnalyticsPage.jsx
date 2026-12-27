@@ -10,6 +10,7 @@ import { presetRange, rangeError } from "../../kitchen-analytics/utils/analytics
 import { useMenuEngineering } from "../api/inventoryAnalyticsApi";
 import { AvtView } from "../components/AvtView";
 import { PricesView } from "../components/PricesView";
+import { CogsView, DaysOnHandView, SlowStockView } from "../components/StockHealthViews";
 import { initialTab } from "../utils/prices";
 import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, movement, variantLabel } from "../utils/menuEngineering";
 import { ROUTES } from "../../../utils/routes";
@@ -315,19 +316,22 @@ function MenuEngineeringView() {
   );
 }
 
-const VIEWS = ["menu", "avt", "prices"];
+const VIEWS = ["menu", "avt", "prices", "cogs", "coverage", "slow"];
+const VIEW_COMPONENTS = { avt: AvtView, prices: PricesView, cogs: CogsView, coverage: DaysOnHandView, slow: SlowStockView };
 
 /**
- * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical, 4.3 prices (?tab=prices opens it). Inventory.Analytics + flag inventory.analytics.
+ * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical, 4.3 prices (?tab=prices opens it), 4.4 COGS,
+ * days on hand, dead / slow stock. Inventory.Analytics + flag inventory.analytics.
  */
 export function InventoryAnalyticsPage() {
   const { t } = useI18n();
   const [view, setView] = useState(() => initialTab(VIEWS));
+  const View = VIEW_COMPONENTS[view] ?? MenuEngineeringView;
   return (
     <AppLayout activePath={ROUTES.INVENTORY_ANALYTICS} kit fill>
       <FillPage className="gap-3">
         <ControlPanel breadcrumbs={[{ label: t("inventoryAnalytics.title") }, { label: t(`inventoryAnalytics.${view}.title`) }]} />
-        <nav className="flex gap-1 border-b border-line" role="tablist">
+        <nav className="flex gap-1 overflow-x-auto border-b border-line" role="tablist">
           {VIEWS.map((value) => (
             <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)}
               className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-bold ${view === value ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}>
@@ -335,7 +339,7 @@ export function InventoryAnalyticsPage() {
             </button>
           ))}
         </nav>
-        {view === "menu" ? <MenuEngineeringView /> : view === "avt" ? <AvtView /> : <PricesView />}
+        <View />
       </FillPage>
     </AppLayout>
   );

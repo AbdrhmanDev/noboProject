@@ -32,3 +32,23 @@
   color: var(--nobo-ink);
   white-space: nowrap;
 }
+
+/* Inventory Phase 4.4: dead / slow stock status (text + colour, never colour alone). */
+.slow-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--nobo-line);
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.slow-badge[data-status="Dead"] {
+  color: var(--nobo-danger);
+  border-color: currentColor;
+}
+.slow-badge[data-status="Slow"] {
+  color: var(--nobo-warning);
+  border-color: currentColor;
+}
