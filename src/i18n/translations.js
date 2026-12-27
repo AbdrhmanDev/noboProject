@@ -1939,6 +1939,11 @@ export const translations = {
     "inventory.stock.showNegative": "عرضها",
     "inventory.tabs.refunds": "المرتجعات",
     "inventory.phase0.error": "تعذّر إتمام العملية",
+    // ---- voids report: waste counted in ----
+    "salesReports.voids.inWasteReport": "محسوب في تقرير الهدر",
+    "salesReports.voids.countedIn": "الهدر محسوب في",
+    "salesReports.voids.countedIn.voids": "تقرير الإلغاءات",
+    "salesReports.voids.countedIn.waste": "تقرير الهدر",
     // ---- POS printing banner ----
     "pos.printing.down": "الطباعة متوقفة: جهاز الطباعة مش متصل",
     "pos.printing.lastSeen": "{name} آخر اتصال من {minutes} دقيقة",
@@ -7283,6 +7288,11 @@ export const translations = {
     "inventory.stock.showNegative": "Show them",
     "inventory.tabs.refunds": "Refunds",
     "inventory.phase0.error": "Something went wrong",
+    // ---- voids report: waste counted in ----
+    "salesReports.voids.inWasteReport": "Counted in the waste report",
+    "salesReports.voids.countedIn": "Waste counted in",
+    "salesReports.voids.countedIn.voids": "Voids report",
+    "salesReports.voids.countedIn.waste": "Waste report",
     // ---- POS printing banner ----
     "pos.printing.down": "Printing is stopped: the printing device is not connected",
     "pos.printing.lastSeen": "{name} last seen {minutes} min ago",
@@ -12290,6 +12300,11 @@ export const translations = {
     "inventory.stock.showNegative": "Mostrarlos",
     "inventory.tabs.refunds": "Devoluciones",
     "inventory.phase0.error": "Algo salió mal",
+    // ---- voids report: waste counted in ----
+    "salesReports.voids.inWasteReport": "Contado en el informe de mermas",
+    "salesReports.voids.countedIn": "Merma contada en",
+    "salesReports.voids.countedIn.voids": "Informe de anulaciones",
+    "salesReports.voids.countedIn.waste": "Informe de mermas",
     // ---- POS printing banner ----
     "pos.printing.down": "La impresión está detenida: el equipo de impresión no está conectado",
     "pos.printing.lastSeen": "{name}: última conexión hace {minutes} min",
@@ -16503,6 +16518,11 @@ export const translations = {
     "inventory.stock.showNegative": "Anzeigen",
     "inventory.tabs.refunds": "Rückgaben",
     "inventory.phase0.error": "Etwas ist schiefgelaufen",
+    // ---- voids report: waste counted in ----
+    "salesReports.voids.inWasteReport": "Im Abfallbericht gezählt",
+    "salesReports.voids.countedIn": "Abfall gezählt in",
+    "salesReports.voids.countedIn.voids": "Stornobericht",
+    "salesReports.voids.countedIn.waste": "Abfallbericht",
     // ---- POS printing banner ----
     "pos.printing.down": "Drucken gestoppt: das Druckgerät ist nicht verbunden",
     "pos.printing.lastSeen": "{name}: zuletzt vor {minutes} Min. verbunden",

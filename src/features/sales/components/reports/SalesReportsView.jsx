@@ -5,7 +5,7 @@ import { Button, ControlPanel, FieldInput, KpiTile, ListView, Pager, formatNumbe
 import { downloadCsv } from "../../../../shared/utils/csv";
 import { isBranchEnterable, useMyBranches } from "../../../branches/hooks/useBranches";
 import { OPEN_CHECK_PERIOD_TOO_LONG, OPEN_CHECK_REPORT_MAX_DAYS, useTableReport, useVoidReport } from "../../api/openCheckReportsApi";
-import { groupKey, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
+import { countedWaste, groupKey, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
 
 // Sales reports (open check slice 9, owner decisions 2026-12-25): the item-void report and the table report, on the back-office kit
 // like the inventory reports. Access is the API's (SalesOrders.View + branch access; an Own-scoped reader sees only their own).
@@ -114,7 +114,7 @@ export function VoidReport({ companyId, branchId, currencyCode }) {
   );
   const grouped = useMemo(() => groupVoids(rows, groupBy), [rows, groupBy]);
   const totals = useMemo(
-    () => ({ amount: sumMoney(rows, (row) => row.amount), waste: sumMoney(rows, (row) => row.wasteValue), restocked: sumMoney(rows, (row) => row.restockedValue) }),
+    () => ({ amount: sumMoney(rows, (row) => row.amount), waste: sumMoney(rows, countedWaste), restocked: sumMoney(rows, (row) => row.restockedValue) }),
     [rows],
   );
   const pageRows = rows.slice((page - 1) * DETAIL_PAGE_SIZE, page * DETAIL_PAGE_SIZE);
@@ -131,12 +131,32 @@ export function VoidReport({ companyId, branchId, currencyCode }) {
     { key: "amount", header: `${t("salesReports.voids.amount")}${money}`, type: "currency", total: true, value: (row) => row.amount },
     { key: "reason", header: t("salesReports.voids.reason"), value: (row) => row.reasonName },
     { key: "stock", header: t("salesReports.voids.stockAction"), value: (row) => stockLabel(row.stockAction) },
-    { key: "waste", header: `${t("salesReports.voids.wasteValue")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
+    {
+      key: "waste",
+      header: `${t("salesReports.voids.wasteValue")}${money}`,
+      type: "currency",
+      value: (row) => row.wasteValue,
+      render: (row) =>
+        row.wasteInWasteReport ? (
+          <span className="text-muted" title={t("salesReports.voids.inWasteReport")} data-in-waste-report="true">
+            <span className="kit-num" dir="ltr">{num(row.wasteValue)}</span>
+            <span className="block text-xs">{t("salesReports.voids.inWasteReport")}</span>
+          </span>
+        ) : (
+          <span className="kit-num" dir="ltr">{num(row.wasteValue)}</span>
+        ),
+    },
     { key: "employee", header: t("salesReports.voids.employee"), value: (row) => row.requestedByName },
     { key: "manager", header: t("salesReports.voids.manager"), value: (row) => row.approvedByName },
     { key: "note", header: t("salesReports.voids.note"), value: (row) => row.note ?? "", render: (row) => <span className="text-muted">{row.note || ""}</span> },
   ];
-  const csv = detail.map((column) => ({ header: column.header, value: column.value }));
+  const csv = detail.flatMap((column) => {
+    const field = { header: column.header, value: column.value };
+    if (column.key !== "waste") return [field];
+    const countedIn = (row) => t(row.wasteInWasteReport ? "salesReports.voids.countedIn.waste" : "salesReports.voids.countedIn.voids");
+    return [field, { header: t("salesReports.voids.countedIn"), value: countedIn }];
+  });
+
   const filterSelect = (label, value, setValue, by) => (
     <label className="flex flex-col gap-1 text-muted">
       {label}

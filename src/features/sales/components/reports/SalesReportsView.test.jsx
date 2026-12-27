@@ -29,7 +29,7 @@ vi.mock("../../api/openCheckReportsApi", async (importOriginal) => ({
 vi.mock("../../../../shared/utils/csv", () => ({ downloadCsv: (name, columns, rows) => state.csv.push({ name, columns, rows }) }));
 
 import { SalesReportsView } from "./SalesReportsView";
-import { groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
+import { countedWaste, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
 
 afterEach(() => {
   cleanup();
@@ -110,6 +110,31 @@ describe("sales reports", () => {
 
     fireEvent.change(screen.getByLabelText("salesReports.groupBy"), { target: { value: "manager" } });
     expect(within(totals).getByText("Omar")).toBeTruthy();
+  });
+
+  it("void report: an invoiced order's waste is shown greyed as counted in the waste report, left out of the totals, and the CSV says where", () => {
+    const invoiced = { ...row("b", { waste: 7.25 }), wasteInWasteReport: true };
+    state.voids = { count: 2, quantity: 2, amount: 20, restockedValue: 0, wasteValue: 4, byReason: [], byRequester: [], byApprover: [], byProduct: [], rows: [row("a"), invoiced] };
+    expect(countedWaste(invoiced)).toBe(0);
+    expect(groupVoids([row("a"), invoiced], "reason")[0].wasteValue).toBe(4);
+
+    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    expect(screen.queryByText("11.25")).toBeNull();                       // never 4 + 7.25 anywhere
+    const detail = screen.getByRole("table", { name: "salesReports.voids.detail" });
+    const flagged = detail.querySelector('[data-in-waste-report="true"]');
+    expect(flagged.textContent).toContain("7.25");
+    expect(flagged.textContent).toContain("salesReports.voids.inWasteReport");
+    const totals = screen.getByRole("table", { name: "salesReports.voids.totalsLabel" });
+    expect(within(totals).queryByText("7.25")).toBeNull();
+
+    fireEvent.click(screen.getByText("salesReports.csv"));
+    const { columns, rows } = state.csv[0];
+    const waste = columns.findIndex((column) => column.header === "salesReports.voids.wasteValue (SAR)");
+    expect(columns[waste + 1].header).toBe("salesReports.voids.countedIn");
+    expect(rows.map((r) => [columns[waste].value(r), columns[waste + 1].value(r)])).toEqual([
+      [4, "salesReports.voids.countedIn.voids"],
+      [7.25, "salesReports.voids.countedIn.waste"],
+    ]);
   });
 
   it("void report: another branch is asked for that branch, and a period over 92 days asks nothing and says why", () => {

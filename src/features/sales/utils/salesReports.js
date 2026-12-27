@@ -30,6 +30,9 @@ export const groupName = {
 /** Money as the tables show it: each value rounded to 2 decimals (in cents) before it is added, so cards, groups and the detail
  * table always give the same total (a 4-decimal cost summed raw could say 31.16 where the rows add up to 31.15). */
 export const toCents = (value) => Math.round((Number(value) || 0) * 100);
+
+/** The waste this report counts: an invoiced order's waste is on its credit note and counted in the waste report (shown, not added). */
+export const countedWaste = (row) => (row.wasteInWasteReport ? 0 : row.wasteValue);
 export function sumMoney(rows, getValue) {
   return rows.reduce((cents, row) => cents + toCents(getValue(row)), 0) / 100;
 }
@@ -47,7 +50,8 @@ export function groupVoids(rows, by) {
     group.count += 1;
     group.quantity += Number(row.quantity) || 0;
     group.amountCents += toCents(row.amount);
-    group.wasteCents += toCents(row.wasteValue);
+    group.wasteCents += toCents(countedWaste(row));
+
     group.restockedCents += toCents(row.restockedValue);
     groups.set(key, group);
   }

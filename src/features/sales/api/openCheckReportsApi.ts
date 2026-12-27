@@ -35,9 +35,12 @@ export type VoidReportRow = {
   approvedByName: string;
   restockedValue: number;
   wasteValue: number;
+  /** Invoiced order: the waste moved on its credit note and is counted in the waste report, not in this report's totals. */
+  wasteInWasteReport?: boolean;
 };
 
 export type VoidReport = {
+
   fromUtc: string;
   toUtc: string;
   timeZone: string;
