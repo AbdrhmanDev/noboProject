@@ -443,3 +443,58 @@ export const useSlowStock = (companyId: string | null | undefined, scope: StockS
     enabled: Boolean(companyId && enabled),
     retry: false,
   });
+
+export type TurnoverItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  openingValue: number;
+  closingValue: number;
+  averageValue: number;
+  usageQuantity: number;
+  usageValue: number;
+  turnover: number | null;
+  daysPerTurn: number | null;
+  costMissing: boolean;
+};
+
+export type TurnoverCategory = {
+  categoryId: string | null;
+  categoryName: string | null;
+  itemCount: number;
+  averageValue: number;
+  usageValue: number;
+  turnover: number | null;
+  daysPerTurn: number | null;
+};
+
+export type TurnoverReport = {
+  fromDay: string;
+  toDay: string;
+  timeZone: string;
+  scope: string;
+  branchId: string | null;
+  inventoryLocationId: string | null;
+  days: number;
+  averageValue: number;
+  usageValue: number;
+  turnover: number | null;
+  daysPerTurn: number | null;
+  costMissing: boolean;
+  categories: TurnoverCategory[];
+  items: TurnoverItem[];
+};
+
+export const fetchTurnover = async (companyId: string, scope: StockScopeParams, from: string, to: string) =>
+  (await httpClient.get<TurnoverReport>(`${companyAnalytics(companyId)}/turnover`, { params: { ...scopeParams(scope), from, to } })).data;
+
+export const useTurnover = (companyId: string | null | undefined, scope: StockScopeParams, from?: string, to?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "turnover", scopeKey(scope), from || "", to || ""],
+    queryFn: () => fetchTurnover(companyId as string, scope, from as string, to as string),
+    enabled: Boolean(companyId && from && to && enabled),
+    retry: false,
+  });

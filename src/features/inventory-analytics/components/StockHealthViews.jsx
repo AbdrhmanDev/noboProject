@@ -7,10 +7,11 @@ import { useOperationalInventoryLocations } from "../../inventory/hooks/useInven
 import { BlockState, Button, FieldInput, FillBody, KpiTile, formatNumber } from "../../../shared/components/kit";
 import { downloadCsv } from "../../../shared/utils/csv";
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
-import { useCogs, useDaysOnHand, useSlowStock } from "../api/inventoryAnalyticsApi";
+import { useCogs, useDaysOnHand, useSlowStock, useTurnover } from "../api/inventoryAnalyticsApi";
 import { lastDays } from "../utils/prices";
 import {
-  COGS_FLOW, COGS_USE, cogsCsvColumns, daysOnHandCsvColumns, errorCode, isBalanced, lossesOf, scopeOf, slowStockCsvColumns, wholeNumber,
+  COGS_FLOW, COGS_USE, MAX_TURNOVER_DAYS, cogsCsvColumns, daysOnHandCsvColumns, errorCode, isBalanced, lossesOf, scopeOf, slowStockCsvColumns,
+  turnoverCsvColumns, turnoverRangeError, wholeNumber,
 } from "../utils/stockHealth";
 
 // Inventory Phase 4.4 -- COGS, days on hand, dead / slow stock, for the current branch, one of its locations, or the whole company.
@@ -434,6 +435,145 @@ export function SlowStockView() {
               </table>
             </BlockState>
           </section>
+        )}
+      </FillBody>
+    </>
+  );
+}
+
+const TURNOVER_PRESETS = ["30d", "90d", "365d", "custom"];
+const turns = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
+
+/**
+ * Inventory turnover per category and item: usage (sales net of refunds + all waste + transfers out of the scope) / the average of the
+ * opening and closing value, and the days one turn takes. The slowest turners first.
+ */
+export function TurnoverView() {
+  const { t } = useI18n();
+  const { currentCompanyId } = useCompany();
+  const { currentBranchId } = useBranch();
+  const [scopeValue, setScopeValue] = useState("branch");
+  const [preset, setPreset] = useState("90d");
+  const [custom, setCustom] = useState(() => lastDays(90));
+  const period = preset === "custom" ? custom : preset === "365d" ? lastDays(365) : preset === "90d" ? lastDays(90) : presetRange("30d");
+  const invalid = preset === "custom" ? turnoverRangeError(custom.from, custom.to) : null;
+  const query = useTurnover(currentCompanyId, scopeOf(scopeValue, currentBranchId), period.from, period.to, !invalid);
+  const data = query.data;
+  const status = invalid ? "ready" : query.isLoading ? "loading" : query.isError ? "error" : "ready";
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label={t("inventoryAnalytics.filter.period")}>
+          {TURNOVER_PRESETS.map((value) => (
+            <button key={value} type="button" aria-pressed={preset === value} onClick={() => setPreset(value)}
+              className={`px-2.5 py-1 text-xs font-bold ${preset === value ? "bg-accent text-white" : "bg-surface text-muted hover:text-ink"}`}>
+              {t(`inventoryAnalytics.preset.${value}`)}
+            </button>
+          ))}
+        </div>
+        {preset === "custom" && (
+          <>
+            <FieldInput type="date" value={custom.from} max={custom.to} aria-label={t("inventoryAnalytics.filter.from")}
+              onChange={(event) => setCustom((current) => ({ ...current, from: event.target.value }))} />
+            <FieldInput type="date" value={custom.to} min={custom.from} aria-label={t("inventoryAnalytics.filter.to")}
+              onChange={(event) => setCustom((current) => ({ ...current, to: event.target.value }))} />
+          </>
+        )}
+        <ScopeSelect value={scopeValue} onChange={setScopeValue} />
+        <span className="ms-auto">
+          <CsvButton fileName={`turnover-${period.from}-${period.to}`} columns={turnoverCsvColumns(t)} rows={data?.items} />
+        </span>
+      </div>
+
+      {invalid && (
+        <div className="flex items-center gap-2 rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink" data-testid="turnover-invalid">
+          <AlertTriangle size={15} aria-hidden="true" />{t(invalid, { max: MAX_TURNOVER_DAYS })}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile label={t("inventoryAnalytics.turnover.kpi.turnover")} value={turns(data?.turnover)} status={status} />
+        <KpiTile label={t("inventoryAnalytics.turnover.kpi.daysPerTurn")} value={days(data?.daysPerTurn)} status={status} />
+        <KpiTile label={t("inventoryAnalytics.turnover.kpi.average")} value={money(data?.averageValue)} status={status} />
+        <KpiTile label={t("inventoryAnalytics.turnover.kpi.usage")} value={money(data?.usageValue)} status={status} />
+      </div>
+
+      <FillBody>
+        <Denied error={query.error} />
+        {errorCode(query.error) !== "InventoryReport.AllBranchesDenied" && (
+          <BlockState status={status === "ready" && data && data.items.length === 0 ? "empty" : status} emptyMessage={t("inventoryAnalytics.stock.none")}
+            errorMessage={query.error?.message} rows={6}>
+            {data && (
+              <div className="grid gap-3">
+                <CostMissingNote show={data.costMissing} />
+                <p className="text-xs text-muted">{t("inventoryAnalytics.turnover.hint")}</p>
+                <section className="kit-frame kit-surface border border-line px-3 py-2">
+                  <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.turnover.categories")}</h2>
+                  <table className="w-full border-collapse text-sm" aria-label={t("inventoryAnalytics.turnover.categories")}>
+                    <thead>
+                      <tr className="border-b border-line text-xs text-muted">
+                        <th scope="col" className="py-1 text-start">{t("inventoryAnalytics.stock.col.category")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.coverage.kpi.items")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.average")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.usageValue")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.turnover")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.daysPerTurn")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.categories.map((row) => (
+                        <tr key={row.categoryId ?? "none"} className="border-b border-line last:border-b-0" data-category={row.categoryName ?? ""}>
+                          <td className="py-1 text-ink">{row.categoryName ?? t("inventoryAnalytics.turnover.noCategory")}</td>
+                          <td className={NUMERIC} dir="ltr">{row.itemCount}</td>
+                          <td className={NUMERIC} dir="ltr">{money(row.averageValue)}</td>
+                          <td className={NUMERIC} dir="ltr">{money(row.usageValue)}</td>
+                          <td className={`${NUMERIC} font-bold`} dir="ltr">{turns(row.turnover)}</td>
+                          <td className={NUMERIC} dir="ltr">{days(row.daysPerTurn)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+                <section className="kit-frame kit-surface border border-line px-3 py-2">
+                  <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.cogs.items")}</h2>
+                  <table className="w-full border-collapse text-sm" aria-label={t("inventoryAnalytics.turnover.title")}>
+                    <thead>
+                      <tr className="border-b border-line text-xs text-muted">
+                        <th scope="col" className="py-1 text-start">{t("inventoryAnalytics.stock.col.item")}</th>
+                        <th scope="col" className="py-1 text-start">{t("inventoryAnalytics.stock.col.category")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.opening")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.closing")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.average")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.usageValue")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.turnover")}</th>
+                        <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.turnover.col.daysPerTurn")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((item) => (
+                        <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
+                          <td className="py-1 text-ink">
+                            <span className="flex items-center gap-1">
+                              {item.costMissing && <AlertTriangle size={13} className="text-danger" aria-label={t("inventoryAnalytics.stock.costMissing")} />}
+                              <b>{item.name}</b>
+                            </span>
+                          </td>
+                          <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
+                          <td className={NUMERIC} dir="ltr">{money(item.openingValue)}</td>
+                          <td className={NUMERIC} dir="ltr">{money(item.closingValue)}</td>
+                          <td className={NUMERIC} dir="ltr">{money(item.averageValue)}</td>
+                          <td className={NUMERIC} dir="ltr">{money(item.usageValue)}</td>
+                          <td className={`${NUMERIC} font-bold`} dir="ltr">{turns(item.turnover)}</td>
+                          <td className={NUMERIC} dir="ltr">{days(item.daysPerTurn)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              </div>
+            )}
+          </BlockState>
         )}
       </FillBody>
     </>

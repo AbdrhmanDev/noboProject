@@ -67,3 +67,29 @@ export function slowStockCsvColumns(t) {
     { header: t("inventoryAnalytics.slow.col.since"), value: (row) => row.daysSinceLastUse },
   ];
 }
+
+export const MAX_TURNOVER_DAYS = 366;
+
+/** A custom turnover period: both days, in order, at most 366 days (the analytics range message keys). */
+export function turnoverRangeError(from, to) {
+  if (!from || !to) return "kitchenAnalytics.range.required";
+  const days = Math.round((new Date(`${to}T00:00:00Z`) - new Date(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+  if (days < 1) return "kitchenAnalytics.range.backwards";
+  return days > MAX_TURNOVER_DAYS ? "kitchenAnalytics.range.tooLong" : null;
+}
+
+export function turnoverCsvColumns(t) {
+  return [
+    { header: t("inventoryAnalytics.stock.col.code"), value: (row) => row.code },
+    { header: t("inventoryAnalytics.stock.col.item"), value: (row) => row.name },
+    { header: t("inventoryAnalytics.stock.col.category"), value: (row) => row.categoryName ?? "" },
+    { header: t("inventoryAnalytics.turnover.col.opening"), value: (row) => Number(row.openingValue) },
+    { header: t("inventoryAnalytics.turnover.col.closing"), value: (row) => Number(row.closingValue) },
+    { header: t("inventoryAnalytics.turnover.col.average"), value: (row) => Number(row.averageValue) },
+    { header: t("inventoryAnalytics.stock.col.usage"), value: (row) => Number(row.usageQuantity) },
+    { header: t("inventoryAnalytics.turnover.col.usageValue"), value: (row) => Number(row.usageValue) },
+    { header: t("inventoryAnalytics.turnover.col.turnover"), value: (row) => (row.turnover == null ? null : Number(row.turnover)) },
+    { header: t("inventoryAnalytics.turnover.col.daysPerTurn"), value: (row) => (row.daysPerTurn == null ? null : Number(row.daysPerTurn)) },
+    { header: t("inventoryAnalytics.stock.col.costMissing"), value: (row) => row.costMissing },
+  ];
+}

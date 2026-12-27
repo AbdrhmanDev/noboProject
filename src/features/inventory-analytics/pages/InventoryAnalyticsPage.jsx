@@ -10,7 +10,7 @@ import { presetRange, rangeError } from "../../kitchen-analytics/utils/analytics
 import { useMenuEngineering } from "../api/inventoryAnalyticsApi";
 import { AvtView } from "../components/AvtView";
 import { PricesView } from "../components/PricesView";
-import { CogsView, DaysOnHandView, SlowStockView } from "../components/StockHealthViews";
+import { CogsView, DaysOnHandView, SlowStockView, TurnoverView } from "../components/StockHealthViews";
 import { initialTab } from "../utils/prices";
 import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, movement, variantLabel } from "../utils/menuEngineering";
 import { ROUTES } from "../../../utils/routes";
@@ -316,12 +316,12 @@ function MenuEngineeringView() {
   );
 }
 
-const VIEWS = ["menu", "avt", "prices", "cogs", "coverage", "slow"];
-const VIEW_COMPONENTS = { avt: AvtView, prices: PricesView, cogs: CogsView, coverage: DaysOnHandView, slow: SlowStockView };
+const VIEWS = ["menu", "avt", "prices", "cogs", "turnover", "coverage", "slow"];
+const VIEW_COMPONENTS = { avt: AvtView, prices: PricesView, cogs: CogsView, turnover: TurnoverView, coverage: DaysOnHandView, slow: SlowStockView };
 
 /**
  * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical, 4.3 prices (?tab=prices opens it), 4.4 COGS,
- * days on hand, dead / slow stock. Inventory.Analytics + flag inventory.analytics.
+ * turnover, days on hand, dead / slow stock. Inventory.Analytics + flag inventory.analytics.
  */
 export function InventoryAnalyticsPage() {
   const { t } = useI18n();

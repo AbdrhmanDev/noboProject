@@ -10,6 +10,22 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Inventory Phase 4.4: turnover
+    "inventoryAnalytics.turnover.title": "معدل الدوران",
+    "inventoryAnalytics.preset.365d": "سنة",
+    "inventoryAnalytics.turnover.hint": "معدل الدوران = قيمة الاستهلاك ÷ متوسط قيمة المخزون ((أول الفترة + آخرها) ÷ 2). الاستهلاك = البيع بعد المرتجعات + كل الهالك + التحويلات اللي خارجة برّه النطاق. الأبطأ دورانًا الأول.",
+    "inventoryAnalytics.turnover.categories": "حسب الفئة",
+    "inventoryAnalytics.turnover.noCategory": "من غير فئة",
+    "inventoryAnalytics.turnover.col.opening": "قيمة أول الفترة",
+    "inventoryAnalytics.turnover.col.closing": "قيمة آخر الفترة",
+    "inventoryAnalytics.turnover.col.average": "متوسط القيمة",
+    "inventoryAnalytics.turnover.col.usageValue": "قيمة الاستهلاك",
+    "inventoryAnalytics.turnover.col.turnover": "مرات الدوران",
+    "inventoryAnalytics.turnover.col.daysPerTurn": "أيام لكل دورة",
+    "inventoryAnalytics.turnover.kpi.turnover": "مرات الدوران",
+    "inventoryAnalytics.turnover.kpi.daysPerTurn": "أيام لكل دورة",
+    "inventoryAnalytics.turnover.kpi.average": "متوسط قيمة المخزون",
+    "inventoryAnalytics.turnover.kpi.usage": "قيمة الاستهلاك",
     // Inventory Phase 4.4: COGS, days on hand, dead / slow stock
     "inventoryAnalytics.cogs.title": "تكلفة البضاعة المباعة",
     "inventoryAnalytics.coverage.title": "أيام التغطية",
@@ -5495,6 +5511,22 @@ export const translations = {
   },
 
   en: {
+    // Inventory Phase 4.4: turnover
+    "inventoryAnalytics.turnover.title": "Turnover",
+    "inventoryAnalytics.preset.365d": "1 year",
+    "inventoryAnalytics.turnover.hint": "Turnover = usage value ÷ average inventory value ((opening + closing) ÷ 2). Usage = sales net of refunds + all waste + transfers out of the scope. Slowest first.",
+    "inventoryAnalytics.turnover.categories": "By category",
+    "inventoryAnalytics.turnover.noCategory": "No category",
+    "inventoryAnalytics.turnover.col.opening": "Opening value",
+    "inventoryAnalytics.turnover.col.closing": "Closing value",
+    "inventoryAnalytics.turnover.col.average": "Average value",
+    "inventoryAnalytics.turnover.col.usageValue": "Usage value",
+    "inventoryAnalytics.turnover.col.turnover": "Turns",
+    "inventoryAnalytics.turnover.col.daysPerTurn": "Days per turn",
+    "inventoryAnalytics.turnover.kpi.turnover": "Turns",
+    "inventoryAnalytics.turnover.kpi.daysPerTurn": "Days per turn",
+    "inventoryAnalytics.turnover.kpi.average": "Average inventory value",
+    "inventoryAnalytics.turnover.kpi.usage": "Usage value",
     // Inventory Phase 4.4: COGS, days on hand, dead / slow stock
     "inventoryAnalytics.cogs.title": "COGS",
     "inventoryAnalytics.coverage.title": "Days on hand",
@@ -10950,6 +10982,22 @@ export const translations = {
   },
 
   es: {
+    // Inventory Phase 4.4: turnover
+    "inventoryAnalytics.turnover.title": "Rotación",
+    "inventoryAnalytics.preset.365d": "1 año",
+    "inventoryAnalytics.turnover.hint": "Rotación = valor del consumo ÷ valor medio del inventario ((inicial + final) ÷ 2). Consumo = ventas netas de devoluciones + toda la merma + traspasos fuera del alcance. Los más lentos primero.",
+    "inventoryAnalytics.turnover.categories": "Por categoría",
+    "inventoryAnalytics.turnover.noCategory": "Sin categoría",
+    "inventoryAnalytics.turnover.col.opening": "Valor inicial",
+    "inventoryAnalytics.turnover.col.closing": "Valor final",
+    "inventoryAnalytics.turnover.col.average": "Valor medio",
+    "inventoryAnalytics.turnover.col.usageValue": "Valor del consumo",
+    "inventoryAnalytics.turnover.col.turnover": "Rotaciones",
+    "inventoryAnalytics.turnover.col.daysPerTurn": "Días por rotación",
+    "inventoryAnalytics.turnover.kpi.turnover": "Rotaciones",
+    "inventoryAnalytics.turnover.kpi.daysPerTurn": "Días por rotación",
+    "inventoryAnalytics.turnover.kpi.average": "Valor medio del inventario",
+    "inventoryAnalytics.turnover.kpi.usage": "Valor del consumo",
     // Inventory Phase 4.4: COGS, days on hand, dead / slow stock
     "inventoryAnalytics.cogs.title": "Costo de ventas",
     "inventoryAnalytics.coverage.title": "Días de inventario",
@@ -15298,6 +15346,22 @@ export const translations = {
   },
 
   de: {
+    // Inventory Phase 4.4: turnover
+    "inventoryAnalytics.turnover.title": "Lagerumschlag",
+    "inventoryAnalytics.preset.365d": "1 Jahr",
+    "inventoryAnalytics.turnover.hint": "Umschlag = Verbrauchswert ÷ durchschnittlicher Lagerwert ((Anfang + Ende) ÷ 2). Verbrauch = Verkäufe abzüglich Retouren + aller Abfall + Umlagerungen aus dem Bereich. Langsamste zuerst.",
+    "inventoryAnalytics.turnover.categories": "Je Kategorie",
+    "inventoryAnalytics.turnover.noCategory": "Ohne Kategorie",
+    "inventoryAnalytics.turnover.col.opening": "Anfangswert",
+    "inventoryAnalytics.turnover.col.closing": "Endwert",
+    "inventoryAnalytics.turnover.col.average": "Durchschnittswert",
+    "inventoryAnalytics.turnover.col.usageValue": "Verbrauchswert",
+    "inventoryAnalytics.turnover.col.turnover": "Umschläge",
+    "inventoryAnalytics.turnover.col.daysPerTurn": "Tage je Umschlag",
+    "inventoryAnalytics.turnover.kpi.turnover": "Umschläge",
+    "inventoryAnalytics.turnover.kpi.daysPerTurn": "Tage je Umschlag",
+    "inventoryAnalytics.turnover.kpi.average": "Durchschnittlicher Lagerwert",
+    "inventoryAnalytics.turnover.kpi.usage": "Verbrauchswert",
     // Inventory Phase 4.4: COGS, days on hand, dead / slow stock
     "inventoryAnalytics.cogs.title": "Wareneinsatz",
     "inventoryAnalytics.coverage.title": "Reichweite (Tage)",

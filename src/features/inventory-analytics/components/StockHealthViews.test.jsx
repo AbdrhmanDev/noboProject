@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Inventory Phase 4.4: COGS (reconciliation per location, the food cost check, items, CSV), days on hand and dead / slow stock -- the
 // scope select (branch / location / company, with the message when the company is refused), the parameters, and the helpers.
-const state = vi.hoisted(() => ({ cogs: null, cogsError: null, onHand: null, slow: null, asked: [], csv: [] }));
+const state = vi.hoisted(() => ({ cogs: null, cogsError: null, onHand: null, slow: null, turnover: null, asked: [], csv: [] }));
 vi.mock("../../../i18n/I18nContext", () => ({
   useI18n: () => ({ lang: "en", t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key) }),
 }));
@@ -22,21 +22,25 @@ vi.mock("../api/inventoryAnalyticsApi", () => ({
     state.asked.push({ report: "onHand", scope, days });
     return { data: state.onHand, isLoading: false, isError: false };
   },
+  useTurnover: (companyId, scope, from, to, enabled) => {
+    state.asked.push({ report: "turnover", scope, from, to, enabled });
+    return { data: state.turnover, isLoading: false, isError: false };
+  },
   useSlowStock: (companyId, scope, days, slowDays) => {
     state.asked.push({ report: "slow", scope, days, slowDays });
     return { data: state.slow, isLoading: false, isError: false };
   },
 }));
 
-import { CogsView, DaysOnHandView, SlowStockView } from "./StockHealthViews";
-import { cogsCsvColumns, isBalanced, lossesOf, scopeOf, slowStockCsvColumns, wholeNumber } from "../utils/stockHealth";
+import { CogsView, DaysOnHandView, SlowStockView, TurnoverView } from "./StockHealthViews";
+import { cogsCsvColumns, isBalanced, lossesOf, scopeOf, slowStockCsvColumns, turnoverCsvColumns, turnoverRangeError, wholeNumber } from "../utils/stockHealth";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} };
 });
 afterEach(() => {
   cleanup();
-  Object.assign(state, { cogs: null, cogsError: null, onHand: null, slow: null, asked: [], csv: [] });
+  Object.assign(state, { cogs: null, cogsError: null, onHand: null, slow: null, turnover: null, asked: [], csv: [] });
 });
 
 const columns = (overrides = {}) => ({
@@ -72,7 +76,8 @@ describe("CogsView", () => {
     fireEvent.click(screen.getByText("inventory.analysis.csv"));
     expect(state.csv[0].name).toBe("cogs-2026-11-29-2026-12-28");
     expect(state.csv[0].rows).toHaveLength(1);
-  });
+    // The first render of the file pays the module and lucide icon load: 5.2 s once with the whole folder in parallel (default limit 5 s).
+  }, 15_000);
 
   it("asks for the branch, a location of it, or the whole company -- and explains a refused company", () => {
     state.cogs = cogs({ foodCost: null, scope: "Location" });
@@ -143,6 +148,35 @@ describe("SlowStockView", () => {
   });
 });
 
+describe("TurnoverView", () => {
+  it("shows the categories and the items with their turns, asks 90 days by default, a year on request, and refuses more than 366 days", () => {
+    state.turnover = {
+      fromDay: "2026-09-30", toDay: "2026-12-28", timeZone: "UTC", scope: "Branch", days: 90, averageValue: 115, usageValue: 80, turnover: 0.7, daysPerTurn: 128.6,
+      costMissing: false,
+      categories: [{ categoryId: "d", categoryName: "Dry", itemCount: 1, averageValue: 25, usageValue: 30, turnover: 1.2, daysPerTurn: 75 },
+        { categoryId: null, categoryName: null, itemCount: 1, averageValue: 2, usageValue: 0, turnover: 0, daysPerTurn: null }],
+      items: [{ inventoryItemId: "x", code: "X", name: "Beef", unitSymbol: "kg", categoryName: "Meat", openingValue: 100, closingValue: 80, averageValue: 90,
+        usageQuantity: 5, usageValue: 50, turnover: 0.56, daysPerTurn: 160.7, costMissing: false }],
+    };
+    render(<TurnoverView />);
+    const first = state.asked.at(-1);
+    expect(first.report).toBe("turnover");
+    expect(Math.round((new Date(first.to) - new Date(first.from)) / 86_400_000) + 1).toBe(90);
+    expect(within(document.querySelector("[data-category=\"Dry\"]")).getByText("1.20")).toBeTruthy();
+    expect(within(document.querySelector("[data-category=\"\"]")).getByText("inventoryAnalytics.turnover.noCategory")).toBeTruthy();
+    expect(within(document.querySelector("[data-item=\"X\"]")).getByText("0.56")).toBeTruthy();
+    fireEvent.click(screen.getByText("inventoryAnalytics.preset.365d"));
+    const year = state.asked.at(-1);
+    expect(Math.round((new Date(year.to) - new Date(year.from)) / 86_400_000) + 1).toBe(365);
+    fireEvent.click(screen.getByText("inventoryAnalytics.preset.custom"));
+    fireEvent.change(screen.getByLabelText("inventoryAnalytics.filter.from"), { target: { value: "2025-01-01" } });
+    expect(screen.getByTestId("turnover-invalid")).toBeTruthy();
+    expect(state.asked.at(-1).enabled).toBe(false);
+    fireEvent.click(screen.getByText("inventory.analysis.csv"));
+    expect(state.csv[0].rows).toHaveLength(1);
+  });
+});
+
 describe("stock health helpers", () => {
   it("maps the scope, parses whole numbers, sums the losses and ignores rounding noise", () => {
     expect(scopeOf("branch", "b")).toEqual({ branchId: "b", locationId: null });
@@ -152,6 +186,13 @@ describe("stock health helpers", () => {
       .toEqual([30, null, null, null, null]);
     expect(lossesOf(columns())).toBeCloseTo(19.8, 6);
     expect([isBalanced(0.004), isBalanced(-0.004), isBalanced(0.01)]).toEqual([true, true, false]);
+  });
+
+  it("turnover: a period of at most 366 days; no turns stay empty in the CSV", () => {
+    expect([turnoverRangeError("2026-01-01", "2027-01-01"), turnoverRangeError("2026-01-01", "2027-01-02"), turnoverRangeError("2026-02-02", "2026-02-01"),
+      turnoverRangeError("", "2026-01-01")]).toEqual([null, "kitchenAnalytics.range.tooLong", "kitchenAnalytics.range.backwards", "kitchenAnalytics.range.required"]);
+    const column = turnoverCsvColumns((key) => key).find((entry) => entry.header === "inventoryAnalytics.turnover.col.turnover");
+    expect([column.value({ turnover: null }), column.value({ turnover: "0.56" })]).toEqual([null, 0.56]);
   });
 
   it("CSV: plain numbers in the reading order, the status translated", () => {
