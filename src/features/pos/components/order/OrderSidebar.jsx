@@ -72,13 +72,12 @@ export function OrderSidebar({
   isFullyPaid,
   // OrderSecondaryActions
   preparationStarted,
-  canRequestPreparedVoid,
+  canRequestCancelAfterKitchen,
   canCancelClosedOrder,
   canRequestCancel,
   openLifecycleModal,
   lifecycleBlocker,
   cancelPermissionQuery,
-  voidPreparedPermissionQuery,
   onPayLater,
   paymentsViewPermissionQuery,
   canRefundPayments,
@@ -193,14 +192,13 @@ export function OrderSidebar({
         isCancelledOrder={isCancelledOrder}
         draftOrder={draftOrder}
         preparationStarted={preparationStarted}
-        canRequestPreparedVoid={canRequestPreparedVoid}
+        canRequestCancelAfterKitchen={canRequestCancelAfterKitchen}
         canCancelClosedOrder={canCancelClosedOrder}
 
         canRequestCancel={canRequestCancel}
         openLifecycleModal={openLifecycleModal}
         lifecycleBlocker={lifecycleBlocker}
         cancelPermissionQuery={cancelPermissionQuery}
-        voidPreparedPermissionQuery={voidPreparedPermissionQuery}
         shouldShowPaymentPanel={shouldShowPaymentPanel}
         paymentsViewPermissionQuery={paymentsViewPermissionQuery}
         canRefundPayments={canRefundPayments}

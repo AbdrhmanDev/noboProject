@@ -300,32 +300,6 @@ export type CancelSalesOrderResponse = {
   inventoryStockTransactionId: string | null;
 };
 
-export type VoidPreparedSalesOrderRequest = {
-  reason: string;
-};
-
-export type VoidPreparedSalesOrderKitchenTicket = {
-  kitchenTicketId: string;
-  status: string;
-  startedAtUtc: string | null;
-  startedByUserId: string | null;
-  readyAtUtc: string | null;
-  readyByUserId: string | null;
-  cancelledAtUtc: string | null;
-  cancelledByUserId: string | null;
-};
-
-export type VoidPreparedSalesOrderResponse = {
-  salesOrderId: string;
-  status: "Cancelled";
-  cancellationKind: "PreparedVoid";
-  cancelledAtUtc: string;
-  cancelledByUserId: string;
-  cancellationReason: string;
-  wasAlreadyVoided: boolean;
-  kitchenTickets: VoidPreparedSalesOrderKitchenTicket[];
-};
-
 export type RetrievableSalesOrderStatus = "Draft" | "Confirmed";
 
 export type RetrievableSalesOrdersFilters = {

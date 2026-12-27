@@ -136,7 +136,6 @@ import {
   SALES_ORDERS_CREATE_PERMISSION,
   SALES_ORDERS_EDIT_DRAFT_PERMISSION,
   SALES_ORDERS_VIEW_PERMISSION,
-  SALES_ORDERS_VOID_PREPARED_PERMISSION,
 } from "../../features/authorization/constants/applicationPermissions";
 import { PosModal } from "../../features/pos/components/PosModal";
 import { isOpenCheckOrder, sentLinesOf, toEditableOrder } from "../../features/pos/utils/openCheck";
@@ -260,10 +259,6 @@ export default function POSPage() {
   const cancelPermissionQuery = useHasPermission(
     currentCompanyId,
     SALES_ORDERS_CANCEL_PERMISSION,
-  );
-  const voidPreparedPermissionQuery = useHasPermission(
-    currentCompanyId,
-    SALES_ORDERS_VOID_PREPARED_PERMISSION,
   );
   const restaurantPermissionQuery = useHasPermission(
     currentCompanyId,
@@ -826,7 +821,7 @@ export default function POSPage() {
   // A CLOSED order with an invoice takes it too (opened from the Closed filter): credit note + refund, it stays closed.
   const isClosedInvoicedOrder = isClosedOrder && Boolean(loadedOrder?.invoice);
   const canCancelClosedOrder = isClosedInvoicedOrder && preparationStarted;
-  const canRequestPreparedVoid =
+  const canRequestCancelAfterKitchen =
     (isConfirmedOrder || isClosedInvoicedOrder) && preparationStarted && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
   const lifecycleBlocker = preparationStarted
     ? ""
@@ -1573,7 +1568,7 @@ export default function POSPage() {
     }
   };
   const openLifecycleModal = (action) => {
-    if (action === "preparedVoid") {
+    if (action === "cancelAfterKitchen") {
       setCancelAfterKitchenError("");
       setCancelAfterKitchenOpen(true);
       return;
@@ -3173,14 +3168,13 @@ export default function POSPage() {
               remainingAmount={remainingAmount}
               isFullyPaid={isFullyPaid}
               preparationStarted={preparationStarted}
-              canRequestPreparedVoid={canRequestPreparedVoid}
+              canRequestCancelAfterKitchen={canRequestCancelAfterKitchen}
               canCancelClosedOrder={canCancelClosedOrder}
 
               canRequestCancel={canRequestCancel}
               openLifecycleModal={openLifecycleModal}
               lifecycleBlocker={lifecycleBlocker}
               cancelPermissionQuery={cancelPermissionQuery}
-              voidPreparedPermissionQuery={voidPreparedPermissionQuery}
               onPayLater={continueServiceLater}
               paymentsViewPermissionQuery={paymentsViewPermissionQuery}
               canRefundPayments={canRefundPayments}
@@ -3413,7 +3407,6 @@ export default function POSPage() {
           setLifecycleDraft={setLifecycleDraft}
           netPaidAmount={netPaidAmount}
           preparationStarted={preparationStarted}
-          canRequestPreparedVoid={canRequestPreparedVoid}
           canRequestCancel={canRequestCancel}
           runLifecycleAction={runLifecycleAction}
         />

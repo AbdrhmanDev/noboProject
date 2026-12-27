@@ -13,7 +13,7 @@ const base = {
   isCancelledOrder: false,
   draftOrder: { salesOrderId: "o1", status: "Closed", payments: [] },
   preparationStarted: true,
-  canRequestPreparedVoid: true,
+  canRequestCancelAfterKitchen: true,
   canRequestCancel: false,
   lifecycleBlocker: "",
   cancelPermissionQuery: { hasPermission: true },
@@ -29,7 +29,7 @@ describe("order secondary actions: cancel after the kitchen started", () => {
     render(<OrderSecondaryActions {...base} canCancelClosedOrder openLifecycleModal={openLifecycleModal} />);
     openMore();
     fireEvent.click(screen.getByText("pos.cart.preparedVoid"));
-    expect(openLifecycleModal).toHaveBeenCalledWith("preparedVoid");
+    expect(openLifecycleModal).toHaveBeenCalledWith("cancelAfterKitchen");
   });
 
   it("a closed order without an invoice (or with nothing to cancel) shows nothing", () => {

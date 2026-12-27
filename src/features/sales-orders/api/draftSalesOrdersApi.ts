@@ -13,8 +13,6 @@ import type {
   RetrievableSalesOrdersFilters,
   RetrievableSalesOrdersResponse,
   UpdateDraftSalesOrderRequest,
-  VoidPreparedSalesOrderRequest,
-  VoidPreparedSalesOrderResponse,
 } from "../types/draftSalesOrder.types";
 
 function compactParams(filters: object) {
@@ -143,22 +141,6 @@ export async function cancelSalesOrder(
 ) {
   const response = await httpClient.post<CancelSalesOrderResponse>(
     `${salesOrdersBaseUrl(companyId, branchId)}/${salesOrderId}/cancel`,
-    payload,
-  );
-
-  return response.data;
-}
-
-/** @deprecated The POS uses cancelAfterKitchen (openCheckApi). The endpoint stays for the SelfHosted customer's older POS; remove both after it is updated. */
-export async function voidPreparedSalesOrder(
-
-  companyId: string,
-  branchId: string,
-  salesOrderId: string,
-  payload: VoidPreparedSalesOrderRequest,
-) {
-  const response = await httpClient.post<VoidPreparedSalesOrderResponse>(
-    `${salesOrdersBaseUrl(companyId, branchId)}/${salesOrderId}/void-prepared`,
     payload,
   );
 

@@ -77,7 +77,7 @@ export function OrderSecondaryActions({
   isCancelledOrder,
   draftOrder,
   preparationStarted,
-  canRequestPreparedVoid,
+  canRequestCancelAfterKitchen,
   canCancelClosedOrder = false,
   canRequestCancel,
   openLifecycleModal,
@@ -141,8 +141,8 @@ export function OrderSecondaryActions({
   const hasDiscount = Boolean(draftOrder?.discount);
   // "Void all": the plain cancel before the kitchen started; once it started, "إلغاء بعد ما المطبخ بدأ" (items, reason, manager PIN, refund).
 
-  const voidAllAction = preparationStarted ? "preparedVoid" : "cancel";
-  const canVoidAll = Boolean(draftOrder) && (preparationStarted ? canRequestPreparedVoid : canRequestCancel);
+  const voidAllAction = preparationStarted ? "cancelAfterKitchen" : "cancel";
+  const canVoidAll = Boolean(draftOrder) && (preparationStarted ? canRequestCancelAfterKitchen : canRequestCancel);
   const canVoidLine = Boolean(selectedLineId) && canEditDraftLines && !isDraftMutationPending;
 
   return (
@@ -238,8 +238,8 @@ export function OrderSecondaryActions({
                 {preparationStarted ? (
                   <button
                     type="button"
-                    disabled={!canRequestPreparedVoid}
-                    onClick={() => openLifecycleModal("preparedVoid")}
+                    disabled={!canRequestCancelAfterKitchen}
+                    onClick={() => openLifecycleModal("cancelAfterKitchen")}
                     className="flex shrink-0 items-center gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs font-bold !text-warning disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <AlertTriangle size={13} />

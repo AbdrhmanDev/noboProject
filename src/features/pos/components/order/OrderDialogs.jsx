@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, Ban, Check, CircleCheckBig, Minus, Package, Plus, RotateCcw, ShieldAlert } from "lucide-react";
+import { Ban, Check, CircleCheckBig, Minus, Package, Plus, RotateCcw, ShieldAlert } from "lucide-react";
 import { formatMoney } from "../../../../shared/utils/formatters";
 import { formatPaymentDate, formatQuantity } from "../../utils/posFormatters";
 import { PosModal } from "../PosModal";
@@ -117,7 +117,6 @@ export function OrderDialogs({
   setLifecycleDraft,
   netPaidAmount,
   preparationStarted,
-  canRequestPreparedVoid,
   canRequestCancel,
   runLifecycleAction,
 }) {
@@ -648,9 +647,9 @@ export function OrderDialogs({
         </PosModal>
       )}
 
-      {(modal === "cancelOrder" || modal === "preparedVoidOrder") && lifecycleDraft && draftOrder && (
+      {modal === "cancelOrder" && lifecycleDraft && draftOrder && (
         <PosModal
-          title={lifecycleDraft.action === "preparedVoid" ? "Prepared Void" : "Cancel Order"}
+          title="Cancel Order"
           onClose={() => {
             setLifecycleDraft(null);
             setModal(null);
@@ -658,24 +657,14 @@ export function OrderDialogs({
         >
           <div className="space-y-3">
             <div
-              className={`rounded-xl border p-3 ${
-                lifecycleDraft.action === "preparedVoid"
-                  ? "border-amber-400/20 bg-amber-500/10"
-                  : "border-rose-400/20 bg-rose-500/10"
-              }`}
+              className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-3"
             >
               <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
-                {lifecycleDraft.action === "preparedVoid" ? (
-                  <AlertTriangle size={16} className="text-amber-300" />
-                ) : (
-                  <Ban size={16} className="text-rose-300" />
-                )}
+                <Ban size={16} className="text-rose-300" />
                 #{draftOrder.salesOrderId.slice(-8)}
               </div>
               <p className="mt-2 text-[11px] leading-5 text-slate-300">
-                {lifecycleDraft.action === "preparedVoid"
-                  ? "This order has entered preparation. Backend will cancel kitchen tickets for prepared void and will not be treated as a normal pre-preparation cancel."
-                  : "This order will be cancelled. Backend owns any allowed inventory reversal and table release side effects."}
+                This order will be cancelled. Backend owns any allowed inventory reversal and table release side effects.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -711,22 +700,12 @@ export function OrderDialogs({
             )}
             <button
               type="button"
-              disabled={
-                lifecycleDraft.action === "preparedVoid" ? !canRequestPreparedVoid : !canRequestCancel
-              }
+              disabled={!canRequestCancel}
               onClick={runLifecycleAction}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
-                lifecycleDraft.action === "preparedVoid"
-                  ? "bg-amber-600 text-white"
-                  : "bg-rose-600 text-white"
-              }`}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {lifecycleDraft.action === "preparedVoid" ? (
-                <AlertTriangle size={15} />
-              ) : (
-                <Ban size={15} />
-              )}
-              {lifecycleDraft.action === "preparedVoid" ? "Confirm Prepared Void" : "Confirm Cancel"}
+              <Ban size={15} />
+              Confirm Cancel
             </button>
           </div>
         </PosModal>
