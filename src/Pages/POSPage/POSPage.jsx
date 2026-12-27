@@ -823,8 +823,11 @@ export default function POSPage() {
     cancelPermissionQuery.hasPermission &&
     !cancelSalesOrderMutation.isPending;
   // Bug 5: "إلغاء بعد ما المطبخ بدأ" replaces the prepared void: paid or not (the money goes back in the same step), on a manager's PIN.
+  // A CLOSED order with an invoice takes it too (opened from the Closed filter): credit note + refund, it stays closed.
+  const isClosedInvoicedOrder = isClosedOrder && Boolean(loadedOrder?.invoice);
+  const canCancelClosedOrder = isClosedInvoicedOrder && preparationStarted;
   const canRequestPreparedVoid =
-    isConfirmedOrder && preparationStarted && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
+    (isConfirmedOrder || isClosedInvoicedOrder) && preparationStarted && editDraftPermissionQuery.hasPermission && !cancelAfterKitchenMutation.isPending;
   const lifecycleBlocker = preparationStarted
     ? ""
     : netPaidAmount > 0
@@ -3171,6 +3174,8 @@ export default function POSPage() {
               isFullyPaid={isFullyPaid}
               preparationStarted={preparationStarted}
               canRequestPreparedVoid={canRequestPreparedVoid}
+              canCancelClosedOrder={canCancelClosedOrder}
+
               canRequestCancel={canRequestCancel}
               openLifecycleModal={openLifecycleModal}
               lifecycleBlocker={lifecycleBlocker}

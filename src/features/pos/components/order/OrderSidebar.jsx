@@ -73,6 +73,7 @@ export function OrderSidebar({
   // OrderSecondaryActions
   preparationStarted,
   canRequestPreparedVoid,
+  canCancelClosedOrder,
   canRequestCancel,
   openLifecycleModal,
   lifecycleBlocker,
@@ -193,6 +194,8 @@ export function OrderSidebar({
         draftOrder={draftOrder}
         preparationStarted={preparationStarted}
         canRequestPreparedVoid={canRequestPreparedVoid}
+        canCancelClosedOrder={canCancelClosedOrder}
+
         canRequestCancel={canRequestCancel}
         openLifecycleModal={openLifecycleModal}
         lifecycleBlocker={lifecycleBlocker}

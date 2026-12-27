@@ -78,6 +78,7 @@ export function OrderSecondaryActions({
   draftOrder,
   preparationStarted,
   canRequestPreparedVoid,
+  canCancelClosedOrder = false,
   canRequestCancel,
   openLifecycleModal,
   lifecycleBlocker,
@@ -109,7 +110,9 @@ export function OrderSecondaryActions({
   // session-level action (not per-order work) — it now lives in the POS
   // page's own toolbar next to Shift History/Terminals, freeing a full row
   // in the vertical stack for the line list, which needs it far more.
-  const showLifecycle = !isClosedOrder && !isCancelledOrder && draftOrder;
+  // A closed invoiced order whose kitchen started keeps "إلغاء بعد ما المطبخ بدأ" (credit note + refund).
+  const showLifecycle = Boolean(draftOrder) && ((!isClosedOrder && !isCancelledOrder) || canCancelClosedOrder);
+
   const showShiftActions = !isClosedOrder && !isCancelledOrder;
   const paymentsCount = (draftOrder?.payments || []).length;
   const showPayments =

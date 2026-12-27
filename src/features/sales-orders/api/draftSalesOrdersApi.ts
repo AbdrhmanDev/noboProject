@@ -149,7 +149,9 @@ export async function cancelSalesOrder(
   return response.data;
 }
 
+/** @deprecated The POS uses cancelAfterKitchen (openCheckApi). The endpoint stays for the SelfHosted customer's older POS; remove both after it is updated. */
 export async function voidPreparedSalesOrder(
+
   companyId: string,
   branchId: string,
   salesOrderId: string,

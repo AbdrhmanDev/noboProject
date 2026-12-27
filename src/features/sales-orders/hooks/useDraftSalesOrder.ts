@@ -220,7 +220,9 @@ export function useCancelSalesOrder(
   });
 }
 
+/** @deprecated Replaced by useCancelAfterKitchen (useOpenCheck); no longer used by the POS. */
 export function useVoidPreparedSalesOrder(
+
   companyId: string | null | undefined,
   branchId: string | null | undefined,
   salesOrderId: string | null | undefined,
