@@ -11,6 +11,7 @@ import { useReorderAttention } from "../../inventory/api/inventoryReorderApi";
 import { usePriceAttention } from "../../inventory-analytics/api/inventoryAnalyticsApi";
 import { FEATURE_INVENTORY_WRITE_OFF, useWriteOffAttention } from "../../inventory/api/inventoryWriteOffApi";
 import { useFeature } from "../../feature-flags/hooks/useFeatures";
+import { useLossAttention } from "../../loss-prevention/api/lossPreventionApi";
 import { ROUTES } from "../../../utils/routes";
 import { lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
 import { statusOf } from "./useDashboardSales";
@@ -67,6 +68,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
   const writeOffFeature = useFeature(FEATURE_INVENTORY_WRITE_OFF);
   const writeOffOn = Boolean(blocks.stock) && writeOffFeature.enabled && !writeOffFeature.isLoading;
   const writeOffs = useWriteOffAttention(companyId, branchId, writeOffOn);
+  const loss = useLossAttention(companyId, branchId, Boolean(blocks.lossPrevention));
 
   const used = [
     blocks.shifts && shifts,
@@ -80,9 +82,11 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.prices && prices,
     blocks.stock && reorder,
     writeOffOn && writeOffs,
+    blocks.lossPrevention && loss,
   ].filter(Boolean);
 
   const items = [
+    blocks.lossPrevention && { key: "lossAlerts", count: loss.data?.openCount ?? 0, to: `${ROUTES.LOSS_PREVENTION}?tab=alerts`, tone: "danger" },
     blocks.edgeAgents && { key: "agentsOffline", count: offlineEdgeAgents(agents.data), to: ROUTES.EDGE_AGENTS, tone: "danger" },
     blocks.kitchenLate && { key: "lateTickets", count: lateKitchenTickets(tickets.tickets, stationList, nowMs), to: ROUTES.KITCHEN, tone: "danger" },
     blocks.shifts && { key: "longShifts", count: longOpenShifts(shifts.data?.items, nowMs), to: ROUTES.POS_SHIFT_HISTORY, tone: "warning" },

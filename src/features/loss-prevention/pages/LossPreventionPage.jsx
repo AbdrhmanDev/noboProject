@@ -9,8 +9,16 @@ import { formatDateTime } from "../../../shared/utils/formatters";
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { ROUTES } from "../../../utils/routes";
 import { useLossEvents, useLossReport } from "../api/lossPreventionApi";
+import { LossAlertsView } from "../components/LossAlertsView";
+import { LossSettingsView } from "../components/LossSettingsView";
 
 const PRESETS = ["today", "7d", "30d", "custom"];
+const VIEWS = ["alerts", "shifts", "employees", "settings"];
+// ?tab=alerts (Needs attention links here); the report by shift otherwise.
+const initialView = () => {
+  const tab = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+  return VIEWS.includes(tab) ? tab : "shifts";
+};
 const money = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
 const pct = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 1)}%`);
 const when = (iso) => (iso ? formatDateTime(iso) : "—");
@@ -143,14 +151,15 @@ export function LossPreventionPage() {
   const { currentBranchId } = useBranch();
   const [preset, setPreset] = useState("7d");
   const [custom, setCustom] = useState(() => presetRange("7d"));
-  const [view, setView] = useState("shifts");
+  const [view, setView] = useState(initialView);
   const [drill, setDrill] = useState(null);
   const period = preset === "custom" ? custom : presetRange(preset);
   const invalid = preset === "custom" ? rangeError(custom.from, custom.to) : null;
-  const query = useLossReport(currentCompanyId, currentBranchId, period.from, period.to, !invalid);
+  const reportView = view === "shifts" || view === "employees";
+  const query = useLossReport(currentCompanyId, currentBranchId, period.from, period.to, !invalid && reportView);
   const data = query.data;
   const total = data?.total;
-  const status = invalid ? "ready" : query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const status = invalid || !reportView ? "ready" : query.isLoading ? "loading" : query.isError ? "error" : "ready";
   const shiftName = (row) => (row.shiftId ? `${row.terminalName ?? ""} · ${row.openedByName ?? ""}` : t("lossPrevention.outsideShifts"));
   const openShift = (row) => (kind) =>
     setDrill({ title: `${shiftName(row)} — ${t(`lossPrevention.kind.${kind}`)}`, filter: row.shiftId ? { shift: row.shiftId, kind } : { outside: true, kind } });
@@ -162,15 +171,15 @@ export function LossPreventionPage() {
       <FillPage className="gap-3">
         <ControlPanel breadcrumbs={[{ label: t("nav.sales") }, { label: t("lossPrevention.title") }]} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label={t("inventoryAnalytics.filter.period")}>
+          {view !== "settings" && <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label={t("inventoryAnalytics.filter.period")}>
             {PRESETS.map((value) => (
               <button key={value} type="button" aria-pressed={preset === value} onClick={() => { setPreset(value); setDrill(null); }}
                 className={`px-2.5 py-1 text-xs font-bold ${preset === value ? "bg-accent text-white" : "bg-surface text-muted hover:text-ink"}`}>
                 {t(`lossPrevention.preset.${value}`)}
               </button>
             ))}
-          </div>
-          {preset === "custom" && (
+          </div>}
+          {view !== "settings" && preset === "custom" && (
             <>
               <FieldInput type="date" value={custom.from} max={custom.to} aria-label={t("inventoryAnalytics.filter.from")}
                 onChange={(event) => setCustom((current) => ({ ...current, from: event.target.value }))} />
@@ -179,14 +188,14 @@ export function LossPreventionPage() {
             </>
           )}
           <nav className="flex overflow-hidden rounded-md border border-line" role="tablist">
-            {["shifts", "employees"].map((value) => (
+            {VIEWS.map((value) => (
               <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)}
                 className={`px-2.5 py-1 text-xs font-bold ${view === value ? "bg-accent text-white" : "bg-surface text-muted hover:text-ink"}`}>
                 {t(`lossPrevention.view.${value}`)}
               </button>
             ))}
           </nav>
-          {data && <span className="text-xs text-muted" dir="auto">{t("lossPrevention.subtitle", { from: data.fromDay, to: data.toDay })}</span>}
+          {data && reportView && <span className="text-xs text-muted" dir="auto">{t("lossPrevention.subtitle", { from: data.fromDay, to: data.toDay })}</span>}
         </div>
 
         {invalid && (
@@ -195,7 +204,10 @@ export function LossPreventionPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        {view === "alerts" && !invalid && <LossAlertsView period={period} />}
+        {view === "settings" && <LossSettingsView />}
+
+        {reportView && <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
           <KpiTile label={t("lossPrevention.kpi.sales")} value={money(total?.sales)} status={status} />
           <KpiTile label={t("lossPrevention.kpi.refundsVoids")} value={total ? money(Number(total.refundValue) + Number(total.voidValue)) : "—"}
             title={total ? pct(total.refundVoidPercent) : undefined} status={status} />
@@ -203,9 +215,9 @@ export function LossPreventionPage() {
           <KpiTile label={t("lossPrevention.kpi.discounts")} value={money(total?.discountValue)} title={total ? pct(total.discountPercent) : undefined} status={status} />
           <KpiTile label={t("lossPrevention.kpi.waste")} value={money(total?.wasteValue)} status={status} />
           <KpiTile label={t("lossPrevention.kpi.cashVariance")} value={money(total?.cashVarianceAmount)} status={status} />
-        </div>
+        </div>}
 
-        <FillBody>
+        {reportView && <FillBody>
           <BlockState status={status} errorMessage={query.error?.message} rows={6}>
             {data && (data.shifts.length === 0 && data.employees.length === 0) ? (
               <div className="rounded-md border border-line bg-surface px-4 py-6 text-center text-sm text-muted" data-testid="loss-empty">
@@ -265,7 +277,7 @@ export function LossPreventionPage() {
               </div>
             ) : null}
           </BlockState>
-        </FillBody>
+        </FillBody>}
       </FillPage>
     </AppLayout>
   );

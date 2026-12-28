@@ -20,6 +20,14 @@ describe("dashboardBlocks", () => {
     expect(dashboardBlocks({ ...access({ permissions: ["SalesOrders.View"] }), hasCompany: false }).sales).toBe(false);
   });
 
+  it("loss-prevention alerts (8b) need the reports.lossPrevention flag and Reports.LossPrevention together", () => {
+    const all = { permissions: ["Reports.LossPrevention"], features: ["reports.lossPrevention"] };
+    expect(dashboardBlocks(access(all)).lossPrevention).toBe(true);
+    expect(hasAttentionSources(dashboardBlocks(access(all)))).toBe(true);
+    expect(dashboardBlocks(access({ ...all, features: [] })).lossPrevention).toBe(false);
+    expect(dashboardBlocks(access({ ...all, permissions: [] })).lossPrevention).toBe(false);
+  });
+
   it("sales needs SalesOrders.View only", () => {
     expect(dashboardBlocks(access({ permissions: ["SalesOrders.View"] })).sales).toBe(true);
   });

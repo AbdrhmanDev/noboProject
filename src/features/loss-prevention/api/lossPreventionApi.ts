@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { httpClient } from "../../../shared/api/httpClient";
 
 // Item 8: loss prevention -- waste and variance by shift and by employee (GET .../branches/{branchId}/loss-prevention/report?from&to) and
@@ -95,3 +95,102 @@ export const useLossEvents = (companyId?: string | null, branchId?: string | nul
     queryFn: () => lossPreventionApi.events(companyId as string, branchId as string, from as string, to as string, filter as LossEventFilter),
     enabled: Boolean(companyId && branchId && from && to && filter),
   });
+
+// ---- Item 8b: alerts, thresholds, reviews ----
+
+export type LossAlertKind = "RefundVoidPercent" | "RefundVoidCount" | "DiscountPercent" | "DiscountCount" | "OwnOrder";
+
+export type LossPreventionSettings = {
+  refundVoidPercent: number;
+  minimumSalesAmount: number;
+  refundVoidMaxPerShift: number;
+  ownOrderMinutes: number;
+  discountPercent: number;
+  discountMaxPerShift: number;
+  ownerCashRefundApprovalEnabled: boolean;
+  ownerCashRefundAmount: number | null;
+  isDefault: boolean;
+  updatedByUserId: string | null;
+  updatedByName: string | null;
+  updatedAtUtc: string | null;
+  canEdit: boolean;
+};
+
+export type LossPreventionSettingsInput = Omit<LossPreventionSettings, "isDefault" | "updatedByUserId" | "updatedByName" | "updatedAtUtc" | "canEdit">;
+
+export type LossAlertReview = { reviewedByUserId: string; reviewedByName: string | null; reviewedAtUtc: string; note: string | null; stillCovers: boolean };
+
+export type LossAlert = {
+  key: string;
+  kind: LossAlertKind;
+  employeeUserId: string;
+  employeeName: string | null;
+  shiftId: string | null;
+  terminalName: string | null;
+  shiftOpenedAtUtc: string | null;
+  day: string | null;
+  count: number;
+  value: number;
+  sales: number;
+  percent: number | null;
+  threshold: number;
+  lastAtUtc: string;
+  salesOrderId: string | null;
+  reference: string | null;
+  eventKind: LossEventKind | null;
+  minutesAfterPayment: number | null;
+  review: LossAlertReview | null;
+};
+
+export type LossAlerts = { fromDay: string; toDay: string; settings: LossPreventionSettings; alerts: LossAlert[]; openCount: number; reviewedCount: number };
+
+export const lossAlertsApi = {
+  alerts: async (companyId: string, branchId: string, from: string, to: string, reviewed: boolean) =>
+    (await httpClient.get<LossAlerts>(`${base(companyId, branchId)}/alerts`, { params: { from, to, ...(reviewed ? { reviewed: true } : {}) } })).data,
+  attention: async (companyId: string, branchId: string) =>
+    (await httpClient.get<{ openCount: number; fromDay: string; toDay: string }>(`${base(companyId, branchId)}/attention`)).data,
+  review: async (companyId: string, branchId: string, body: { alertKey: string; note: string | null; from: string; to: string }) =>
+    (await httpClient.post<LossAlert>(`${base(companyId, branchId)}/alerts/review`, body)).data,
+  settings: async (companyId: string) => (await httpClient.get<LossPreventionSettings>(`/api/companies/${companyId}/loss-prevention/settings`)).data,
+  saveSettings: async (companyId: string, body: LossPreventionSettingsInput) =>
+    (await httpClient.put<LossPreventionSettings>(`/api/companies/${companyId}/loss-prevention/settings`, body)).data,
+};
+
+export const useLossAlerts = (companyId?: string | null, branchId?: string | null, from?: string, to?: string, reviewed = false, enabled = true) =>
+  useQuery({
+    queryKey: ["loss-prevention", companyId || "", branchId || "", "alerts", from || "", to || "", reviewed],
+    queryFn: () => lossAlertsApi.alerts(companyId as string, branchId as string, from as string, to as string, reviewed),
+    enabled: Boolean(companyId && branchId && from && to && enabled),
+  });
+
+/** Needs attention: the branch's alerts of the last 7 days nobody reviewed. */
+export const useLossAttention = (companyId?: string | null, branchId?: string | null, enabled = true) =>
+  useQuery({
+    queryKey: ["loss-prevention", companyId || "", branchId || "", "attention"],
+    queryFn: () => lossAlertsApi.attention(companyId as string, branchId as string),
+    enabled: Boolean(companyId && branchId && enabled),
+    staleTime: 60_000,
+  });
+
+export const useReviewLossAlert = (companyId?: string | null, branchId?: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { alertKey: string; note: string | null; from: string; to: string }) => lossAlertsApi.review(companyId as string, branchId as string, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["loss-prevention", companyId || ""] }),
+  });
+};
+
+export const useLossSettings = (companyId?: string | null, enabled = true) =>
+  useQuery({
+    queryKey: ["loss-prevention", companyId || "", "settings"],
+    queryFn: () => lossAlertsApi.settings(companyId as string),
+    enabled: Boolean(companyId && enabled),
+  });
+
+export const useSaveLossSettings = (companyId?: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: LossPreventionSettingsInput) => lossAlertsApi.saveSettings(companyId as string, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["loss-prevention", companyId || ""] }),
+  });
+};

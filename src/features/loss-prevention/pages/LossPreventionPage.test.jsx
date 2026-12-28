@@ -15,6 +15,10 @@ vi.mock("../api/lossPreventionApi", () => ({
     state.lastFilter = filter;
     return { data: state.events, isLoading: false, isError: false };
   },
+  useLossAlerts: () => ({ data: { fromDay: "2026-12-22", toDay: "2026-12-28", openCount: 0, reviewedCount: 0, alerts: [] }, isLoading: false, isError: false }),
+  useReviewLossAlert: () => ({ mutateAsync: async () => {}, isPending: false }),
+  useLossSettings: () => ({ data: null, isLoading: true, isError: false }),
+  useSaveLossSettings: () => ({ mutateAsync: async () => {}, isPending: false }),
 }));
 
 import { LossPreventionPage } from "./LossPreventionPage";
@@ -37,7 +41,21 @@ const report = () => ({
 });
 
 describe("LossPreventionPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("opens on the alerts from Needs attention (?tab=alerts), and the settings hide the period", () => {
+    state.report = report();
+    window.history.replaceState(null, "", "/sales/loss-prevention?tab=alerts");
+    render(<LossPreventionPage />);
+    expect(screen.getByRole("tab", { name: "lossPrevention.view.alerts" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("loss-alerts-none")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "lossPrevention.view.settings" }));
+    expect(screen.getByTestId("loss-settings")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "inventoryAnalytics.filter.period" })).toBeNull();
+  });
 
   it("shows the empty message when the branch had nothing", () => {
     state.report = { ...report(), shifts: [], employees: [] };
