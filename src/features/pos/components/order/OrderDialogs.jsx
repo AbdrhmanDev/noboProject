@@ -524,6 +524,12 @@ export function OrderDialogs({
               <ShieldAlert size={16} className="shrink-0" />
               {t("pos.refundApproval.requiredMessage")}
             </div>
+            {pendingRefundApproval.ownerApprovalRequired && (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs font-bold text-rose-100" data-testid="refund-owner-only">
+                <ShieldAlert size={16} className="shrink-0" />
+                {t("pos.refundApproval.ownerOnly")}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Metric
                 label={t("pos.refundApproval.amount")}

@@ -170,6 +170,7 @@ const OPEN_CHECK_ERROR_KEYS = {
   "SalesOrder.GuestCheckNotAllowed": "pos.openCheck.errors.billNotAllowed",
   "PrintJob.EdgeAgentUpdateRequired": "pos.openCheck.errors.updateAgent",
   "SalesOrder.PreparationNotStarted": "pos.cak.errors.notStarted",
+  "PaymentRefund.OwnerApprovalRequired": "pos.refundApproval.errors.ownerRequired",
   "SalesOrder.VoidLineNotAvailable": "pos.cak.errors.lineNotAvailable",
   "SalesOrder.VoidLineAlreadyRefunded": "pos.cak.errors.alreadyRefunded",
   "SalesOrder.VoidLineAwaitingRefundApproval": "pos.cak.errors.awaitingRefundApproval",
@@ -1845,9 +1846,11 @@ export default function POSPage() {
         expiresAtUtc: outcome.approval.expiresAtUtc,
         amount: outcome.approval.amount,
         currencyCode: outcome.approval.currencyCode,
+        ownerApprovalRequired: Boolean(outcome.approval.ownerApprovalRequired),
       });
       setModal("refundApprovalPending");
-      notify(t("pos.refundApproval.requestCreated", { id: outcome.approval.approvalRequestId.slice(-8) }));
+      notify(t(outcome.approval.ownerApprovalRequired ? "pos.refundApproval.ownerRequestCreated" : "pos.refundApproval.requestCreated",
+        { id: outcome.approval.approvalRequestId.slice(-8) }));
       refreshPaymentState();
       return;
     }
@@ -1929,10 +1932,11 @@ export default function POSPage() {
           expiresAtUtc: result.approval.expiresAtUtc,
           amount: result.approval.amount,
           currencyCode: result.approval.currencyCode,
+          ownerApprovalRequired: Boolean(result.approval.ownerApprovalRequired),
         });
         setModal("refundApprovalPending");
         notify(
-          t("pos.refundApproval.requestCreated", {
+          t(result.approval.ownerApprovalRequired ? "pos.refundApproval.ownerRequestCreated" : "pos.refundApproval.requestCreated", {
             id: result.approval.approvalRequestId.slice(-8),
           }),
         );
@@ -1993,6 +1997,7 @@ export default function POSPage() {
       "Authorization.PermissionDenied": t("pos.refundApproval.errors.permissionDenied"),
       "Entitlement.NotEnabled": t("pos.refundApproval.errors.entitlementNotEnabled"),
       "Approval.SelfApprovalNotAllowed": t("pos.refundApproval.errors.selfApproval"),
+      "PaymentRefund.OwnerApprovalRequired": t("pos.refundApproval.errors.ownerRequired"),
       "Approval.Expired": t("pos.refundApproval.errors.expired"),
       "Approval.NotPending": t("pos.refundApproval.errors.notPending"),
       "Approval.NotAvailable": t("pos.refundApproval.errors.notAvailable"),

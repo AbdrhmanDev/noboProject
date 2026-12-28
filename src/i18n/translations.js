@@ -10,6 +10,12 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Item 8c: owner approval of cash refunds
+    "pos.refundApproval.ownerRequestCreated": "الاسترداد النقدي أعلى من حد المالك ويتطلب موافقة المالك. الطلب رقم {id} قيد الانتظار.",
+    "pos.refundApproval.ownerOnly": "لا يوافق على هذا الطلب إلا المالك (بالرقم السري للمالك).",
+    "pos.refundApproval.errors.ownerRequired": "الاسترداد النقدي أعلى من حد المالك: يلزم الرقم السري للمالك.",
+    "approvals.errors.ownerRequired": "الاسترداد النقدي أعلى من حد المالك: لا يوافق عليه إلا المالك.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "الاسترداد النقدي أعلى من حد المالك: يلزم موافقة المالك.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "النسبة أكبر من صفر وحتى 100 (منزلتان عشريتان).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "النسبة أكبر من صفر وحتى 100 (منزلتان عشريتان).",
@@ -5842,6 +5848,12 @@ export const translations = {
   },
 
   en: {
+    // Item 8c: owner approval of cash refunds
+    "pos.refundApproval.ownerRequestCreated": "This cash refund is above the owner amount and needs the owner's approval. Request #{id} is pending.",
+    "pos.refundApproval.ownerOnly": "Only the owner can approve this request (with the owner's PIN).",
+    "pos.refundApproval.errors.ownerRequired": "This cash refund is above the owner amount: the owner's PIN is needed.",
+    "approvals.errors.ownerRequired": "This cash refund is above the owner amount: only the owner can approve it.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "This cash refund is above the owner amount: the owner's approval is needed.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "The share is above 0 and up to 100 (2 decimals).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "The share is above 0 and up to 100 (2 decimals).",
@@ -11644,6 +11656,12 @@ export const translations = {
   },
 
   es: {
+    // Item 8c: owner approval of cash refunds
+    "pos.refundApproval.ownerRequestCreated": "Este reembolso en efectivo supera el importe del propietario y requiere su aprobación. La solicitud n.º {id} está pendiente.",
+    "pos.refundApproval.ownerOnly": "Solo el propietario puede aprobar esta solicitud (con su PIN).",
+    "pos.refundApproval.errors.ownerRequired": "Este reembolso en efectivo supera el importe del propietario: se necesita el PIN del propietario.",
+    "approvals.errors.ownerRequired": "Este reembolso en efectivo supera el importe del propietario: solo el propietario puede aprobarlo.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "Este reembolso en efectivo supera el importe del propietario: se necesita su aprobación.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "El porcentaje es mayor que 0 y hasta 100 (2 decimales).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "El porcentaje es mayor que 0 y hasta 100 (2 decimales).",
@@ -16339,6 +16357,12 @@ export const translations = {
   },
 
   de: {
+    // Item 8c: owner approval of cash refunds
+    "pos.refundApproval.ownerRequestCreated": "Diese Barerstattung liegt über dem Inhaberbetrag und braucht die Freigabe des Inhabers. Anfrage Nr. {id} ist offen.",
+    "pos.refundApproval.ownerOnly": "Nur der Inhaber kann diese Anfrage freigeben (mit seiner PIN).",
+    "pos.refundApproval.errors.ownerRequired": "Diese Barerstattung liegt über dem Inhaberbetrag: die PIN des Inhabers ist nötig.",
+    "approvals.errors.ownerRequired": "Diese Barerstattung liegt über dem Inhaberbetrag: nur der Inhaber kann sie freigeben.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "Diese Barerstattung liegt über dem Inhaberbetrag: die Freigabe des Inhabers ist nötig.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "Der Anteil liegt über 0 bis 100 (2 Dezimalstellen).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "Der Anteil liegt über 0 bis 100 (2 Dezimalstellen).",

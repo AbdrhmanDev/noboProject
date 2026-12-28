@@ -42,6 +42,7 @@ const ERROR_CODE_KEYS = {
   "Authorization.PermissionDenied": "approvals.errors.permissionDenied",
   "Entitlement.NotEnabled": "approvals.errors.entitlementNotEnabled",
   "Approval.SelfApprovalNotAllowed": "approvals.errors.selfApproval",
+  "PaymentRefund.OwnerApprovalRequired": "approvals.errors.ownerRequired",
   "Approval.Expired": "approvals.errors.expired",
   "Approval.NotPending": "approvals.errors.notPending",
   "Approval.NotAvailable": "approvals.errors.notAvailable",

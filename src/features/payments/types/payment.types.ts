@@ -148,6 +148,8 @@ export type PendingRefundApprovalResult = {
   expiresAtUtc: string;
   amount: number;
   currencyCode: string;
+  // Item 8c: a cash refund above the company's owner amount -- only the Owner can approve it.
+  ownerApprovalRequired?: boolean;
 };
 
 export type RefundOrApprovalResponse =
