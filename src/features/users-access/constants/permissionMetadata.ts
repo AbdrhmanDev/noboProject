@@ -18,6 +18,7 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "Pos.CloseShift", group: "POS", label: "Close shift" },
   { code: "Pos.AdjustCashDrawer", group: "POS", label: "Adjust cash drawer" },
   { code: "Pos.PrintReceipt", group: "POS", label: "Print receipt" },
+  { code: "Displays.Manage", group: "POS", label: "Manage customer and promo displays" },
   { code: "Kitchen.View", group: "Kitchen", label: "View kitchen" },
   { code: "Kitchen.Manage", group: "Kitchen", label: "Manage kitchen" },
   { code: "Kitchen.Analytics", group: "Kitchen", label: "Kitchen analytics" },
@@ -28,6 +29,7 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "Inventory.RecordWaste", group: "Inventory", label: "Record waste" },
   { code: "Inventory.Transfer", group: "Inventory", label: "Transfer stock" },
   { code: "Inventory.Analytics", group: "Inventory", label: "Inventory analytics" },
+  { code: "Inventory.ApproveWriteOff", group: "Inventory", label: "Approve write-off minutes" },
   { code: "Catalog.View", group: "Catalog", label: "View catalog" },
   { code: "Catalog.Manage", group: "Catalog", label: "Manage catalog" },
   { code: "Pricing.View", group: "Pricing", label: "View pricing" },
@@ -40,6 +42,11 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "Branches.Manage", group: "Company", label: "Manage branches" },
   { code: "Company.View", group: "Company", label: "View company" },
   { code: "Company.Manage", group: "Company", label: "Manage company" },
+  { code: "CompanyProfile.View", group: "Company", label: "View company profile" },
+  { code: "InvoiceTemplates.View", group: "Invoicing", label: "View invoice templates" },
+  { code: "InvoiceTemplates.Manage", group: "Invoicing", label: "Manage invoice templates" },
+  { code: "Invoices.IssueDebitNote", group: "Invoicing", label: "Issue debit notes" },
+  { code: "Compliance.Manage", group: "Invoicing", label: "Manage e-invoicing (ZATCA)" },
   { code: "Users.View", group: "Users & Access", label: "View users" },
   { code: "Users.Manage", group: "Users & Access", label: "Manage users" },
   { code: "Roles.View", group: "Users & Access", label: "View roles" },
@@ -54,6 +61,19 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "EdgeAgents.View", group: "Devices", label: "View edge agents" },
   { code: "EdgeAgents.Manage", group: "Devices", label: "Manage edge agents" },
 ] as const;
+
+// The name shown in the roles screen: its translation (usersAccess.permission.<code>), else the English label.
+export function permissionLabel(t: (key: string) => string, permission: { code: string; label: string }) {
+  const key = `usersAccess.permission.${permission.code}`;
+  const text = t(key);
+  return text && text !== key ? text : permission.label;
+}
+
+export function permissionGroupLabel(t: (key: string) => string, group: string) {
+  const key = `usersAccess.permissionGroup.${group}`;
+  const text = t(key);
+  return text && text !== key ? text : group;
+}
 
 const ENTITLEMENT_BY_PREFIX: Record<string, string> = {
   "Inventory.": "INVENTORY",

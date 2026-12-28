@@ -31,6 +31,8 @@ import {
 import {
   USER_ACCESS_PERMISSIONS,
   getPermissionEntitlement,
+  permissionGroupLabel,
+  permissionLabel,
 } from "../../features/users-access/constants/permissionMetadata";
 import {
   useAssignMembershipRoles,
@@ -378,7 +380,7 @@ function MemberAccessSummary({ member, roles: allRoles }) {
             {!isOwner &&
               groups.map((group) => (
                 <span key={group} className="rounded-full bg-inset px-2 py-0.5 text-xs font-bold text-ink">
-                  {group}
+                  {permissionGroupLabel(t, group)}
                 </span>
               ))}
           </div>
@@ -907,7 +909,7 @@ function RoleDialog({
             key={group}
             className="rounded-xl border border-line bg-raised p-3"
           >
-            <h3 className="mb-2 text-sm font-black text-ink">{group}</h3>
+            <h3 className="mb-2 text-sm font-black text-ink">{permissionGroupLabel(t, group)}</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {items.map((permission) => {
                 const entitlement = getPermissionEntitlement(permission.code);
@@ -943,7 +945,7 @@ function RoleDialog({
                       }
                     />
                     <span>
-                      {permission.label}
+                      {permissionLabel(t, permission)}
                       {unavailable && (
                         <span className="ms-2 text-xs text-warning">
                           {t("usersAccess.role.unavailable")}
