@@ -178,6 +178,7 @@ export default function InventoryPage() {
           canConfigure={canConfigure}
           currencyCode={currencyCode}
           onOpen={(id) => navigate({ tab: "waste", writeoff: id })}
+          onOpenWaste={(waste) => navigate({ tab: "waste", waste })}
           onBack={() => navigate({ tab: "waste" })}
         />
       );

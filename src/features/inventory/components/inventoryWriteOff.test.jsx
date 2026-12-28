@@ -73,6 +73,29 @@ describe("write-off minutes", () => {
     expect(state.calls).toContainEqual(["setting", true]);
   });
 
+  it("on with open work: turning off is disabled and the blockers are listed, with links in this branch only", () => {
+    state.setting = {
+      enabled: true, sinceUtc: "2026-12-28T10:00:00Z", holdingLocationIds: ["h1"],
+      openWork: [
+        { branchId: "b1", branchName: "Main", pendingWasteDocumentCount: 1, pendingWasteDocuments: [{ id: "w52", number: 52 }], draftMinutes: [{ id: "m1", number: 1 }, { id: "m4", number: 4 }] },
+        { branchId: "b2", branchName: "Mall", pendingWasteDocumentCount: 0, pendingWasteDocuments: [], draftMinutes: [{ id: "m9", number: 9 }] },
+      ],
+    };
+    const onOpen = vi.fn();
+    const onOpenWaste = vi.fn();
+    render(<MemoryRouter><InventoryWriteOffList companyId="c1" branchId="b1" canRecord canConfigure onOpen={onOpen} onOpenWaste={onOpenWaste} onBack={() => {}} /></MemoryRouter>);
+    const setting = screen.getByTestId("pending-write-off-setting");
+    expect(within(setting).getByText("inventory.writeOff.setting.turnOff").closest("button").disabled).toBe(true);
+    const blockers = within(setting).getByTestId("pending-write-off-blockers");
+    fireEvent.click(within(blockers).getByText("WO-000004"));
+    expect(onOpen).toHaveBeenCalledWith("m4");
+    fireEvent.click(within(blockers).getByText("WST-52"));
+    expect(onOpenWaste).toHaveBeenCalledWith("w52");
+    // Another branch's draft is named, not a link (the list is per branch).
+    expect(within(blockers).getByText("WO-000009").closest("button")).toBeNull();
+    expect(within(blockers).getByText("inventory.writeOff.setting.otherBranch")).toBeTruthy();
+  });
+
   it("nothing pending: no new minutes", () => {
     state.pending = { ...state.pending, wasteLineCount: 0, signatureLineCount: 0 };
     render(<MemoryRouter><InventoryWriteOffList companyId="c1" branchId="b1" canRecord canConfigure={false} onOpen={() => {}} onBack={() => {}} /></MemoryRouter>);

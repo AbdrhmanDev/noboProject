@@ -10,6 +10,12 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Bug 3: why pending write-off can't be turned off
+    "inventory.writeOff.setting.blocked": "لا يمكن الإيقاف الآن: يوجد إتلاف لم يكتمل",
+    "inventory.writeOff.setting.drafts": "محاضر مسودة ({{count}}):",
+    "inventory.writeOff.setting.waiting": "هدر ينتظر محضرًا ({{count}} مستند):",
+    "inventory.writeOff.setting.otherBranch": "(افتح هذا الفرع لمعالجتها)",
+    "inventory.writeOff.setting.blockedHelp": "اعتمد المحاضر المسودة أو ألغِها، وأنشئ محضرًا للهدر المنتظر واعتمده؛ بعدها يمكن الإيقاف.",
     // Roles screen: permission and group names
     "usersAccess.permission.SalesOrders.View": "عرض الطلبات",
     "usersAccess.permission.SalesOrders.Create": "إنشاء الطلبات",
@@ -5925,6 +5931,12 @@ export const translations = {
   },
 
   en: {
+    // Bug 3: why pending write-off can't be turned off
+    "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
+    "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",
+    "inventory.writeOff.setting.waiting": "Waste waiting for minutes ({{count}} documents):",
+    "inventory.writeOff.setting.otherBranch": "(open this branch to handle it)",
+    "inventory.writeOff.setting.blockedHelp": "Approve or cancel the draft minutes and approve a minutes for the waiting waste; then it can be turned off.",
     // Roles screen: permission and group names
     "usersAccess.permission.SalesOrders.View": "View sales orders",
     "usersAccess.permission.SalesOrders.Create": "Create sales orders",
@@ -11810,6 +11822,12 @@ export const translations = {
   },
 
   es: {
+    // Bug 3: why pending write-off can't be turned off
+    "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
+    "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",
+    "inventory.writeOff.setting.waiting": "Waste waiting for minutes ({{count}} documents):",
+    "inventory.writeOff.setting.otherBranch": "(open this branch to handle it)",
+    "inventory.writeOff.setting.blockedHelp": "Approve or cancel the draft minutes and approve a minutes for the waiting waste; then it can be turned off.",
     // Roles screen: permission and group names
     "usersAccess.permission.SalesOrders.View": "View sales orders",
     "usersAccess.permission.SalesOrders.Create": "Create sales orders",
@@ -16588,6 +16606,12 @@ export const translations = {
   },
 
   de: {
+    // Bug 3: why pending write-off can't be turned off
+    "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
+    "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",
+    "inventory.writeOff.setting.waiting": "Waste waiting for minutes ({{count}} documents):",
+    "inventory.writeOff.setting.otherBranch": "(open this branch to handle it)",
+    "inventory.writeOff.setting.blockedHelp": "Approve or cancel the draft minutes and approve a minutes for the waiting waste; then it can be turned off.",
     // Roles screen: permission and group names
     "usersAccess.permission.SalesOrders.View": "View sales orders",
     "usersAccess.permission.SalesOrders.Create": "Create sales orders",

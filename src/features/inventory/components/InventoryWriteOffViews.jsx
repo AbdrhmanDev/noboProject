@@ -33,22 +33,29 @@ const reasonLabel = (t, line) => {
 };
 
 // Turning "pending write-off" on or off for the company (Inventory.Configure). On: posted waste waits in each branch's "تالف" location
-// until a write-off minutes is approved. Off is refused while waste still waits or a minutes is a draft.
-export function PendingWriteOffSetting({ companyId, canConfigure }) {
+// until a write-off minutes is approved. Off is refused while waste still waits or a minutes is a draft (owner decision 10): the setting then
+// lists what keeps it on, per branch, with links in the current branch (bug 3, dev 2026-12-28).
+export function PendingWriteOffSetting({ companyId, branchId, canConfigure, onOpenMinutes, onOpenWaste }) {
   const { t } = useI18n();
   const query = usePendingWriteOffSetting(companyId);
   const change = useSetPendingWriteOff(companyId);
   if (!query.data) return null;
   const enabled = query.data.enabled;
+  const openWork = enabled ? query.data.openWork ?? [] : [];
+  const blocked = openWork.length > 0;
   const toggle = () => {
     if (!window.confirm(enabled ? t("inventory.writeOff.setting.offConfirm") : t("inventory.writeOff.setting.onConfirm"))) return;
     change.mutate(!enabled, {
       onSuccess: () => toast.success(t("inventory.phase1.saved")),
-      onError: (error) => toast.error(apiError(error, t)),
+      onError: (error) => {
+        toast.error(apiError(error, t));
+        query.refetch();
+      },
     });
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2" data-testid="pending-write-off-setting">
+    <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="pending-write-off-setting">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="min-w-0">
         <div className="text-sm font-bold text-ink">
           {t("inventory.writeOff.setting.title")}:{" "}
@@ -57,16 +64,54 @@ export function PendingWriteOffSetting({ companyId, canConfigure }) {
         <p className="text-xs text-muted">{t("inventory.writeOff.setting.help")}</p>
       </div>
       {canConfigure && (
-        <Button size="sm" variant={enabled ? "link" : "primary"} loading={change.isPending} onClick={toggle}>
+        <Button size="sm" variant={enabled ? "link" : "primary"} loading={change.isPending} disabled={blocked} title={blocked ? t("inventory.writeOff.setting.blocked") : undefined} onClick={toggle}>
           {enabled ? t("inventory.writeOff.setting.turnOff") : t("inventory.writeOff.setting.turnOn")}
         </Button>
+      )}
+    </div>
+      {blocked && (
+        <div className="mt-2 border-t border-line pt-2 text-xs" data-testid="pending-write-off-blockers">
+          <p className="font-bold text-warning">{t("inventory.writeOff.setting.blocked")}</p>
+          <ul className="mt-1 space-y-1">
+            {openWork.map((work) => {
+              const here = work.branchId === branchId;
+              return (
+                <li key={work.branchId} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+                  <span className="font-bold text-ink">{work.branchName}</span>
+                  {work.draftMinutes.length > 0 && <span>{t("inventory.writeOff.setting.drafts", { count: work.draftMinutes.length })}</span>}
+                  {work.draftMinutes.map((minutes) =>
+                    here && onOpenMinutes ? (
+                      <Button key={minutes.id} size="sm" variant="link" onClick={() => onOpenMinutes(minutes.id)}>
+                        <span className="kit-num" dir="ltr">{writeOffNumber(minutes.number)}</span>
+                      </Button>
+                    ) : (
+                      <span key={minutes.id} className="kit-num" dir="ltr">{writeOffNumber(minutes.number)}</span>
+                    ),
+                  )}
+                  {work.pendingWasteDocumentCount > 0 && <span>{t("inventory.writeOff.setting.waiting", { count: work.pendingWasteDocumentCount })}</span>}
+                  {work.pendingWasteDocuments.map((document) =>
+                    here && onOpenWaste ? (
+                      <Button key={document.id} size="sm" variant="link" onClick={() => onOpenWaste(document.id)}>
+                        <span className="kit-num" dir="ltr">WST-{document.number}</span>
+                      </Button>
+                    ) : (
+                      <span key={document.id} className="kit-num" dir="ltr">WST-{document.number}</span>
+                    ),
+                  )}
+                  {!here && <span>{t("inventory.writeOff.setting.otherBranch")}</span>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-1 text-muted">{t("inventory.writeOff.setting.blockedHelp")}</p>
+        </div>
       )}
     </div>
   );
 }
 
 // The branch's write-off minutes, newest first, with what is pending now and a new minutes for a period.
-export function InventoryWriteOffList({ companyId, branchId, canRecord, canConfigure, currencyCode = "", onOpen, onBack }) {
+export function InventoryWriteOffList({ companyId, branchId, canRecord, canConfigure, currencyCode = "", onOpen, onOpenWaste, onBack }) {
   const { t } = useI18n();
   const [status, setStatus] = useState("");
   const [fromDay, setFromDay] = useState("");
@@ -104,7 +149,7 @@ export function InventoryWriteOffList({ companyId, branchId, canRecord, canConfi
           filters: { options: WRITE_OFF_STATUSES.map((id) => ({ id, label: t(`inventory.writeOff.status.${id}`), active: status === id })), onToggle: (id) => setStatus((current) => (current === id ? "" : id)) },
         }}
       />
-      <PendingWriteOffSetting companyId={companyId} canConfigure={canConfigure} />
+      <PendingWriteOffSetting companyId={companyId} branchId={branchId} canConfigure={canConfigure} onOpenMinutes={onOpen} onOpenWaste={onOpenWaste} />
       {canRecord && (
         <div className="space-y-2 rounded-xl border border-line bg-surface p-3" data-testid="write-off-new">
           <div className="text-sm font-bold text-ink">{t("inventory.writeOff.new")}</div>

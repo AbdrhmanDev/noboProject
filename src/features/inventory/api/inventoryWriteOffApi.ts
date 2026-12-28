@@ -10,7 +10,15 @@ export const WRITE_OFF_STATUSES: WriteOffStatus[] = ["Draft", "Approved", "Cance
 export type WriteOffSourceKind = "WasteComponent" | "RefundWaste" | "VoidWaste";
 export type WriteOffLineStatus = "Active" | "Removed" | "Released";
 
-export type PendingWriteOffSetting = { enabled: boolean; sinceUtc: string | null; holdingLocationIds: string[] };
+export type OpenWriteOffDocument = { id: string; number: number };
+export type OpenWriteOffWork = {
+  branchId: string;
+  branchName: string;
+  pendingWasteDocumentCount: number;
+  pendingWasteDocuments: OpenWriteOffDocument[];
+  draftMinutes: OpenWriteOffDocument[];
+};
+export type PendingWriteOffSetting = { enabled: boolean; sinceUtc: string | null; holdingLocationIds: string[]; openWork?: OpenWriteOffWork[] };
 
 export type WriteOffSummary = {
   id: string;
