@@ -9,6 +9,7 @@ import { BlockState, ChartCard, ControlPanel, FieldInput, FillBody, FillPage, Kp
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useMenuEngineering } from "../api/inventoryAnalyticsApi";
 import { AvtView } from "../components/AvtView";
+import { AvtPeriodView } from "../components/AvtPeriodView";
 import { PricesView } from "../components/PricesView";
 import { CogsView, DaysOnHandView, SlowStockView, TurnoverView } from "../components/StockHealthViews";
 import { StockLedgerView, StockValuationView } from "../components/StockLedgerViews";
@@ -317,14 +318,14 @@ function MenuEngineeringView() {
   );
 }
 
-const VIEWS = ["menu", "avt", "prices", "cogs", "ledger", "valuation", "turnover", "coverage", "slow"];
+const VIEWS = ["menu", "avt", "avtPeriod", "prices", "cogs", "ledger", "valuation", "turnover", "coverage", "slow"];
 const VIEW_COMPONENTS = {
-  avt: AvtView, prices: PricesView, cogs: CogsView, ledger: StockLedgerView, valuation: StockValuationView, turnover: TurnoverView, coverage: DaysOnHandView,
+  avt: AvtView, avtPeriod: AvtPeriodView, prices: PricesView, cogs: CogsView, ledger: StockLedgerView, valuation: StockValuationView, turnover: TurnoverView, coverage: DaysOnHandView,
   slow: SlowStockView,
 };
 
 /**
- * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical, 4.3 prices (?tab=prices opens it), 4.4 COGS,
+ * Inventory Phase 4 -- Inventory analytics: 4.2 menu engineering, 4.1 actual vs theoretical (item 9: over a period by category, top items), 4.3 prices (?tab=prices opens it), 4.4 COGS,
  * turnover, days on hand, dead / slow stock; phase 2 items 5 + 6: the stock ledger and the valuation as of a day (?tab=valuation opens it).
  * Inventory.Analytics + flag inventory.analytics.
  */

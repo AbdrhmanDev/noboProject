@@ -127,11 +127,81 @@ export type Avt = {
   notComparable: { inventoryItemId: string; code: string; name: string; why: string }[];
 };
 
+// Item 9: AvT over a period (GET .../inventory/analytics/avt/period?from&to&top=20|50&highCost=true), by category, with the top items by
+// variance value and their ABC class (A = the items making up the first 80% of the theoretical usage value).
+export type AvtAbc = "A" | "B" | "C";
+
+export type AvtPeriodItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  theoreticalQuantity: number;
+  actualQuantity: number;
+  gapQuantity: number;
+  theoreticalValue: number;
+  actualValue: number;
+  gapValue: number;
+  wasteValue: number;
+  manualAdjustmentValue: number;
+  unexplainedValue: number;
+  afterToleranceValue: number;
+  gapPercentOfTheoretical: number | null;
+  shareOfTheoreticalPercent: number | null;
+  abc: AvtAbc;
+  windows: number;
+};
+
+export type AvtPeriodCategory = {
+  categoryId: string | null;
+  categoryName: string | null;
+  itemCount: number;
+  highCostItemCount: number;
+  theoreticalValue: number;
+  actualValue: number;
+  gapValue: number;
+  wasteValue: number;
+  manualAdjustmentValue: number;
+  unexplainedValue: number;
+  afterToleranceValue: number;
+  gapPercentOfTheoretical: number | null;
+};
+
+export type AvtPeriod = {
+  fromDay: string;
+  toDay: string;
+  counts: AvtCountOption[];
+  truncated: boolean;
+  top: number;
+  highCostOnly: boolean;
+  theoreticalValue: number;
+  actualValue: number;
+  gapValue: number;
+  wasteValue: number;
+  manualAdjustmentValue: number;
+  unexplainedValue: number;
+  afterToleranceValue: number;
+  gapPercentOfTheoretical: number | null;
+  itemCount: number;
+  highCostItemCount: number;
+  highCostTheoreticalValue: number;
+  highCostGapValue: number;
+  categories: AvtPeriodCategory[];
+  topItems: AvtPeriodItem[];
+  notComparableCount: number;
+};
+
 export type AnalyticsSettingsBody = { defaultVarianceTolerancePercent: number; targetFoodCostPercent: number; priceAlertPercent: number };
 
 export const inventoryAnalyticsApi = {
   avt: async (companyId: string, branchId: string, count?: string | null) =>
     (await httpClient.get<Avt>(`/api/companies/${companyId}/branches/${branchId}/inventory/analytics/avt`, { params: count ? { count } : {} })).data,
+  avtPeriod: async (companyId: string, branchId: string, from: string, to: string, top: number, highCost: boolean) =>
+    (await httpClient.get<AvtPeriod>(`/api/companies/${companyId}/branches/${branchId}/inventory/analytics/avt/period`, {
+      params: { from, to, top, ...(highCost ? { highCost: true } : {}) },
+    })).data,
   setItemTolerance: async (companyId: string, itemId: string, percent: number | null) =>
     (await httpClient.put<number | null>(`/api/companies/${companyId}/inventory/items/${itemId}/variance-tolerance`, { percent })).data,
   setCategoryTolerance: async (companyId: string, categoryId: string, percent: number | null) =>
@@ -155,6 +225,13 @@ export const useAvt = (companyId?: string | null, branchId?: string | null, coun
     queryKey: ["inventory-analytics", companyId || "", branchId || "", "avt", count || "latest"],
     queryFn: () => inventoryAnalyticsApi.avt(companyId as string, branchId as string, count),
     enabled: Boolean(companyId && branchId),
+  });
+
+export const useAvtPeriod = (companyId?: string | null, branchId?: string | null, from?: string, to?: string, top = 20, highCost = false, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", branchId || "", "avt-period", from || "", to || "", top, highCost],
+    queryFn: () => inventoryAnalyticsApi.avtPeriod(companyId as string, branchId as string, from as string, to as string, top, highCost),
+    enabled: Boolean(companyId && branchId && from && to && enabled),
   });
 
 /** Tolerance and settings changes; each refreshes the AvT (and the company settings). */
