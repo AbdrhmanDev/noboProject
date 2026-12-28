@@ -10,6 +10,8 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Report review: the stock ledger's write-off minutes document
+    "inventoryAnalytics.ledger.doc.WriteOff": "محضر إتلاف",
     // Feature 6: totals per component in write-off minutes
     "inventory.writeOff.byComponent": "حسب المكوّن",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
@@ -5939,6 +5941,8 @@ export const translations = {
   },
 
   en: {
+    // Report review: the stock ledger's write-off minutes document
+    "inventoryAnalytics.ledger.doc.WriteOff": "Write-off minutes",
     // Feature 6: totals per component in write-off minutes
     "inventory.writeOff.byComponent": "By component",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
@@ -11838,6 +11842,8 @@ export const translations = {
   },
 
   es: {
+    // Report review: the stock ledger's write-off minutes document
+    "inventoryAnalytics.ledger.doc.WriteOff": "Acta de baja",
     // Feature 6: totals per component in write-off minutes
     "inventory.writeOff.byComponent": "Por componente",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
@@ -16630,6 +16636,8 @@ export const translations = {
   },
 
   de: {
+    // Report review: the stock ledger's write-off minutes document
+    "inventoryAnalytics.ledger.doc.WriteOff": "Abschreibungsprotokoll",
     // Feature 6: totals per component in write-off minutes
     "inventory.writeOff.byComponent": "Nach Komponente",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
