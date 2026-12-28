@@ -11,11 +11,11 @@ export const LANGUAGES = [
 export const translations = {
   ar: {
     // Item 8c: owner approval of cash refunds
-    "pos.refundApproval.ownerRequestCreated": "الاسترداد النقدي أعلى من حد المالك ويتطلب موافقة المالك. الطلب رقم {id} قيد الانتظار.",
+    "pos.refundApproval.ownerRequestCreated": "إجمالي الاسترداد النقدي لهذا الطلب أعلى من حد المالك ويتطلب موافقة المالك. الطلب رقم {id} قيد الانتظار.",
     "pos.refundApproval.ownerOnly": "لا يوافق على هذا الطلب إلا المالك (بالرقم السري للمالك).",
-    "pos.refundApproval.errors.ownerRequired": "الاسترداد النقدي أعلى من حد المالك: يلزم الرقم السري للمالك.",
-    "approvals.errors.ownerRequired": "الاسترداد النقدي أعلى من حد المالك: لا يوافق عليه إلا المالك.",
-    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "الاسترداد النقدي أعلى من حد المالك: يلزم موافقة المالك.",
+    "pos.refundApproval.errors.ownerRequired": "إجمالي الاسترداد النقدي لهذا الطلب أعلى من حد المالك: يلزم الرقم السري للمالك.",
+    "approvals.errors.ownerRequired": "إجمالي الاسترداد النقدي لهذا الطلب أعلى من حد المالك: لا يوافق عليه إلا المالك.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "إجمالي الاسترداد النقدي لهذا الطلب أعلى من حد المالك: يلزم موافقة المالك.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "النسبة أكبر من صفر وحتى 100 (منزلتان عشريتان).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "النسبة أكبر من صفر وحتى 100 (منزلتان عشريتان).",
@@ -67,7 +67,7 @@ export const translations = {
     "lossPrevention.settings.ownerApproval": "موافقة المالك على المرتجع النقدي",
     "lossPrevention.settings.ownerCashRefundApprovalEnabled": "المرتجع النقدي فوق المبلغ يحتاج موافقة المالك وحده",
     "lossPrevention.settings.ownerCashRefundAmount": "المبلغ",
-    "lossPrevention.settings.ownerCashRefundAmount.hint": "تحت المبلغ تبقى موافقة المدير كما هي.",
+    "lossPrevention.settings.ownerCashRefundAmount.hint": "يُقارن بإجمالي المسترد نقدًا من الطلب كله (مرة واحدة أو على مرات). تحت المبلغ تبقى موافقة المدير كما هي.",
     "lossPrevention.settings.save": "حفظ",
     "lossPrevention.settings.saved": "تم الحفظ.",
     "lossPrevention.settings.error.LossPrevention.OwnerOnly": "التعديل للمالك فقط.",
@@ -5849,11 +5849,11 @@ export const translations = {
 
   en: {
     // Item 8c: owner approval of cash refunds
-    "pos.refundApproval.ownerRequestCreated": "This cash refund is above the owner amount and needs the owner's approval. Request #{id} is pending.",
+    "pos.refundApproval.ownerRequestCreated": "The cash refunded on this order would go above the owner amount, so the owner must approve. Request #{id} is pending.",
     "pos.refundApproval.ownerOnly": "Only the owner can approve this request (with the owner's PIN).",
-    "pos.refundApproval.errors.ownerRequired": "This cash refund is above the owner amount: the owner's PIN is needed.",
-    "approvals.errors.ownerRequired": "This cash refund is above the owner amount: only the owner can approve it.",
-    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "This cash refund is above the owner amount: the owner's approval is needed.",
+    "pos.refundApproval.errors.ownerRequired": "The cash refunded on this order would go above the owner amount: the owner's PIN is needed.",
+    "approvals.errors.ownerRequired": "The cash refunded on this order would go above the owner amount: only the owner can approve it.",
+    "pos.lineRefund.error.PaymentRefund.OwnerApprovalRequired": "The cash refunded on this order would go above the owner amount: the owner's approval is needed.",
     // Item 8b: settings validation
     "lossPrevention.settings.error.LossPrevention.RefundVoidPercentInvalid": "The share is above 0 and up to 100 (2 decimals).",
     "lossPrevention.settings.error.LossPrevention.DiscountPercentInvalid": "The share is above 0 and up to 100 (2 decimals).",
@@ -5905,7 +5905,7 @@ export const translations = {
     "lossPrevention.settings.ownerApproval": "Owner approval of cash refunds",
     "lossPrevention.settings.ownerCashRefundApprovalEnabled": "A cash refund above the amount needs the owner alone",
     "lossPrevention.settings.ownerCashRefundAmount": "Amount",
-    "lossPrevention.settings.ownerCashRefundAmount.hint": "Below the amount the manager approval stays as it is.",
+    "lossPrevention.settings.ownerCashRefundAmount.hint": "Compared with all the cash refunded on the order (at once or in parts). Below the amount the manager approval stays as it is.",
     "lossPrevention.settings.save": "Save",
     "lossPrevention.settings.saved": "Saved.",
     "lossPrevention.settings.error.LossPrevention.OwnerOnly": "Only the owner can change these.",
