@@ -6,6 +6,7 @@ import { downloadCsv } from "../../../../shared/utils/csv";
 import { isBranchEnterable, useMyBranches } from "../../../branches/hooks/useBranches";
 import { OPEN_CHECK_PERIOD_TOO_LONG, OPEN_CHECK_REPORT_MAX_DAYS, useTableReport, useVoidReport } from "../../api/openCheckReportsApi";
 import { countedWaste, groupKey, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
+import { addDays, companyNow } from "../../../dashboard/utils/dashboardPeriods";
 
 // Sales reports (open check slice 9, owner decisions 2026-12-25): the item-void report and the table report, on the back-office kit
 // like the inventory reports. Access is the API's (SalesOrders.View + branch access; an Own-scoped reader sees only their own).
@@ -13,10 +14,6 @@ import { countedWaste, groupKey, groupName, groupVoids, periodProblem, sumMoney 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
 const DETAIL_PAGE_SIZE = 50;
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
-const isoDay = (date) => {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-};
 const localStamp = (utc) => {
   const date = new Date(utc);
   if (Number.isNaN(date.getTime())) return "";
@@ -24,10 +21,11 @@ const localStamp = (utc) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-function useReportFilters(defaultBranchId) {
-  const today = new Date();
-  const [from, setFrom] = useState(isoDay(new Date(today.getTime() - 6 * 86_400_000)));
-  const [to, setTo] = useState(isoDay(today));
+// The default period is the last 7 days of the COMPANY's calendar (the report's days are the company's), not the browser's: a
+// browser one hour behind Riyadh left the last hour's voids (after the company's midnight) out of "today".
+function useReportFilters(defaultBranchId, timeZone) {
+  const [to, setTo] = useState(() => companyNow(timeZone).date);
+  const [from, setFrom] = useState(() => addDays(companyNow(timeZone).date, -6));
   const [branchId, setBranchId] = useState(defaultBranchId);
   return { from, to, setFrom, setTo, branchId: branchId || defaultBranchId, setBranchId };
 }
@@ -93,9 +91,9 @@ function options(rows, by) {
   return [...seen.entries()].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function VoidReport({ companyId, branchId, currencyCode }) {
+export function VoidReport({ companyId, branchId, currencyCode, timeZone }) {
   const { t } = useI18n();
-  const filters = useReportFilters(branchId);
+  const filters = useReportFilters(branchId, timeZone);
   const problem = periodProblem(filters.from, filters.to);
   const query = useVoidReport(companyId, filters.branchId, { fromDate: filters.from, toDate: filters.to }, !problem);
   const [reason, setReason] = useState("");
@@ -243,9 +241,9 @@ export function VoidReport({ companyId, branchId, currencyCode }) {
 
 const minutes = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 1));
 
-export function TableReport({ companyId, branchId, currencyCode }) {
+export function TableReport({ companyId, branchId, currencyCode, timeZone }) {
   const { t } = useI18n();
-  const filters = useReportFilters(branchId);
+  const filters = useReportFilters(branchId, timeZone);
   const problem = periodProblem(filters.from, filters.to);
   const query = useTableReport(companyId, filters.branchId, { fromDate: filters.from, toDate: filters.to }, !problem);
   const data = problem ? null : query.data;
@@ -301,7 +299,7 @@ export function TableReport({ companyId, branchId, currencyCode }) {
 
 const REPORTS = { voids: VoidReport, tables: TableReport };
 
-export function SalesReportsView({ companyId, branchId, currencyCode = "" }) {
+export function SalesReportsView({ companyId, branchId, currencyCode = "", timeZone }) {
   const { t } = useI18n();
   const [report, setReport] = useState("voids");
   const Report = REPORTS[report];
@@ -325,7 +323,7 @@ export function SalesReportsView({ companyId, branchId, currencyCode = "" }) {
           </span>
         }
       />
-      <Report key={report} companyId={companyId} branchId={branchId} currencyCode={currencyCode} />
+      <Report key={report} companyId={companyId} branchId={branchId} currencyCode={currencyCode} timeZone={timeZone} />
     </div>
   );
 }

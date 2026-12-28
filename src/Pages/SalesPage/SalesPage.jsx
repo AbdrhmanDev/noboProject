@@ -49,7 +49,8 @@ export default function SalesPage() {
 
   const openOrder = (salesOrderId) => navigate(salesOrderDetailsPath(salesOrderId));
   const myCompaniesQuery = useMyCompanies(Boolean(currentCompanyId));
-  const companyCurrency = myCompaniesQuery.data?.find((company) => company.companyId === currentCompanyId)?.defaultCurrency;
+  const currentCompany = myCompaniesQuery.data?.find((company) => company.companyId === currentCompanyId);
+  const companyCurrency = currentCompany?.defaultCurrency;
 
   return (
     <AppLayout activePath={ROUTES.SALES} kit={isKit} fill={isFill}>
@@ -92,7 +93,7 @@ export default function SalesPage() {
         ) : activeTab === "overview" ? (
           <SalesOverviewView companyId={currentCompanyId} branchId={currentBranchId} canQuery={canQuery} />
         ) : activeTab === "reports" ? (
-          <SalesReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={companyCurrency || ""} />
+          <SalesReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={companyCurrency || ""} timeZone={currentCompany?.timeZone} />
         ) : activeTab === "opportunities" ? (
           <OpportunitiesView companyId={currentCompanyId} currencyCode={companyCurrency} />
         ) : (

@@ -103,6 +103,8 @@ export function useVoidReport(companyId: string | null | undefined, branchId: st
     queryFn: () => getVoidReport(companyId as string, branchId as string, period),
     enabled: Boolean(companyId) && Boolean(branchId) && enabled,
     staleTime: 60_000,
+    // Opening the report always reads it again: a void made a moment ago on the POS shows at once.
+    refetchOnMount: "always",
     retry: noRetryOnTooLong,
   });
 }

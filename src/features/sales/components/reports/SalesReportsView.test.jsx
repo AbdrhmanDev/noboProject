@@ -86,6 +86,23 @@ describe("void money rounding and item names", () => {
 });
 
 describe("sales reports", () => {
+  it("the default period is the company's last 7 days, not the browser's: a void after the company's midnight is in today", () => {
+    // Dev 2026-12-28: a browser in Cairo (UTC+2) at 23:10 is already 00:10 on the 29th in Riyadh; the report's "to" was the 28th,
+    // so the voids made after Riyadh's midnight (21:04 UTC on) were out of the period.
+    const previousTz = globalThis.process.env.TZ;
+    globalThis.process.env.TZ = "Africa/Cairo";
+    vi.useFakeTimers({ now: new Date("2026-12-28T21:10:00Z"), toFake: ["Date"] });
+    try {
+      state.voids = { count: 0, quantity: 0, amount: 0, restockedValue: 0, wasteValue: 0, byReason: [], byRequester: [], byApprover: [], byProduct: [], rows: [] };
+      render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" timeZone="Asia/Riyadh" />);
+      const [, , period] = state.voidCalls.at(-1);
+      expect(period).toEqual({ fromDate: "2026-12-23", toDate: "2026-12-29" });
+    } finally {
+      vi.useRealTimers();
+      globalThis.process.env.TZ = previousTz;
+    }
+  });
+
   it("void report: filters by employee, totals follow the filter, and the CSV holds the filtered rows", () => {
     state.voids = {
       count: 2, quantity: 2, amount: 30, restockedValue: 3, wasteValue: 4, byReason: [], byRequester: [], byApprover: [], byProduct: [],
