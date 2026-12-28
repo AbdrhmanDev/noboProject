@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Inventory Phase 4.1: the AvT screen -- the gap tiles and the over-target warning, the guided check in its order, categories, items beyond
@@ -26,6 +26,9 @@ vi.mock("../api/inventoryAnalyticsApi", () => {
 import { toast } from "sonner";
 import { AvtView } from "./AvtView";
 import { parsePercent } from "../utils/avt";
+import { MemoryRouter } from "react-router-dom";
+// Report review item ب: the item names are links now.
+const render = (ui, options) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>, options);
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} };

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ downloads: [] }));
@@ -44,6 +44,9 @@ vi.mock("../api/inventoryAnalysisApi", async (importOriginal) => ({
 }));
 
 import { UsageVarianceReport, WasteReport } from "./InventoryAnalysisReports";
+import { MemoryRouter } from "react-router-dom";
+// Report review item ب: the item names are links now.
+const render = (ui, options) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>, options);
 
 afterEach(() => {
   cleanup();

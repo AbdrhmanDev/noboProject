@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Download, Info } from "lucide-react";
+import { ItemLinks } from "../../inventory/components/ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../../branches/context/BranchContext";
 import { useOperationalInventoryLocations } from "../../inventory/hooks/useInventory";
 import { BlockState, Button, FieldInput, FillBody, KpiTile, formatNumber } from "../../../shared/components/kit";
 import { downloadCsv } from "../../../shared/utils/csv";
+import { businessDaysAgo } from "../../../shared/utils/businessDay";
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useCogs, useDaysOnHand, useSlowStock, useTurnover } from "../api/inventoryAnalyticsApi";
 import { lastDays } from "../utils/prices";
@@ -260,7 +262,7 @@ export function CogsView() {
                               <td className="py-1 text-ink">
                                 <span className="flex items-center gap-1">
                                   <UncostedMark missing={item.costMissing} count={item.uncostedLines} />
-                                  <b>{item.name}</b>
+                                  <ItemLinks itemId={item.inventoryItemId} period={period}>{item.name}</ItemLinks>
                                 </span>
                               </td>
                               <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
@@ -343,7 +345,7 @@ export function DaysOnHandView() {
                   {(data?.items ?? []).map((item) => (
                     <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
                       <td className="py-1 text-ink">
-                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><b>{item.name}</b></span>
+                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><ItemLinks itemId={item.inventoryItemId} period={{ from: businessDaysAgo(windowDays - 1), to: businessDaysAgo(0) }}>{item.name}</ItemLinks></span>
                       </td>
                       <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
                       <td className={NUMERIC} dir="ltr">{qty(item.quantity)} {item.unitSymbol}</td>
@@ -441,7 +443,7 @@ export function SlowStockView() {
                         <span className="slow-badge" data-status={item.status}>{t(`inventoryAnalytics.slow.status.${item.status}`)}</span>
                       </td>
                       <td className="py-1 text-ink">
-                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><b>{item.name}</b></span>
+                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><ItemLinks itemId={item.inventoryItemId} period={{ from: businessDaysAgo(slowDays - 1), to: businessDaysAgo(0) }}>{item.name}</ItemLinks></span>
                       </td>
                       <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
                       <td className={NUMERIC} dir="ltr">{qty(item.quantity)} {item.unitSymbol}</td>
@@ -580,7 +582,7 @@ export function TurnoverView() {
                           <td className="py-1 text-ink">
                             <span className="flex items-center gap-1">
                               <UncostedMark missing={item.costMissing} count={item.uncostedLines} />
-                              <b>{item.name}</b>
+                              <ItemLinks itemId={item.inventoryItemId} period={period}>{item.name}</ItemLinks>
                             </span>
                           </td>
                           <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>

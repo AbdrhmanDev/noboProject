@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ItemLinks } from "../../inventory/components/ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../../branches/context/BranchContext";
@@ -217,7 +218,7 @@ export function AvtPeriodView() {
                     {data.topItems.map((item, index) => (
                       <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
                         <td className="py-1 kit-num text-muted" dir="ltr">{index + 1}</td>
-                        <td className="py-1 text-ink"><b>{item.name}</b> <span className="text-xs text-muted">{item.categoryName ?? ""}</span></td>
+                        <td className="py-1 text-ink"><ItemLinks itemId={item.inventoryItemId} period={{ from: data.fromDay, to: data.toDay }}>{item.name}</ItemLinks> <span className="text-xs text-muted">{item.categoryName ?? ""}</span></td>
                         <td className="py-1"><AbcBadge value={item.abc} /></td>
                         <td className={numeric} dir="ltr">{qty(item.theoreticalQuantity)} {item.unitSymbol}</td>
                         <td className={numeric} dir="ltr">{qty(item.actualQuantity)}</td>

@@ -24,3 +24,19 @@ describe("the company's day", () => {
     expect(businessDaysAgo(6, late)).toBe("2026-12-23");
   });
 });
+
+describe("company day bounds in UTC (item و: the stock movements and shift history filters)", () => {
+  it("Riyadh: a day runs 21:00Z the day before to 20:59:59.999Z", async () => {
+    const { businessDayStartUtc, businessDayEndUtc } = await import("./businessDay");
+    expect(businessDayStartUtc("2026-12-29", "Asia/Riyadh")).toBe("2026-12-28T21:00:00.000Z");
+    expect(businessDayEndUtc("2026-12-29", "Asia/Riyadh")).toBe("2026-12-29T20:59:59.999Z");
+    expect(businessDayEndUtc("2026-12-31", "Asia/Riyadh")).toBe("2026-12-31T20:59:59.999Z");
+    expect(businessDayStartUtc("", "Asia/Riyadh")).toBeUndefined();
+  });
+
+  it("a zone with summer time takes the offset of that day", async () => {
+    const { businessDayStartUtc } = await import("./businessDay");
+    expect(businessDayStartUtc("2026-07-01", "Europe/Berlin")).toBe("2026-06-30T22:00:00.000Z");
+    expect(businessDayStartUtc("2026-12-01", "Europe/Berlin")).toBe("2026-11-30T23:00:00.000Z");
+  });
+});

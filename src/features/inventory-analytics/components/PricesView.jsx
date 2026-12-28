@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ItemLinks } from "../../inventory/components/ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../../branches/context/BranchContext";
@@ -159,7 +160,7 @@ export function PricesView() {
                         <td className="py-1 text-ink">
                           <span className="flex items-center gap-1">
                             {item.isAlert && <AlertTriangle size={13} className="text-danger" aria-label={t("inventoryAnalytics.prices.alert")} />}
-                            <b>{item.name}</b>
+                            <ItemLinks itemId={item.inventoryItemId} period={range}>{item.name}</ItemLinks>
                           </span>
                         </td>
                         <td className={numeric} dir="ltr">{price(item.lastPrice)}</td>

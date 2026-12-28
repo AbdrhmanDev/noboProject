@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Inventory Phase 4.4: COGS (reconciliation per location, the food cost check, items, CSV), days on hand and dead / slow stock -- the
@@ -34,6 +34,9 @@ vi.mock("../api/inventoryAnalyticsApi", () => ({
 
 import { CogsView, DaysOnHandView, SlowStockView, TurnoverView } from "./StockHealthViews";
 import { cogsCsvColumns, isBalanced, lossesOf, scopeOf, slowStockCsvColumns, turnoverCsvColumns, turnoverRangeError, wholeNumber } from "../utils/stockHealth";
+import { MemoryRouter } from "react-router-dom";
+// Report review item ب: the item names are links now.
+const render = (ui, options) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>, options);
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} };

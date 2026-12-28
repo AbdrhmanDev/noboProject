@@ -1,122 +1,85 @@
-import { ErrorState, LoadingState } from "../../../shared/components/ui";
+import { Link } from "react-router-dom";
+import { X } from "lucide-react";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useI18n } from "../../../i18n/I18nContext";
+import { BlockState, Button, formatNumber } from "../../../shared/components/kit";
 import { useInventoryStockTransactionDetails } from "../hooks/useInventory";
 import { getTransactionTypeTone, isNeutralMove, shortId, userLabel, writeOffHoldLeg } from "../utils/inventoryTransactionLabels";
-import { InventoryModal } from "./InventoryModal";
+import { itemCardHref } from "../utils/itemLinks";
+import { TransactionReference } from "./TransactionReference";
 
-function getErrorMessage(error, t) {
-  return error?.message || t("inventory.common.requestFailed");
+function Field({ label, children }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="text-sm font-bold text-ink">{children}</dd>
+    </div>
+  );
 }
 
+const quantity = (value) => formatNumber(Number(value), Number.isInteger(Number(value)) ? 0 : 3);
+
+// One stock movement (report review item و: on the kit, a panel above the list instead of the old modal): its fields and lines; an
+// item opens its card.
 export function LedgerTransactionDetails({ companyId, branchId, inventoryStockTransactionId, onClose }) {
   const { t } = useI18n();
-  const detailsQuery = useInventoryStockTransactionDetails(
-    companyId,
-    branchId,
-    inventoryStockTransactionId,
-    Boolean(inventoryStockTransactionId),
-  );
+  const detailsQuery = useInventoryStockTransactionDetails(companyId, branchId, inventoryStockTransactionId, Boolean(inventoryStockTransactionId));
   const details = detailsQuery.data;
+  const leg = details ? writeOffHoldLeg(details) : null;
 
   return (
-    <InventoryModal title={t("inventory.transactionDetails.title")} onClose={onClose} size="lg">
-      {detailsQuery.isLoading && <LoadingState label={t("inventory.transactionDetails.loading")} />}
-      {detailsQuery.isError && (
-        <ErrorState
-          title={t("inventory.transactionDetails.loadError")}
-          message={getErrorMessage(detailsQuery.error, t)}
-        />
-      )}
-      {details && (
-        <div className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.transaction")}</div>
-              <div className="mt-1 text-sm font-black text-ink">
-                #{shortId(details.inventoryStockTransactionId)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.type")}</div>
-              <div className={`mt-1 text-sm font-black ${getTransactionTypeTone(details.transactionType)}`}>
-                {t(`inventory.type.${details.transactionType}`)}
-                {writeOffHoldLeg(details) && (
-                  <span className="block text-xs font-normal text-muted">{t(`inventory.writeOffHold.leg.${writeOffHoldLeg(details)}`)}</span>
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.dateTime")}</div>
-              <div className="mt-1 text-sm font-black text-ink">
-                {formatDateTime(details.createdAtUtc)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.location")}</div>
-              <div className="mt-1 text-sm font-black text-ink">
-                {details.inventoryLocationName} ({details.inventoryLocationCode})
-              </div>
-            </div>
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.user")}</div>
-              <div className="mt-1 text-sm font-black text-ink">
-                {userLabel(details.createdByName, details.createdByUserId)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.reference")}</div>
-              <div className="mt-1 text-sm font-black text-ink">
-                {details.sourceSalesOrderId
-                  ? t("inventory.transactionDetails.reference.salesOrder", {
-                      id: shortId(details.sourceSalesOrderId),
-                    })
-                  : details.reversesInventoryStockTransactionId
-                    ? t("inventory.transactionDetails.reference.reverses", {
-                        id: shortId(details.reversesInventoryStockTransactionId),
-                      })
-                    : t("inventory.transactionDetails.reference.manual")}
-              </div>
+    <section className="kit-frame kit-surface border border-line px-3 py-2" data-testid="ledger-transaction-details" aria-label={t("inventory.transactionDetails.title")}>
+      <header className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-ink">
+          {t("inventory.transactionDetails.title")}
+          {details && <span className="ms-2 text-xs font-normal text-muted" dir="ltr">#{shortId(details.inventoryStockTransactionId)}</span>}
+        </h2>
+        <Button size="sm" variant="link" icon={<X size={14} />} onClick={onClose} aria-label={t("common.close")} />
+      </header>
+      <BlockState status={detailsQuery.isLoading ? "loading" : detailsQuery.isError ? "error" : "ready"} errorMessage={detailsQuery.error?.message} rows={3}>
+        {details && (
+          <div className="grid gap-3 lg:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-2 lg:col-span-1">
+              <Field label={t("inventory.transactionDetails.field.type")}>
+                <span className={getTransactionTypeTone(details.transactionType)}>{t(`inventory.type.${details.transactionType}`)}</span>
+                {leg && <span className="block text-xs font-normal text-muted">{t(`inventory.writeOffHold.leg.${leg}`)}</span>}
+              </Field>
+              <Field label={t("inventory.transactionDetails.field.dateTime")}><span dir="ltr">{formatDateTime(details.createdAtUtc)}</span></Field>
+              <Field label={t("inventory.transactionDetails.field.location")}>{details.inventoryLocationName} ({details.inventoryLocationCode})</Field>
+              <Field label={t("inventory.transactionDetails.field.user")}>{userLabel(details.createdByName, details.createdByUserId)}</Field>
+              <Field label={t("inventory.transactionDetails.field.reference")}>
+                {details.sourceSalesOrderId || details.reversesInventoryStockTransactionId
+                  ? <TransactionReference transaction={details} />
+                  : t("inventory.transactionDetails.reference.manual")}
+              </Field>
+              {details.reason && <Field label={t("inventory.transactionDetails.field.reason")}><span className="font-normal" dir="auto">{details.reason}</span></Field>}
+            </dl>
+            <div className="lg:col-span-2">
+              <table className="w-full border-collapse text-sm" aria-label={t("inventory.transactionDetails.linesCount", { count: details.lines.length })}>
+                <thead>
+                  <tr className="border-b border-line text-xs text-muted">
+                    <th scope="col" className="py-1 text-start">{t("inventory.transactionDetails.linesCount", { count: details.lines.length })}</th>
+                    <th scope="col" className="py-1 text-end"><span className="sr-only">{t("inventory.ledger.col.lines")}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {details.lines.map((line) => (
+                    <tr key={line.inventoryStockTransactionLineId} className="border-b border-line last:border-b-0">
+                      <td className="py-1">
+                        <Link to={itemCardHref(line.inventoryItemId, details.inventoryLocationId)} className="font-bold text-ink hover:underline">{line.inventoryItemName}</Link>
+                        <span className="ms-1 text-xs text-muted">{line.inventoryItemCode}</span>
+                      </td>
+                      <td className={`py-1 text-end kit-num font-bold ${isNeutralMove(details.transactionType) ? "text-ink" : line.quantityDelta < 0 ? "text-danger" : "text-success"}`} dir="ltr">
+                        {line.quantityDelta > 0 ? "+" : ""}{quantity(line.quantityDelta)} {line.baseUnitOfMeasure.symbol}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          {details.reason && (
-            <div className="rounded-xl border border-line bg-raised p-3">
-              <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.reason")}</div>
-              <p className="mt-1 text-sm text-ink">{details.reason}</p>
-            </div>
-          )}
-
-          <div>
-            <div className="mb-2 text-xs font-bold uppercase text-subtle">
-              {t("inventory.transactionDetails.linesCount", { count: details.lines.length })}
-            </div>
-            <div className="space-y-2">
-              {details.lines.map((line) => (
-                <div
-                  key={line.inventoryStockTransactionLineId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-ink">
-                      {line.inventoryItemName}
-                    </div>
-                    <div className="text-xs text-subtle">{line.inventoryItemCode}</div>
-                  </div>
-                  <div
-                    className={`text-sm font-black ${
-                      isNeutralMove(details.transactionType) ? "text-ink" : line.quantityDelta < 0 ? "text-danger" : "text-success"
-                    }`}
-                  >
-                    {line.quantityDelta > 0 ? "+" : ""}
-                    {line.quantityDelta} {line.baseUnitOfMeasure.symbol}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </InventoryModal>
+        )}
+      </BlockState>
+    </section>
   );
 }

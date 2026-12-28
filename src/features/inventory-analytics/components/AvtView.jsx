@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { businessDate } from "../../../shared/utils/businessDay";
+import { ItemLinks } from "../../inventory/components/ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { useBranch } from "../../branches/context/BranchContext";
@@ -165,6 +167,9 @@ export function AvtView() {
   const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
   const overTarget = data?.actualPercent != null && Number(data.actualPercent) > Number(data.targetFoodCostPercent);
   const lines = (data?.lines ?? []).filter((line) => !flaggedOnly || line.isFlagged);
+  // Item ب: an item's movements between the previous count and this one (company days) at the counted location.
+  const countPeriod = data?.fromUtc ? { from: businessDate(new Date(data.fromUtc)), to: businessDate(new Date(data.toUtc)) } : undefined;
+  const countLocation = data?.counts?.find((count) => count.countId === data.countId)?.inventoryLocationId;
   const companyTolerance = settings?.defaultVarianceTolerancePercent ?? 2;
   const fail = () => toast.error(t("inventoryAnalytics.avt.error.tolerance"));
   const numeric = "py-1 text-end kit-num";
@@ -286,7 +291,7 @@ export function AvtView() {
                   <tbody>
                     {lines.map((line) => (
                       <tr key={line.inventoryItemId} className="border-b border-line last:border-b-0" data-item={line.code}>
-                        <td className="py-1 text-ink"><b>{line.name}</b> <span className="text-xs text-muted">{line.categoryName ?? ""}</span></td>
+                        <td className="py-1 text-ink"><ItemLinks itemId={line.inventoryItemId} locationId={countLocation} period={countPeriod}>{line.name}</ItemLinks> <span className="text-xs text-muted">{line.categoryName ?? ""}</span></td>
                         <td className={numeric} dir="ltr">{qty(line.theoreticalQuantity)} {line.unitSymbol}</td>
                         <td className={numeric} dir="ltr">{qty(line.actualQuantity)}</td>
                         <td className={numeric} dir="ltr">{qty(line.gapQuantity)}</td>

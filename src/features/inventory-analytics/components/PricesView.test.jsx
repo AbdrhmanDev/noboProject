@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Inventory Phase 4.3: the prices screen -- movers with the alert mark and their menu effect, this branch / all branches (and the message
@@ -24,6 +24,9 @@ vi.mock("../api/inventoryAnalyticsApi", () => ({
 import { toast } from "sonner";
 import { PricesView } from "./PricesView";
 import { initialTab, lastDays, maxCostLine, variantName } from "../utils/prices";
+import { MemoryRouter } from "react-router-dom";
+// Report review item ب: the item names are links now.
+const render = (ui, options) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>, options);
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} };

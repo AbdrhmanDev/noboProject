@@ -49,6 +49,9 @@ export default function InventoryPage() {
   const wasteId = searchParams.get("waste");
   const transferId = searchParams.get("transfer");
   const writeOffId = searchParams.get("writeoff");
+  // Report review item ب: ?tab=ledger&item=&from=&to=&location= opens the movements of one item over a report's period.
+  const ledgerFrom = searchParams.get("from") || "";
+  const ledgerTo = searchParams.get("to") || "";
   const writeOffFeature = useFeature(FEATURE_INVENTORY_WRITE_OFF);
 
   const navigate = (next) => {
@@ -220,8 +223,12 @@ export default function InventoryPage() {
     if (tab === "reports") return <InventoryReportsView companyId={currentCompanyId} branchId={currentBranchId} currencyCode={currencyCode} />;
     return (
       <InventoryLedgerPanel
-        key={ledgerType || "all"}
+        key={`${ledgerType || "all"}:${itemId || ""}:${itemLocationId}:${ledgerFrom}:${ledgerTo}`}
         initialTransactionType={ledgerType}
+        initialItemId={itemId || ""}
+        initialLocationId={itemLocationId}
+        initialFrom={ledgerFrom}
+        initialTo={ledgerTo}
         companyId={currentCompanyId}
         branchId={currentBranchId}
         canView={canView}

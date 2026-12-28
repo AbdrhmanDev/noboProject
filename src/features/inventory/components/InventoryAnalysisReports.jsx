@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { ItemLinks } from "./ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { Button, FieldInput, KpiTile, ListView, StatusBadge, formatNumber } from "../../../shared/components/kit";
 import { downloadCsv } from "../../../shared/utils/csv";
@@ -55,7 +56,7 @@ export function UsageVarianceReport({ companyId, branchId, currencyCode }) {
   const data = query.data;
   const money = currencyCode ? ` (${currencyCode})` : "";
   const columns = [
-    { key: "item", header: t("inventory.stock.col.item"), csv: (line) => line.name, render: (line) => <span><span className="text-muted">{line.code}</span> <span className="font-bold">{line.name}</span></span> },
+    { key: "item", header: t("inventory.stock.col.item"), csv: (line) => line.name, render: (line) => <span><span className="text-muted">{line.code}</span> <ItemLinks itemId={line.inventoryItemId} locationId={data?.inventoryLocationId}>{line.name}</ItemLinks></span> },
     { key: "category", header: t("inventory.counts.category"), csv: (line) => line.categoryName, render: (line) => <span className="text-muted">{line.categoryName || ""}</span> },
     { key: "opening", header: t("inventory.analysis.opening"), type: "number", fractionDigits: 3, value: (line) => line.openingQuantity },
     { key: "received", header: t("inventory.analysis.received"), type: "number", fractionDigits: 3, value: (line) => line.received },
@@ -217,7 +218,7 @@ export function PriceVarianceReport({ companyId, branchId, currencyCode }) {
   const columns = [
     { key: "date", header: t("inventory.phase1.col.date"), value: (line) => line.receivedAtUtc.slice(0, 10), render: (line) => <span className="kit-num" dir="ltr">{new Date(line.receivedAtUtc).toLocaleDateString()}</span> },
     { key: "receipt", header: t("inventory.analysis.receipt"), value: (line) => `GRN-${line.goodsReceiptNumber}`, render: (line) => <span className="kit-num" dir="ltr">GRN-{line.goodsReceiptNumber}</span> },
-    { key: "item", header: t("inventory.stock.col.item"), value: (line) => line.name, render: (line) => <span><span className="text-muted">{line.code}</span> <span className="font-bold">{line.name}</span></span> },
+    { key: "item", header: t("inventory.stock.col.item"), value: (line) => line.name, render: (line) => <span><span className="text-muted">{line.code}</span> <ItemLinks itemId={line.inventoryItemId} period={period}>{line.name}</ItemLinks></span> },
     { key: "quantity", header: t("inventory.waste.quantity"), type: "number", fractionDigits: 3, value: (line) => line.quantity },
     { key: "cost", header: `${t("inventory.analysis.purchaseCost")}${money}`, type: "currency", fractionDigits: 4, value: (line) => line.unitCost },
     { key: "standard", header: `${t("inventory.analysis.standardCost")}${money}`, type: "currency", fractionDigits: 4, value: (line) => line.standardCost },
@@ -275,7 +276,7 @@ export function CountHistoryReport({ companyId, branchId, currencyCode }) {
           <ul>
             {opened.topVariances.map((line) => (
               <li key={line.inventoryItemId} className="flex justify-between gap-2">
-                <span>{line.code} {line.name}</span>
+                <span>{line.code} <ItemLinks itemId={line.inventoryItemId} className="text-ink">{line.name}</ItemLinks></span>
                 <span className={`kit-num ${line.valueDelta < 0 ? "text-danger" : "text-success"}`} dir="ltr">{qty(line.quantityDelta)} · {num(line.valueDelta)} {currencyCode}</span>
               </li>
             ))}

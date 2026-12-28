@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ClipboardList, PackagePlus, Save, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { ItemLinks } from "./ItemLinks";
 import { useI18n } from "../../../i18n/I18nContext";
 import { BlockState, Button, ControlPanel, FieldInput, ListView, StatusBadge, TotalsSummary, formatNumber } from "../../../shared/components/kit";
 import { useCountOptions } from "../api/inventoryCountsApi";
@@ -86,7 +87,7 @@ function SuggestedPurchase({ companyId, branchId, canPurchase, currencyCode }) {
         />
       ),
     },
-    { key: "item", header: t("inventory.stock.col.item"), render: (line) => <span><span className="text-muted">{line.code}</span> <span className="font-bold">{line.name}</span></span> },
+    { key: "item", header: t("inventory.stock.col.item"), render: (line) => <span><span className="text-muted">{line.code}</span> <ItemLinks itemId={line.inventoryItemId}>{line.name}</ItemLinks></span> },
     { key: "onHand", header: t("inventory.reorder.onHand"), render: (line) => <span className="kit-num" dir="ltr">{qty(line.quantityOnHand)} {line.unitSymbol}</span> },
     { key: "minPar", header: t("inventory.reorder.minPar"), render: (line) => <span className="kit-num text-muted" dir="ltr">{qty(line.minQuantity)} / {qty(line.parQuantity)}</span> },
     {

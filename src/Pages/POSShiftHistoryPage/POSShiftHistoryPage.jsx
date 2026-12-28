@@ -14,6 +14,7 @@ import AppLayout from "../../components/AppLayout";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/components/ui";
 import { formatDateTime, formatMoney } from "../../shared/utils/formatters";
 import { useI18n } from "../../i18n/I18nContext";
+import { businessDayEndUtc, businessDayStartUtc } from "../../shared/utils/businessDay";
 import { useBranch } from "../../features/branches/context/BranchContext";
 import { useCompany } from "../../features/companies/context/CompanyContext";
 import { useHasPermission } from "../../features/companies/hooks/useCompanies";
@@ -29,13 +30,12 @@ import { FEATURE_POS_Z_REPORT } from "../../features/feature-flags/constants/fea
 
 const PAGE_SIZE = 25;
 
-function toUtcStart(value) {
-  return value ? `${value}T00:00:00.000Z` : undefined;
-}
+// Report review item أ: the opened-from / to filter is in the company's days, not UTC days.
+const toUtcStart = (value) => businessDayStartUtc(value);
+const toUtcEnd = (value) => businessDayEndUtc(value);
 
-function toUtcEnd(value) {
-  return value ? `${value}T23:59:59.999Z` : undefined;
-}
+// Report review item و: a user by name (display name, else e-mail); the short id only when the name is unknown.
+const userName = (name, userId) => name || shortId(userId);
 
 function shortId(value) {
   return value ? value.slice(0, 8) : "-";
@@ -211,8 +211,8 @@ function DetailsPanel({ query, onOpenZReport }) {
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label={t("posShiftHistory.metric.openedAt")} value={formatDateTime(shift.openedAtUtc)} detail={t("posShiftHistory.userIdLabel", { id: shortId(shift.openedByUserId) })} />
-        <Metric label={t("posShiftHistory.metric.closedAt")} value={shift.closedAtUtc ? formatDateTime(shift.closedAtUtc) : "-"} detail={shift.closedByUserId ? t("posShiftHistory.userIdLabel", { id: shortId(shift.closedByUserId) }) : t("posShiftHistory.openShiftLabel")} />
+        <Metric label={t("posShiftHistory.metric.openedAt")} value={formatDateTime(shift.openedAtUtc)} detail={t("posShiftHistory.userLabel", { name: userName(shift.openedByName, shift.openedByUserId) })} />
+        <Metric label={t("posShiftHistory.metric.closedAt")} value={shift.closedAtUtc ? formatDateTime(shift.closedAtUtc) : "-"} detail={shift.closedByUserId ? t("posShiftHistory.userLabel", { name: userName(shift.closedByName, shift.closedByUserId) }) : t("posShiftHistory.openShiftLabel")} />
         <Metric label={t("posShiftHistory.metric.openingFloat")} value={formatMoney(shift.openingFloatAmount, currency, digits)} tone="blue" />
         <Metric label={t("posShiftHistory.metric.expectedCash")} value={formatMoney(shift.expectedCashAmount, currency, digits)} tone="green" />
         <Metric label={t("posShiftHistory.metric.cashPayments")} value={formatMoney(shift.cashPaymentsAmount, currency, digits)} tone="green" />
@@ -246,9 +246,9 @@ function DetailsPanel({ query, onOpenZReport }) {
                           <span>{movementTypeLabel(movement.type, t)}</span>
                         </div>
                         <div className="mt-1 text-[11px] text-slate-500">
-                          {t("posShiftHistory.movement.dateUser", {
+                          {t("posShiftHistory.movement.dateUserName", {
                             date: formatDateTime(movement.createdAtUtc),
-                            id: shortId(movement.createdByUserId),
+                            name: userName(movement.createdByName, movement.createdByUserId),
                           })}
                         </div>
                         <div className="mt-1 truncate text-[11px] text-slate-400">

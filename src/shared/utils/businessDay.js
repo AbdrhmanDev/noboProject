@@ -47,3 +47,33 @@ export function businessDaysAgo(days, now = new Date()) {
   date.setDate(date.getDate() - days);
   return localDay(date);
 }
+
+// The zone's offset from UTC at an instant, in ms (Riyadh +3h).
+function zoneOffset(instant, timeZone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(instant))
+      .map((part) => [part.type, part.value]),
+  );
+  const asUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+  return asUtc - Math.floor(instant / 1000) * 1000;
+}
+
+/** The UTC instant (ISO) the company's day "YYYY-MM-DD" starts at (Riyadh 2026-12-29 -> 2026-12-28T21:00:00.000Z). */
+export function businessDayStartUtc(day, timeZone = businessTimeZone) {
+  if (!day) return undefined;
+  const zone = timeZone || DEFAULT_BUSINESS_TIME_ZONE;
+  const [year, month, date] = day.split("-").map(Number);
+  const midnight = Date.UTC(year, month - 1, date);
+  let instant = midnight - zoneOffset(midnight, zone);
+  instant = midnight - zoneOffset(instant, zone);
+  return new Date(instant).toISOString();
+}
+
+/** The last millisecond of the company's day "YYYY-MM-DD", as a UTC ISO instant. */
+export function businessDayEndUtc(day, timeZone = businessTimeZone) {
+  if (!day) return undefined;
+  const [year, month, date] = day.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+  return new Date(Date.parse(businessDayStartUtc(next, timeZone)) - 1).toISOString();
+}

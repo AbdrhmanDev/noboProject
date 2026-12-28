@@ -10,6 +10,14 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Report review item و: names in shift history
+    "posShiftHistory.userLabel": "بواسطة {name}",
+    "posShiftHistory.movement.dateUserName": "{date} · {name}",
+    // Report review item و: ledger on the kit
+    "inventory.ledger.clearFilters": "مسح الفلاتر",
+    // Report review item ب: item links
+    "inventory.itemLinks.movements": "الحركات",
+    "inventory.ledger.fromReport": "حركات صنف واحد من تقرير — امسح الفلاتر لعرض الكل.",
     // Review item د: reorder CSV
     "inventory.reorder.csv.supplier": "المورد",
     // Review item د: loss prevention CSV
@@ -5951,6 +5959,14 @@ export const translations = {
   },
 
   en: {
+    // Report review item و: names in shift history
+    "posShiftHistory.userLabel": "By {name}",
+    "posShiftHistory.movement.dateUserName": "{date} · {name}",
+    // Report review item و: ledger on the kit
+    "inventory.ledger.clearFilters": "Clear filters",
+    // Report review item ب: item links
+    "inventory.itemLinks.movements": "Movements",
+    "inventory.ledger.fromReport": "One item's movements from a report — clear the filters to see all.",
     // Review item د: reorder CSV
     "inventory.reorder.csv.supplier": "Supplier",
     // Review item د: loss prevention CSV
@@ -11862,6 +11878,14 @@ export const translations = {
   },
 
   es: {
+    // Report review item و: names in shift history
+    "posShiftHistory.userLabel": "Por {name}",
+    "posShiftHistory.movement.dateUserName": "{date} · {name}",
+    // Report review item و: ledger on the kit
+    "inventory.ledger.clearFilters": "Borrar filtros",
+    // Report review item ب: item links
+    "inventory.itemLinks.movements": "Movimientos",
+    "inventory.ledger.fromReport": "Movimientos de un artículo desde un informe: borre los filtros para ver todo.",
     // Review item د: reorder CSV
     "inventory.reorder.csv.supplier": "Proveedor",
     // Review item د: loss prevention CSV
@@ -16666,6 +16690,14 @@ export const translations = {
   },
 
   de: {
+    // Report review item و: names in shift history
+    "posShiftHistory.userLabel": "Von {name}",
+    "posShiftHistory.movement.dateUserName": "{date} · {name}",
+    // Report review item و: ledger on the kit
+    "inventory.ledger.clearFilters": "Filter löschen",
+    // Report review item ب: item links
+    "inventory.itemLinks.movements": "Bewegungen",
+    "inventory.ledger.fromReport": "Bewegungen eines Artikels aus einem Bericht – Filter löschen, um alle zu sehen.",
     // Review item د: reorder CSV
     "inventory.reorder.csv.supplier": "Lieferant",
     // Review item د: loss prevention CSV
