@@ -236,7 +236,7 @@ export type RecipeCostHistory = {
   days: { day: string; quantitySold: number; consumedCost: number; costPerUnit: number | null; costMissing: boolean }[];
 };
 
-export type PriceAttention = { priceAlertPercent: number; priceRises: PriceMover[]; overMaxFoodCost: FoodCostLimit[] };
+export type PriceAttention = { priceAlertPercent: number; priceRises: PriceMover[]; overMaxFoodCost: FoodCostLimit[]; uncostedItems?: UncostedItem[] };
 
 const analytics = (companyId: string, branchId: string) => `/api/companies/${companyId}/branches/${branchId}/inventory/analytics`;
 
@@ -272,7 +272,7 @@ export const useFoodCostLimits = (companyId?: string | null, branchId?: string |
     enabled: Boolean(companyId && branchId),
   });
 
-/** The dashboard's Needs attention: price rises of the last 7 days and variants over their max food cost. */
+/** The dashboard's Needs attention: price rises of the last 7 days, variants over their max food cost, items without a cost. */
 export const usePriceAttention = (companyId?: string | null, branchId?: string | null, enabled = true) =>
   useQuery({
     queryKey: ["inventory-analytics", companyId || "", branchId || "", "attention"],
@@ -496,5 +496,191 @@ export const useTurnover = (companyId: string | null | undefined, scope: StockSc
     queryKey: ["inventory-analytics", companyId || "", "turnover", scopeKey(scope), from || "", to || ""],
     queryFn: () => fetchTurnover(companyId as string, scope, from as string, to as string),
     enabled: Boolean(companyId && from && to && enabled),
+    retry: false,
+  });
+
+// ---- Inventory phase 2, items 5 + 6: the stock ledger (ميزان المخزون), its drill-down, the valuation as of a day ----
+
+/** A ledger column: quantity (0 on location / company totals: different items do not add up), value, and its lines without a cost. */
+export type StockLedgerCell = { quantity: number; value: number; uncostedLines: number };
+
+export type StockLedgerColumns = {
+  opening: StockLedgerCell;
+  receipts: StockLedgerCell;
+  transfersIn: StockLedgerCell;
+  revaluation: StockLedgerCell;
+  salesReturns: StockLedgerCell;
+  sales: StockLedgerCell;
+  transfersOut: StockLedgerCell;
+  transitLoss: StockLedgerCell;
+  waste: StockLedgerCell;
+  countVariance: StockLedgerCell;
+  manualAdjustments: StockLedgerCell;
+  closing: StockLedgerCell;
+};
+
+export type UncostedItem = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  inventoryLocationId: string;
+  locationCode: string;
+  locationName: string;
+  branchId: string;
+  branchName: string;
+  quantityOnHand: number;
+  noCostNow: boolean;
+  unvaluedLines: number;
+  zeroCostLines: number;
+};
+
+export type StockLedgerRow = {
+  inventoryLocationId: string;
+  locationCode: string;
+  locationName: string;
+  branchId: string;
+  branchName: string;
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  columns: StockLedgerColumns;
+  costMissing: boolean;
+};
+
+export type StockLedgerLocation = {
+  inventoryLocationId: string;
+  code: string;
+  name: string;
+  branchId: string;
+  branchName: string;
+  itemCount: number;
+  columns: StockLedgerColumns;
+  costMissing: boolean;
+};
+
+export type StockLedgerReport = {
+  fromDay: string;
+  toDay: string;
+  timeZone: string;
+  scope: string;
+  branchId: string | null;
+  inventoryLocationId: string | null;
+  totals: StockLedgerColumns;
+  costMissing: boolean;
+  uncostedLines: number;
+  locations: StockLedgerLocation[];
+  rows: StockLedgerRow[];
+  cogsLink: { sales: number; salesReturns: number; refundWaste: number; voidWaste: number; cogsSold: number };
+  uncosted: UncostedItem[];
+};
+
+export type StockLedgerLine = {
+  stockTransactionId: string;
+  kind: string;
+  column: string;
+  createdAtUtc: string;
+  reason: string | null;
+  quantityDelta: number;
+  valueDelta: number | null;
+  unitCost: number | null;
+  runningQuantity: number;
+  runningValue: number;
+  uncosted: boolean;
+  branchId: string;
+  documentType: "Count" | "Waste" | "Valuation" | "Transfer" | "GoodsReceipt" | "CreditNote" | "SalesOrder" | null;
+  documentId: string | null;
+  documentNumber: string | null;
+  salesOrderId: string | null;
+  purchaseOrderId: string | null;
+};
+
+export type StockLedgerLines = {
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  inventoryLocationId: string;
+  locationCode: string;
+  locationName: string;
+  branchId: string;
+  branchName: string;
+  fromDay: string;
+  toDay: string;
+  opening: StockLedgerCell;
+  closing: StockLedgerCell;
+  isTruncated: boolean;
+  lines: StockLedgerLine[];
+};
+
+export type StockValuationRow = {
+  inventoryLocationId: string;
+  locationCode: string;
+  locationName: string;
+  branchId: string;
+  branchName: string;
+  inventoryItemId: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  quantity: number;
+  value: number;
+  averageUnitCost: number | null;
+  costMissing: boolean;
+  uncostedLines: number;
+};
+
+export type StockValuationReport = {
+  asOfDay: string;
+  asOfUtc: string;
+  timeZone: string;
+  scope: string;
+  branchId: string | null;
+  inventoryLocationId: string | null;
+  totalValue: number;
+  costMissing: boolean;
+  uncostedLines: number;
+  locations: { inventoryLocationId: string; code: string; name: string; branchId: string; branchName: string; itemCount: number; value: number; costMissing: boolean }[];
+  rows: StockValuationRow[];
+  uncosted: UncostedItem[];
+};
+
+export const stockLedgerApi = {
+  ledger: async (companyId: string, scope: StockScopeParams, from: string, to: string) =>
+    (await httpClient.get<StockLedgerReport>(`${companyAnalytics(companyId)}/stock-ledger`, { params: { ...scopeParams(scope), from, to } })).data,
+  lines: async (companyId: string, branchId: string, locationId: string, itemId: string, from: string, to: string) =>
+    (await httpClient.get<StockLedgerLines>(`${companyAnalytics(companyId)}/stock-ledger/lines`,
+      { params: { branch: branchId, location: locationId, item: itemId, from, to } })).data,
+  valuation: async (companyId: string, scope: StockScopeParams, date: string) =>
+    (await httpClient.get<StockValuationReport>(`${companyAnalytics(companyId)}/stock-valuation`, { params: { ...scopeParams(scope), date } })).data,
+};
+
+export const useStockLedger = (companyId: string | null | undefined, scope: StockScopeParams, from?: string, to?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "stock-ledger", scopeKey(scope), from || "", to || ""],
+    queryFn: () => stockLedgerApi.ledger(companyId as string, scope, from as string, to as string),
+    enabled: Boolean(companyId && from && to && enabled),
+    retry: false,
+  });
+
+export const useStockLedgerLines = (companyId: string | null | undefined, branchId?: string | null, locationId?: string | null, itemId?: string | null,
+  from?: string, to?: string) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "stock-ledger-lines", branchId || "", locationId || "", itemId || "", from || "", to || ""],
+    queryFn: () => stockLedgerApi.lines(companyId as string, branchId as string, locationId as string, itemId as string, from as string, to as string),
+    enabled: Boolean(companyId && branchId && locationId && itemId && from && to),
+    retry: false,
+  });
+
+export const useStockValuation = (companyId: string | null | undefined, scope: StockScopeParams, date?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["inventory-analytics", companyId || "", "stock-valuation", scopeKey(scope), date || ""],
+    queryFn: () => stockLedgerApi.valuation(companyId as string, scope, date as string),
+    enabled: Boolean(companyId && date && enabled),
     retry: false,
   });

@@ -25,7 +25,7 @@ const pct = (value) => (value === null || value === undefined ? "—" : `${forma
 const date = (utc) => (utc ? utc.slice(0, 10) : "—");
 
 /** The branch / location / company select (locations of the current branch; the company needs every branch -- refused otherwise). */
-function ScopeSelect({ value, onChange }) {
+export function ScopeSelect({ value, onChange }) {
   const { t } = useI18n();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
@@ -43,7 +43,7 @@ function ScopeSelect({ value, onChange }) {
   );
 }
 
-function CsvButton({ fileName, columns, rows }) {
+export function CsvButton({ fileName, columns, rows }) {
   const { t } = useI18n();
   return (
     <Button size="sm" icon={<Download size={14} />} disabled={!rows?.length} onClick={() => downloadCsv(fileName, columns, rows)}>
@@ -52,14 +52,14 @@ function CsvButton({ fileName, columns, rows }) {
   );
 }
 
-function Denied({ error }) {
+export function Denied({ error }) {
   const { t } = useI18n();
   const code = errorCode(error);
   if (code !== "InventoryReport.AllBranchesDenied") return null;
   return <p className="py-3 text-sm text-muted" data-testid="stock-denied">{t("inventoryAnalytics.stock.scope.denied")}</p>;
 }
 
-function CostMissingNote({ show, count }) {
+export function CostMissingNote({ show, count }) {
   const { t } = useI18n();
   if (!show) return null;
   return (

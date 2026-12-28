@@ -84,6 +84,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.stock && { key: "outOfStock", count: stock.count, to: ROUTES.INVENTORY, tone: "warning" },
     blocks.prices && { key: "priceRises", count: prices.data?.priceRises?.length ?? 0, percent: prices.data?.priceAlertPercent, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "warning" },
     blocks.prices && { key: "overMaxFoodCost", count: prices.data?.overMaxFoodCost?.length ?? 0, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "danger" },
+    blocks.prices && { key: "uncostedItems", count: prices.data?.uncostedItems?.length ?? 0, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=valuation`, tone: "warning" },
     blocks.transfers && { key: "lateTransfers", count: transfers.data?.overdueCount ?? 0, hours: transfers.data?.transitAlertHours, to: `${ROUTES.INVENTORY}?tab=transfers`, tone: "warning" },
     blocks.purchases && { key: "awaitingReceipt", count: purchases.data ?? 0, to: ROUTES.PURCHASES, tone: "info" },
   ].filter((item) => item && item.count > 0);
