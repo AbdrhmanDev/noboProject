@@ -160,6 +160,8 @@ export function WasteReport({ companyId, branchId, currencyCode }) {
     { header: t("inventory.waste.quantity"), value: (row) => row.quantity },
     { header: t("inventory.counts.unit"), value: (row) => row.unitSymbol },
     { header: `${t("inventory.waste.value")}${money}`, value: (row) => row.value },
+    // Item 7: pending (still in "تالف", waiting for its minutes) or written off.
+    { header: t("inventory.writeOff.wasteStatusColumn"), value: (row) => (row.writeOffStatus ? t(`inventory.writeOff.wasteStatus.${row.writeOffStatus}`) : "") },
   ];
   return (
     <div className="space-y-3">
@@ -176,7 +178,14 @@ export function WasteReport({ companyId, branchId, currencyCode }) {
         </label>
         <CsvButton fileName={`waste-${period.from}-${period.to}`} columns={detail} rows={data?.rows} />
       </PeriodFields>
-      {data && <KpiTile label={`${t("inventory.analysis.wasteTotal")}${money}`} value={num(data.totalValue)} status="ready" />}
+      {data && (
+        <div className="flex flex-wrap gap-3">
+          <KpiTile label={`${t("inventory.analysis.wasteTotal")}${money}`} value={num(data.totalValue)} status="ready" />
+          {Number(data.pendingWriteOffValue) > 0 && (
+            <KpiTile label={`${t("inventory.writeOff.pendingInReport")}${money}`} value={num(data.pendingWriteOffValue)} status="ready" />
+          )}
+        </div>
+      )}
       <ListView
         label={t("inventory.analysis.report.waste")}
         columns={[

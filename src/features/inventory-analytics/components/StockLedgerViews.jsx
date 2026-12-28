@@ -338,7 +338,7 @@ export function StockLedgerView() {
                                 </td>
                                 {LEDGER_COLUMNS.map((key) => (
                                   <td key={key} className={NUMERIC} dir="ltr">
-                                    <span className="block text-xs text-muted">{key === "revaluation" ? "" : qty(row.columns[key].quantity)}</span>
+                                    <span className="block text-xs text-muted">{key === "revaluation" ? "" : qty(row.columns[key]?.quantity)}</span>
                                     <Value cell={row.columns[key]} />
                                   </td>
                                 ))}

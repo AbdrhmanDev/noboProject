@@ -102,6 +102,7 @@ export const inventoryWriteOffApi = {
     (await httpClient.get<WriteOffSummary[]>(base(companyId, branchId), { params: status ? { status } : {} })).data,
   pending: async (companyId: string, branchId: string, fromDay?: string, toDay?: string) =>
     (await httpClient.get<WriteOffPending>(`${base(companyId, branchId)}/pending`, { params: { ...(fromDay ? { fromDay } : {}), ...(toDay ? { toDay } : {}) } })).data,
+  attention: async (companyId: string, branchId: string) => (await httpClient.get<WriteOffAttention>(`${base(companyId, branchId)}/attention`)).data,
   get: async (companyId: string, branchId: string, id: string) => (await httpClient.get<WriteOffMinutes>(`${base(companyId, branchId)}/${id}`)).data,
   print: async (companyId: string, branchId: string, id: string) => (await httpClient.get<WriteOffPrint>(`${base(companyId, branchId)}/${id}/print`)).data,
   create: async (companyId: string, branchId: string, body: { fromDay?: string; toDay?: string; note?: string | null }) =>
@@ -139,6 +140,18 @@ export function useWriteOffList(companyId: string | null | undefined, branchId: 
     queryKey: key(companyId, branchId, "write-offs", status),
     queryFn: () => inventoryWriteOffApi.list(companyId as string, branchId as string, status),
     enabled: Boolean(companyId && branchId),
+  });
+}
+
+/** Slice 5: the dashboard's "Needs attention" -- waste held in "تالف" and draft minutes of the branch. */
+export type WriteOffAttention = { pendingCount: number; pendingValue: number; oldestPendingAtUtc: string | null; draftCount: number };
+
+export function useWriteOffAttention(companyId: string | null | undefined, branchId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: key(companyId, branchId, "write-off-attention"),
+    queryFn: () => inventoryWriteOffApi.attention(companyId as string, branchId as string),
+    enabled: enabled && Boolean(companyId && branchId),
+    staleTime: 60_000,
   });
 }
 

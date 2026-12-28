@@ -355,6 +355,7 @@ export type CogsReport = {
   locations: CogsLocation[];
   items: CogsItem[];
   foodCost: CogsFoodCostCheck | null;
+  pendingWriteOffValue?: number | null;
 };
 
 export type DaysOnHandItem = {
@@ -526,6 +527,8 @@ export type StockLedgerColumns = {
   countVariance: StockLedgerCell;
   manualAdjustments: StockLedgerCell;
   closing: StockLedgerCell;
+  writeOffHold: StockLedgerCell;
+  writtenOff: StockLedgerCell;
 };
 
 export type UncostedItem = {

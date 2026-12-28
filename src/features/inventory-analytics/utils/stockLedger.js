@@ -14,8 +14,9 @@ export const today = () => presetRange("7d").to;
 
 /** The ledger columns in reading order: what was there, what came in, what went out, the signed adjustments, what is left. */
 export const LEDGER_IN = ["receipts", "transfersIn", "revaluation", "salesReturns"];
-export const LEDGER_OUT = ["sales", "transfersOut", "transitLoss", "waste"];
-export const LEDGER_ADJUST = ["countVariance", "manualAdjustments"];
+// Item 7: "writtenOff" = held waste leaving the books with its approved minutes; "writeOffHold" (signed) = pending waste moving to / back from "تالف".
+export const LEDGER_OUT = ["sales", "transfersOut", "transitLoss", "waste", "writtenOff"];
+export const LEDGER_ADJUST = ["countVariance", "manualAdjustments", "writeOffHold"];
 export const LEDGER_COLUMNS = ["opening", ...LEDGER_IN, ...LEDGER_OUT, ...LEDGER_ADJUST, "closing"];
 
 /** A drill-down line's column (as the API names it) -> the ledger column key. */
@@ -39,6 +40,7 @@ export function documentLink(line, currentBranchId) {
     case "Count": return sameBranch ? `${ROUTES.INVENTORY}?tab=counts&count=${line.documentId}` : null;
     case "Waste": return sameBranch ? `${ROUTES.INVENTORY}?tab=waste&waste=${line.documentId}` : null;
     case "Transfer": return sameBranch ? `${ROUTES.INVENTORY}?tab=transfers&transfer=${line.documentId}` : null;
+    case "WriteOff": return sameBranch ? `${ROUTES.INVENTORY}?tab=waste&writeoff=${line.documentId}` : null;
     case "Valuation": return sameBranch ? `${ROUTES.INVENTORY}?tab=valuation&valuation=${line.documentId}` : null;
     case "GoodsReceipt": return sameBranch && line.purchaseOrderId ? ROUTES.PURCHASE_ORDER_DETAILS.replace(":purchaseOrderId", line.purchaseOrderId) : null;
     case "SalesOrder":
@@ -67,8 +69,8 @@ export function ledgerCsvColumns(t) {
     { header: t("inventoryAnalytics.stock.col.category"), value: (row) => row.categoryName ?? "" },
     { header: t("inventoryAnalytics.stock.col.unit"), value: (row) => row.unitSymbol },
     ...LEDGER_COLUMNS.flatMap((key) => [
-      { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.quantity")}`, value: (row) => num(row.columns[key].quantity) },
-      { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.value")}`, value: (row) => num(row.columns[key].value) },
+      { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.quantity")}`, value: (row) => num(row.columns[key]?.quantity) },
+      { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.value")}`, value: (row) => num(row.columns[key]?.value) },
     ]),
     { header: t("inventoryAnalytics.ledger.col.uncostedLines"), value: (row) => row.columns.closing.uncostedLines },
     { header: t("inventoryAnalytics.stock.col.costMissing"), value: (row) => row.costMissing },

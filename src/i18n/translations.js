@@ -10,6 +10,16 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Item 7 slice 5: reports + Needs attention
+    "inventory.writeOff.wasteStatusColumn": "حالة الإتلاف",
+    "inventory.writeOff.wasteStatus.Pending": "بانتظار الإتلاف",
+    "inventory.writeOff.wasteStatus.WrittenOff": "أُتلف",
+    "inventory.writeOff.pendingInReport": "منه بانتظار محضر الإتلاف",
+    "inventoryAnalytics.ledger.col.writeOffHold": "إلى / من التالف",
+    "inventoryAnalytics.ledger.col.writtenOff": "مُتلف بمحضر",
+    "inventoryAnalytics.cogs.pendingWriteOff": "من الهدر المحتسب، بقيمة {value} ما زال في موقع «تالف / بانتظار الإتلاف» بانتظار اعتماد محضره، ويخرج من الدفاتر يوم الاعتماد.",
+    "dash.attn.pendingWriteOff": "هدر بانتظار محضر الإتلاف: {count}",
+    "dash.attn.draftWriteOffs": "محاضر إتلاف بانتظار الاعتماد: {count}",
     // Item 7: write-off minutes (محضر الإتلاف)
     "inventory.writeOff.title": "محاضر الإتلاف",
     "inventory.writeOff.printTitle": "محضر إتلاف",
@@ -5680,6 +5690,16 @@ export const translations = {
   },
 
   en: {
+    // Item 7 slice 5: reports + Needs attention
+    "inventory.writeOff.wasteStatusColumn": "Write-off status",
+    "inventory.writeOff.wasteStatus.Pending": "Pending write-off",
+    "inventory.writeOff.wasteStatus.WrittenOff": "Written off",
+    "inventory.writeOff.pendingInReport": "Of which pending write-off",
+    "inventoryAnalytics.ledger.col.writeOffHold": "To / from write-off",
+    "inventoryAnalytics.ledger.col.writtenOff": "Written off",
+    "inventoryAnalytics.cogs.pendingWriteOff": "Of the waste counted, {value} is still in the \"Damaged / pending write-off\" location waiting for its minutes; it leaves the books on the approval day.",
+    "dash.attn.pendingWriteOff": "Waste pending write-off: {count}",
+    "dash.attn.draftWriteOffs": "Write-off minutes awaiting approval: {count}",
     // Item 7: write-off minutes (محضر الإتلاف)
     "inventory.writeOff.title": "Write-off minutes",
     "inventory.writeOff.printTitle": "Write-off minutes",
@@ -11320,6 +11340,16 @@ export const translations = {
   },
 
   es: {
+    // Item 7 slice 5: reports + Needs attention
+    "inventory.writeOff.wasteStatusColumn": "Estado de baja",
+    "inventory.writeOff.wasteStatus.Pending": "Pendiente de baja",
+    "inventory.writeOff.wasteStatus.WrittenOff": "Dado de baja",
+    "inventory.writeOff.pendingInReport": "De ello, pendiente de baja",
+    "inventoryAnalytics.ledger.col.writeOffHold": "A / desde baja",
+    "inventoryAnalytics.ledger.col.writtenOff": "Dado de baja",
+    "inventoryAnalytics.cogs.pendingWriteOff": "Del desperdicio contado, {value} sigue en la ubicación «Dañado / pendiente de baja» esperando su acta; sale de los libros el día de la aprobación.",
+    "dash.attn.pendingWriteOff": "Desperdicio pendiente de baja: {count}",
+    "dash.attn.draftWriteOffs": "Actas de baja pendientes de aprobación: {count}",
     // Item 7: write-off minutes (محضر الإتلاف)
     "inventory.writeOff.title": "Actas de baja",
     "inventory.writeOff.printTitle": "Acta de baja",
@@ -15853,6 +15883,16 @@ export const translations = {
   },
 
   de: {
+    // Item 7 slice 5: reports + Needs attention
+    "inventory.writeOff.wasteStatusColumn": "Ausbuchungsstatus",
+    "inventory.writeOff.wasteStatus.Pending": "Ausbuchung ausstehend",
+    "inventory.writeOff.wasteStatus.WrittenOff": "Ausgebucht",
+    "inventory.writeOff.pendingInReport": "Davon Ausbuchung ausstehend",
+    "inventoryAnalytics.ledger.col.writeOffHold": "Zu / aus Ausbuchung",
+    "inventoryAnalytics.ledger.col.writtenOff": "Ausgebucht",
+    "inventoryAnalytics.cogs.pendingWriteOff": "Vom gezählten Abfall liegen {value} noch am Lagerort „Beschädigt / Ausbuchung ausstehend“ und warten auf ihr Protokoll; sie verlassen die Bücher am Tag der Freigabe.",
+    "dash.attn.pendingWriteOff": "Abfall wartet auf Ausbuchung: {count}",
+    "dash.attn.draftWriteOffs": "Ausbuchungsprotokolle zur Freigabe: {count}",
     // Item 7: write-off minutes (محضر الإتلاف)
     "inventory.writeOff.title": "Abschreibungsprotokolle",
     "inventory.writeOff.printTitle": "Abschreibungsprotokoll",

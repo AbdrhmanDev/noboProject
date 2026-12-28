@@ -181,12 +181,15 @@ describe("stock ledger helpers", () => {
     expect(documentLink({ documentType: "CreditNote", documentId: "i", salesOrderId: "o", branchId: "b" }, "b")).toBe("/sales/orders/o");
     expect(documentLink({ documentType: "Count", documentId: "k", branchId: "b2" }, "b")).toBeNull();
     expect(documentLink({ documentType: null, branchId: "b" }, "b")).toBeNull();
+    expect(documentLink({ documentType: "WriteOff", documentId: "m", branchId: "b" }, "b")).toBe("/inventory?tab=waste&writeoff=m");
+    // An older answer without the item 7 columns still adds up and exports.
+    expect(ledgerDifference({ opening: cell(1, 1), closing: cell(1, 1) })).toBe(0);
     expect(uncostedReasons({ noCostNow: true, zeroCostLines: 2, unvaluedLines: 0 })).toEqual([
       "inventoryAnalytics.uncosted.reason.noCostNow", "inventoryAnalytics.uncosted.reason.zeroCost",
     ]);
     const t = (key) => key;
     const columns = ledgerCsvColumns(t);
-    expect(columns).toHaveLength(6 + 12 * 2 + 2);
+    expect(columns).toHaveLength(6 + 14 * 2 + 2);   // item 7: + written off, + to / from write-off
     expect(columns.find((column) => column.header === "inventoryAnalytics.ledger.col.sales — inventoryAnalytics.ledger.value").value(row("X", "Beef", beefColumns())))
       .toBe(22);
     expect(valuationCsvColumns(t).map((column) => column.header)).toContain("inventoryAnalytics.valuation.col.average");

@@ -100,6 +100,17 @@ describe("CogsView", () => {
     render(<CogsView />);
     expect(screen.getByTestId("stock-cost-missing").textContent).toContain('{"count":3}');
   });
+
+  // Item 7: waste counted here that is still in "تالف" waiting for its minutes is named under the reconciliation; nothing when none.
+  it("names the waste still pending write-off", () => {
+    state.cogs = cogs({ pendingWriteOffValue: 31.5 });
+    render(<CogsView />);
+    expect(screen.getByTestId("cogs-pending-write-off").textContent).toContain("inventoryAnalytics.cogs.pendingWriteOff");
+    cleanup();
+    state.cogs = cogs({ pendingWriteOffValue: 0 });
+    render(<CogsView />);
+    expect(screen.queryByTestId("cogs-pending-write-off")).toBeNull();
+  });
 });
 
 describe("DaysOnHandView", () => {

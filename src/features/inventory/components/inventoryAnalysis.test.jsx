@@ -31,9 +31,9 @@ vi.mock("../api/inventoryAnalysisApi", async (importOriginal) => ({
   }),
   useWasteReport: () => ({
     data: {
-      fromDay: "2026-12-10", toDay: "2026-12-11", totalValue: 140, bySource: { Expired: 80, Refund: 20, TransitLoss: 40 },
+      fromDay: "2026-12-10", toDay: "2026-12-11", totalValue: 140, pendingWriteOffValue: 80, bySource: { Expired: 80, Refund: 20, TransitLoss: 40 },
       rows: [
-        { day: "2026-12-10", source: "Expired", reference: "WST-4", productVariantId: null, productName: null, inventoryItemId: "patty", code: "PATTY", name: "Patty", unitSymbol: "kg", quantity: 2, value: 80 },
+        { day: "2026-12-10", source: "Expired", reference: "WST-4", productVariantId: null, productName: null, inventoryItemId: "patty", code: "PATTY", name: "Patty", unitSymbol: "kg", quantity: 2, value: 80, writeOffStatus: "Pending" },
         { day: "2026-12-10", source: "Refund", reference: null, productVariantId: null, productName: null, inventoryItemId: "patty", code: "PATTY", name: "Patty", unitSymbol: "kg", quantity: 0.5, value: 20 },
         { day: "2026-12-11", source: "TransitLoss", reference: "TRF-9", productVariantId: null, productName: null, inventoryItemId: "patty", code: "PATTY", name: "=cmd|calc", unitSymbol: "kg", quantity: 1, value: 40 },
       ],
@@ -83,5 +83,9 @@ describe("waste report", () => {
     expect(within(screen.getByRole("table", { name: "inventory.analysis.report.waste" })).getByText("2026-12-11")).toBeTruthy();
     fireEvent.click(screen.getByText("inventory.analysis.csv").closest("button"));
     expect(state.downloads[0].rows).toHaveLength(3);
+    // Item 7: the part still waiting for its write-off minutes, and the status per row in the CSV.
+    expect(screen.getByText(/inventory.writeOff.pendingInReport/)).toBeTruthy();
+    const status = state.downloads[0].columns.find((column) => column.header === "inventory.writeOff.wasteStatusColumn");
+    expect(state.downloads[0].rows.map(status.value)).toEqual(["inventory.writeOff.wasteStatus.Pending", "", ""]);
   });
 });

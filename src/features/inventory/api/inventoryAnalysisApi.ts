@@ -42,8 +42,8 @@ export type UsageVariance = {
   notComparable: { inventoryItemId: string; code: string; name: string; why: "NoEarlierCount" | "NotCountedInClosing" }[];
 };
 
-export type WasteRow = { day: string; source: string; reference: string | null; productVariantId: string | null; productName: string | null; inventoryItemId: string; code: string; name: string; unitSymbol: string; quantity: number; value: number; voidReason?: string | null };
-export type WasteReport = { fromDay: string; toDay: string; totalValue: number; bySource: Record<string, number>; rows: WasteRow[] };
+export type WasteRow = { day: string; source: string; reference: string | null; productVariantId: string | null; productName: string | null; inventoryItemId: string; code: string; name: string; unitSymbol: string; quantity: number; value: number; voidReason?: string | null; writeOffStatus?: "Pending" | "WrittenOff" | null };
+export type WasteReport = { fromDay: string; toDay: string; totalValue: number; bySource: Record<string, number>; rows: WasteRow[]; pendingWriteOffValue?: number };
 
 export type PriceVarianceLine = { receivedAtUtc: string; branchId: string; goodsReceiptNumber: number; inventoryItemId: string; code: string; name: string; unitSymbol: string; quantity: number; unitCost: number; standardCost: number; variancePerUnit: number; variance: number };
 export type PriceVariance = { fromDay: string; toDay: string; totalVariance: number; linesWithoutStandardCost: number; items: { inventoryItemId: string; code: string; name: string; quantity: number; variance: number }[]; lines: PriceVarianceLine[] };

@@ -9,6 +9,8 @@ import { useInventoryLocations, useInventoryLocationStock } from "../../inventor
 import { useTransferAttention } from "../../inventory/api/inventoryTransfersApi";
 import { useReorderAttention } from "../../inventory/api/inventoryReorderApi";
 import { usePriceAttention } from "../../inventory-analytics/api/inventoryAnalyticsApi";
+import { FEATURE_INVENTORY_WRITE_OFF, useWriteOffAttention } from "../../inventory/api/inventoryWriteOffApi";
+import { useFeature } from "../../feature-flags/hooks/useFeatures";
 import { ROUTES } from "../../../utils/routes";
 import { lateKitchenTickets, longOpenShifts, negativeStockItems, offlineEdgeAgents, outOfStockItems } from "../utils/attention";
 import { statusOf } from "./useDashboardSales";
@@ -61,6 +63,10 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
   const transfers = useTransferAttention(companyId, branchId, Boolean(blocks.transfers));
   const reorder = useReorderAttention(companyId, branchId, Boolean(blocks.stock));
   const prices = usePriceAttention(companyId, branchId, Boolean(blocks.prices));
+  // Item 7: waste waiting for its write-off minutes (behind inventory.writeOff), with the stock block.
+  const writeOffFeature = useFeature(FEATURE_INVENTORY_WRITE_OFF);
+  const writeOffOn = Boolean(blocks.stock) && writeOffFeature.enabled && !writeOffFeature.isLoading;
+  const writeOffs = useWriteOffAttention(companyId, branchId, writeOffOn);
 
   const used = [
     blocks.shifts && shifts,
@@ -73,6 +79,7 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.transfers && transfers,
     blocks.prices && prices,
     blocks.stock && reorder,
+    writeOffOn && writeOffs,
   ].filter(Boolean);
 
   const items = [
@@ -85,6 +92,8 @@ export function useBranchAttention(companyId, branchId, blocks, nowMs) {
     blocks.prices && { key: "priceRises", count: prices.data?.priceRises?.length ?? 0, percent: prices.data?.priceAlertPercent, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "warning" },
     blocks.prices && { key: "overMaxFoodCost", count: prices.data?.overMaxFoodCost?.length ?? 0, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=prices`, tone: "danger" },
     blocks.prices && { key: "uncostedItems", count: prices.data?.uncostedItems?.length ?? 0, to: `${ROUTES.INVENTORY_ANALYTICS}?tab=valuation`, tone: "warning" },
+    writeOffOn && { key: "pendingWriteOff", count: writeOffs.data?.pendingCount ?? 0, to: `${ROUTES.INVENTORY}?tab=waste&writeoff=list`, tone: "warning" },
+    writeOffOn && { key: "draftWriteOffs", count: writeOffs.data?.draftCount ?? 0, to: `${ROUTES.INVENTORY}?tab=waste&writeoff=list`, tone: "info" },
     blocks.transfers && { key: "lateTransfers", count: transfers.data?.overdueCount ?? 0, hours: transfers.data?.transitAlertHours, to: `${ROUTES.INVENTORY}?tab=transfers`, tone: "warning" },
     blocks.purchases && { key: "awaitingReceipt", count: purchases.data ?? 0, to: ROUTES.PURCHASES, tone: "info" },
   ].filter((item) => item && item.count > 0);

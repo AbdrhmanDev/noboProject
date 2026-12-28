@@ -234,6 +234,11 @@ export function CogsView() {
                   <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.cogs.reconciliation")}</h2>
                   <p className="mb-1 text-xs text-muted">{t("inventoryAnalytics.cogs.reconciliation.hint")}</p>
                   <ReconciliationTable locations={data.locations} totals={data.totals} showBranch={data.scope === "Company"} />
+                  {Number(data.pendingWriteOffValue) > 0 && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted" data-testid="cogs-pending-write-off">
+                      <Info size={12} aria-hidden="true" />{t("inventoryAnalytics.cogs.pendingWriteOff", { value: money(data.pendingWriteOffValue) })}
+                    </p>
+                  )}
                 </section>
                 {data.foodCost && <FoodCostCheck check={data.foodCost} totals={data.totals} />}
                 <section className="kit-frame kit-surface border border-line px-3 py-2">
