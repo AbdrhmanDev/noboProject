@@ -194,6 +194,8 @@ export type FoodCostDay = {
   wasteValue: number;
   totalWithWastePercent: number | null;
   costMissing: boolean;
+  // Lines without a cost or at cost 0 (stock without a cost); flagged, never guessed.
+  uncostedLines?: number;
 };
 
 export type FoodCost = {
@@ -210,6 +212,7 @@ export type FoodCost = {
   wasteValue: number;
   totalWithWastePercent: number | null;
   costMissing: boolean;
+  uncostedLines?: number;
   days: FoodCostDay[];
   products: ProductConsumption[];
 };

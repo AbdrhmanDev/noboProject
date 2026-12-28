@@ -134,6 +134,17 @@ describe("food cost report", () => {
     expect(headers[voidColumn + 1]).toBe("inventory.phase1.waste (SAR)");
     expect(table.querySelector("tbody tr").querySelectorAll("td")[voidColumn].textContent).toBe("3.50");
   });
+
+  // Items 5 + 6 follow-up (owner decision 2026-12-28): movements at cost 0 are flagged with their count, like the stock ledger.
+  it("says how many movements had no cost, on the report and on the day", () => {
+    const day = { day: "2026-12-13", salesNet: 40, refundsNet: 0, netSales: 40, consumptionCost: 2, refundedCost: 0, netCost: 2, foodCostPercent: 5,
+      refundWasteValue: 0, otherWasteValue: 0, wasteValue: 0, totalWithWastePercent: 5, costMissing: true, uncostedLines: 3 };
+    state.foodCost = { fromDay: "2026-12-13", toDay: "2026-12-13", timeZone: "Asia/Riyadh", salesNet: 40, refundsNet: 0, netSales: 40, consumptionCost: 2,
+      refundedCost: 0, netCost: 2, foodCostPercent: 5, wasteValue: 0, totalWithWastePercent: 5, costMissing: true, uncostedLines: 3, days: [day], products: [] };
+    render(<InventoryReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    expect(screen.getByTestId("food-cost-missing").textContent).toContain('{"count":3}');
+    expect(screen.getByText('inventory.phase1.costMissing.count {"count":3}')).toBeTruthy();
+  });
 });
 
 describe("item form", () => {

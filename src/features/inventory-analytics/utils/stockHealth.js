@@ -41,6 +41,7 @@ export function cogsCsvColumns(t) {
       value: (row) => Number(row.values[key]),
     })),
     { header: t("inventoryAnalytics.stock.col.costMissing"), value: (row) => row.costMissing },
+    { header: t("inventoryAnalytics.stock.col.uncostedLines"), value: (row) => row.uncostedLines ?? 0 },
   ];
 }
 
@@ -57,6 +58,7 @@ export function daysOnHandCsvColumns(t) {
     { header: t("inventoryAnalytics.coverage.col.days"), value: (row) => (row.daysOnHand == null ? null : Number(row.daysOnHand)) },
     { header: t("inventoryAnalytics.stock.col.lastUsed"), value: (row) => row.lastUsedAtUtc ?? "" },
     { header: t("inventoryAnalytics.stock.col.costMissing"), value: (row) => row.costMissing },
+    { header: t("inventoryAnalytics.stock.col.uncostedLines"), value: (row) => row.uncostedLines ?? 0 },
   ];
 }
 
@@ -91,5 +93,6 @@ export function turnoverCsvColumns(t) {
     { header: t("inventoryAnalytics.turnover.col.turnover"), value: (row) => (row.turnover == null ? null : Number(row.turnover)) },
     { header: t("inventoryAnalytics.turnover.col.daysPerTurn"), value: (row) => (row.daysPerTurn == null ? null : Number(row.daysPerTurn)) },
     { header: t("inventoryAnalytics.stock.col.costMissing"), value: (row) => row.costMissing },
+    { header: t("inventoryAnalytics.stock.col.uncostedLines"), value: (row) => row.uncostedLines ?? 0 },
   ];
 }

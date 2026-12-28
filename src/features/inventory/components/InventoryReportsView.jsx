@@ -8,9 +8,9 @@ const num = (value, digits = 2) => (value === null || value === undefined ? "—
 const percent = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 2)}%`);
 const dayInput = (date) => date.toISOString().slice(0, 10);
 
-function Missing() {
+function Missing({ count }) {
   const { t } = useI18n();
-  return <StatusBadge tone="warning">{t("inventory.phase1.costMissing")}</StatusBadge>;
+  return <StatusBadge tone="warning">{count ? t("inventory.phase1.costMissing.count", { count }) : t("inventory.phase1.costMissing")}</StatusBadge>;
 }
 
 // Recipe cost per product (location average, else standard cost, else flagged) and theoretical food cost % on the
@@ -131,7 +131,11 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
         </label>
         <span className="text-xs text-muted">{t("inventory.phase1.foodCostHint")}</span>
       </div>
-      {data?.costMissing && <div className="text-sm text-warning">{t("inventory.phase1.foodCostMissing")}</div>}
+      {data?.costMissing && (
+        <div className="text-sm text-warning" data-testid="food-cost-missing">
+          {data.uncostedLines ? t("inventory.phase1.foodCostMissing.lines", { count: data.uncostedLines }) : t("inventory.phase1.foodCostMissing")}
+        </div>
+      )}
       {query.isError && <div className="text-sm text-danger">{t("inventory.phase1.loadError")}</div>}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {(kpis.length ? kpis : Array.from({ length: 5 }, (_, index) => ({ label: "", value: "" , index }))).map((kpi, index) => (
@@ -153,7 +157,7 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
           { key: "voidWaste", header: `${t("inventory.phase1.voidWaste")}${money}`, type: "currency", total: true, value: (row) => row.voidWasteValue ?? 0 },
           { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
           { key: "withWaste", header: t("inventory.phase1.totalWithWastePercent"), render: (row) => <span className="kit-num" dir="ltr">{percent(row.totalWithWastePercent)}</span> },
-          { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing /> : null) },
+          { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing count={row.uncostedLines} /> : null) },
         ]}
         rows={data?.days ?? []}
         getRowKey={(row) => row.day}

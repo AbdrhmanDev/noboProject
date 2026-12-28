@@ -177,6 +177,54 @@ describe("TurnoverView", () => {
   });
 });
 
+// Items 5 + 6 follow-up (owner decision 2026-12-28): lines at cost 0 count as not costed in every report, with the count shown.
+describe("not-costed lines in every report", () => {
+  const item = { inventoryItemId: "x", code: "X", name: "Beef", unitSymbol: "kg", categoryName: "Meat", quantity: 10, value: 100, usageQuantity: 1,
+    averageDailyUsage: 0.03, daysOnHand: 300, lastUsedAtUtc: "2026-12-26T10:00:00Z", daysSinceLastUse: 2, status: "Slow", costMissing: true, uncostedLines: 4 };
+
+  it("days on hand and dead / slow show the note and the item's count", () => {
+    state.onHand = { scope: "Branch", windowDays: 30, totalValue: 100, asOfUtc: "2026-12-28T12:00:00Z", items: [item], costMissing: true, uncostedLines: 4 };
+    render(<DaysOnHandView />);
+    expect(screen.getByTestId("stock-cost-missing").textContent).toContain('{"count":4}');
+    expect(within(document.querySelector('[data-item="X"]')).getByTestId("uncosted-mark").getAttribute("data-count")).toBe("4");
+
+    cleanup();
+    state.slow = { scope: "Branch", deadDays: 30, slowDays: 90, deadCount: 0, deadValue: 0, slowCount: 1, slowValue: 100, asOfUtc: "2026-12-28T12:00:00Z",
+      items: [item], costMissing: true, uncostedLines: 4 };
+    render(<SlowStockView />);
+    expect(screen.getByTestId("stock-cost-missing").textContent).toContain('{"count":4}');
+    expect(within(document.querySelector('[data-item="X"]')).getByLabelText('inventoryAnalytics.ledger.uncosted {"count":4}')).toBeTruthy();
+    fireEvent.click(screen.getByText("inventory.analysis.csv"));
+    const column = state.csv[0].columns.find((entry) => entry.header === "inventoryAnalytics.stock.col.uncostedLines");
+    expect(column.value(state.csv[0].rows[0])).toBe(4);
+  });
+
+  it("turnover and COGS show the counts too; a clean report shows nothing", () => {
+    state.turnover = {
+      fromDay: "2026-09-30", toDay: "2026-12-28", timeZone: "UTC", scope: "Branch", days: 90, averageValue: 90, usageValue: 50, turnover: 0.56, daysPerTurn: 160.7,
+      costMissing: true, uncostedLines: 2, categories: [],
+      items: [{ inventoryItemId: "x", code: "X", name: "Beef", unitSymbol: "kg", categoryName: "Meat", openingValue: 100, closingValue: 80, averageValue: 90,
+        usageQuantity: 5, usageValue: 50, turnover: 0.56, daysPerTurn: 160.7, costMissing: true, uncostedLines: 2 }],
+    };
+    render(<TurnoverView />);
+    expect(screen.getByTestId("stock-cost-missing").textContent).toContain('{"count":2}');
+    expect(within(document.querySelector('[data-item="X"]')).getByTestId("uncosted-mark").getAttribute("data-count")).toBe("2");
+
+    cleanup();
+    state.cogs = cogs({ costMissing: true, uncostedLines: 5, items: [{ inventoryItemId: "x", code: "X", name: "Beef", unitSymbol: "kg", categoryName: "Meat",
+      openingQuantity: 1, closingQuantity: 1, values: columns(), costMissing: true, uncostedLines: 5 }] });
+    render(<CogsView />);
+    expect(within(document.querySelector('[data-item="X"]')).getByTestId("uncosted-mark").getAttribute("data-count")).toBe("5");
+
+    cleanup();
+    state.onHand = { scope: "Branch", windowDays: 30, totalValue: 100, asOfUtc: "2026-12-28T12:00:00Z", items: [{ ...item, costMissing: false, uncostedLines: 0 }],
+      costMissing: false, uncostedLines: 0 };
+    render(<DaysOnHandView />);
+    expect(screen.queryByTestId("stock-cost-missing")).toBeNull();
+    expect(screen.queryByTestId("uncosted-mark")).toBeNull();
+  });
+});
+
 describe("stock health helpers", () => {
   it("maps the scope, parses whole numbers, sums the losses and ignores rounding noise", () => {
     expect(scopeOf("branch", "b")).toEqual({ branchId: "b", locationId: null });

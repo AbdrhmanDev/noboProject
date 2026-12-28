@@ -323,9 +323,11 @@ export type CogsItem = {
   closingQuantity: number;
   values: CogsColumns;
   costMissing: boolean;
+  uncostedLines?: number;
 };
 
-export type CogsLocation = { inventoryLocationId: string; code: string; name: string; branchId: string; branchName: string; values: CogsColumns; costMissing: boolean };
+export type CogsLocation = { inventoryLocationId: string; code: string; name: string; branchId: string; branchName: string; values: CogsColumns; costMissing: boolean;
+  uncostedLines?: number };
 
 export type CogsFoodCostCheck = {
   netSales: number;
@@ -369,9 +371,11 @@ export type DaysOnHandItem = {
   daysOnHand: number | null;
   lastUsedAtUtc: string | null;
   costMissing: boolean;
+  uncostedLines?: number;
 };
 
-export type DaysOnHandReport = { scope: string; branchId: string | null; inventoryLocationId: string | null; windowDays: number; asOfUtc: string; totalValue: number; items: DaysOnHandItem[] };
+export type DaysOnHandReport = { scope: string; branchId: string | null; inventoryLocationId: string | null; windowDays: number; asOfUtc: string; totalValue: number; items: DaysOnHandItem[];
+  costMissing?: boolean; uncostedLines?: number };
 
 export type SlowStockItem = {
   inventoryItemId: string;
@@ -388,6 +392,7 @@ export type SlowStockItem = {
   lastUsedAtUtc: string | null;
   daysSinceLastUse: number | null;
   costMissing: boolean;
+  uncostedLines?: number;
 };
 
 export type SlowStockReport = {
@@ -402,6 +407,8 @@ export type SlowStockReport = {
   slowCount: number;
   slowValue: number;
   items: SlowStockItem[];
+  costMissing?: boolean;
+  uncostedLines?: number;
 };
 
 const scopeParams = (scope: StockScopeParams) => ({
@@ -459,6 +466,7 @@ export type TurnoverItem = {
   turnover: number | null;
   daysPerTurn: number | null;
   costMissing: boolean;
+  uncostedLines?: number;
 };
 
 export type TurnoverCategory = {
@@ -484,6 +492,7 @@ export type TurnoverReport = {
   turnover: number | null;
   daysPerTurn: number | null;
   costMissing: boolean;
+  uncostedLines?: number;
   categories: TurnoverCategory[];
   items: TurnoverItem[];
 };

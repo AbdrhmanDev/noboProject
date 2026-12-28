@@ -70,6 +70,19 @@ export function CostMissingNote({ show, count }) {
   );
 }
 
+/** A row's not-costed mark: the icon and how many of its lines had no cost (without a value, or at cost 0 -- the stock ledger's rule). */
+export function UncostedMark({ missing, count }) {
+  const { t } = useI18n();
+  if (!missing) return null;
+  const label = count ? t("inventoryAnalytics.ledger.uncosted", { count }) : t("inventoryAnalytics.stock.costMissing");
+  return (
+    <span className="inline-flex items-center gap-0.5 text-xs text-danger" title={label} aria-label={label} data-testid="uncosted-mark" data-count={count ?? 0}>
+      <AlertTriangle size={13} aria-hidden="true" />
+      {count ? <span dir="ltr">{count}</span> : null}
+    </span>
+  );
+}
+
 const COGS_PRESETS = ["7d", "30d", "90d", "custom"];
 
 function cogsRange(preset, custom) {
@@ -241,7 +254,7 @@ export function CogsView() {
                             <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
                               <td className="py-1 text-ink">
                                 <span className="flex items-center gap-1">
-                                  {item.costMissing && <AlertTriangle size={13} className="text-danger" aria-label={t("inventoryAnalytics.stock.costMissing")} />}
+                                  <UncostedMark missing={item.costMissing} count={item.uncostedLines} />
                                   <b>{item.name}</b>
                                 </span>
                               </td>
@@ -303,6 +316,7 @@ export function DaysOnHandView() {
 
       <FillBody>
         <Denied error={query.error} />
+        {data && <CostMissingNote show={data.costMissing} count={data.uncostedLines} />}
         {errorCode(query.error) !== "InventoryReport.AllBranchesDenied" && (
           <section className="kit-frame kit-surface border border-line px-3 py-2">
             <BlockState status={status === "ready" && data && data.items.length === 0 ? "empty" : status} emptyMessage={t("inventoryAnalytics.stock.none")}
@@ -323,7 +337,9 @@ export function DaysOnHandView() {
                 <tbody>
                   {(data?.items ?? []).map((item) => (
                     <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
-                      <td className="py-1 text-ink"><b>{item.name}</b></td>
+                      <td className="py-1 text-ink">
+                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><b>{item.name}</b></span>
+                      </td>
                       <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
                       <td className={NUMERIC} dir="ltr">{qty(item.quantity)} {item.unitSymbol}</td>
                       <td className={NUMERIC} dir="ltr">{money(item.value)}</td>
@@ -395,6 +411,7 @@ export function SlowStockView() {
 
       <FillBody>
         <Denied error={query.error} />
+        {data && <CostMissingNote show={data.costMissing} count={data.uncostedLines} />}
         {errorCode(query.error) !== "InventoryReport.AllBranchesDenied" && (
           <section className="kit-frame kit-surface border border-line px-3 py-2">
             <BlockState status={status === "ready" && data && data.items.length === 0 ? "empty" : status} emptyMessage={t("inventoryAnalytics.slow.none")}
@@ -418,7 +435,9 @@ export function SlowStockView() {
                       <td className="py-1">
                         <span className="slow-badge" data-status={item.status}>{t(`inventoryAnalytics.slow.status.${item.status}`)}</span>
                       </td>
-                      <td className="py-1 text-ink"><b>{item.name}</b></td>
+                      <td className="py-1 text-ink">
+                        <span className="flex items-center gap-1"><UncostedMark missing={item.costMissing} count={item.uncostedLines} /><b>{item.name}</b></span>
+                      </td>
                       <td className="py-1 text-muted">{item.categoryName ?? "—"}</td>
                       <td className={NUMERIC} dir="ltr">{qty(item.quantity)} {item.unitSymbol}</td>
                       <td className={`${NUMERIC} font-bold`} dir="ltr">{money(item.value)}</td>
@@ -506,7 +525,7 @@ export function TurnoverView() {
             errorMessage={query.error?.message} rows={6}>
             {data && (
               <div className="grid gap-3">
-                <CostMissingNote show={data.costMissing} />
+                <CostMissingNote show={data.costMissing} count={data.uncostedLines} />
                 <p className="text-xs text-muted">{t("inventoryAnalytics.turnover.hint")}</p>
                 <section className="kit-frame kit-surface border border-line px-3 py-2">
                   <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.turnover.categories")}</h2>
@@ -555,7 +574,7 @@ export function TurnoverView() {
                         <tr key={item.inventoryItemId} className="border-b border-line last:border-b-0" data-item={item.code}>
                           <td className="py-1 text-ink">
                             <span className="flex items-center gap-1">
-                              {item.costMissing && <AlertTriangle size={13} className="text-danger" aria-label={t("inventoryAnalytics.stock.costMissing")} />}
+                              <UncostedMark missing={item.costMissing} count={item.uncostedLines} />
                               <b>{item.name}</b>
                             </span>
                           </td>

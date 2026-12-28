@@ -10,6 +10,10 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Items 5 + 6 follow-up: zero-cost lines flagged in every report
+    "inventoryAnalytics.stock.col.uncostedLines": "حركات غير متكلّفة",
+    "inventory.phase1.costMissing.count": "بدون تكلفة ({count})",
+    "inventory.phase1.foodCostMissing.lines": "{count} حركة من غير تكلفة (قبل بدء التكاليف أو صنف مالوش تكلفة) — تكلفتها مش محسوبة، والنسبة ممكن تكون أقل من الحقيقة.",
     // Inventory phase 2, items 5 + 6: stock ledger + valuation as of a day
     "inventoryAnalytics.ledger.title": "ميزان المخزون",
     "inventoryAnalytics.valuation.title": "التقييم في تاريخ",
@@ -5586,6 +5590,10 @@ export const translations = {
   },
 
   en: {
+    // Items 5 + 6 follow-up: zero-cost lines flagged in every report
+    "inventoryAnalytics.stock.col.uncostedLines": "Lines not costed",
+    "inventory.phase1.costMissing.count": "No cost ({count})",
+    "inventory.phase1.foodCostMissing.lines": "{count} movements have no cost (before costing started, or an item without a cost) — their cost is not counted, so the percentage may be understated.",
     // Inventory phase 2, items 5 + 6: stock ledger + valuation as of a day
     "inventoryAnalytics.ledger.title": "Stock ledger",
     "inventoryAnalytics.valuation.title": "Valuation as of",
@@ -11132,6 +11140,10 @@ export const translations = {
   },
 
   es: {
+    // Items 5 + 6 follow-up: zero-cost lines flagged in every report
+    "inventoryAnalytics.stock.col.uncostedLines": "Líneas sin costo",
+    "inventory.phase1.costMissing.count": "Sin coste ({count})",
+    "inventory.phase1.foodCostMissing.lines": "{count} movimientos no tienen coste (antes del cálculo de costes o un artículo sin coste): su coste no se cuenta y el porcentaje puede quedar por debajo.",
     // Inventory phase 2, items 5 + 6: stock ledger + valuation as of a day
     "inventoryAnalytics.ledger.title": "Libro de existencias",
     "inventoryAnalytics.valuation.title": "Valoración a fecha",
@@ -15571,6 +15583,10 @@ export const translations = {
   },
 
   de: {
+    // Items 5 + 6 follow-up: zero-cost lines flagged in every report
+    "inventoryAnalytics.stock.col.uncostedLines": "Zeilen ohne Kosten",
+    "inventory.phase1.costMissing.count": "Ohne Kosten ({count})",
+    "inventory.phase1.foodCostMissing.lines": "{count} Bewegungen ohne Kosten (vor Beginn der Kostenrechnung oder ein Artikel ohne Kosten) — ihre Kosten fehlen, der Prozentsatz kann zu niedrig sein.",
     // Inventory phase 2, items 5 + 6: stock ledger + valuation as of a day
     "inventoryAnalytics.ledger.title": "Bestandsbuch",
     "inventoryAnalytics.valuation.title": "Bewertung zum Stichtag",
