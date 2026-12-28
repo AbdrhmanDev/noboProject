@@ -1,7 +1,7 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
   FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
-  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS, FEATURE_INVENTORY_ANALYTICS,
+  FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS, FEATURE_INVENTORY_ANALYTICS, FEATURE_LOSS_PREVENTION,
 } from "./features/feature-flags/constants/featureCodes";
 import { lazy, Suspense } from "react";
 import { HashRouter, Routes, Route } from "react-router-dom";
@@ -55,6 +55,7 @@ import KitchenPage from "./Pages/KitchenPage/KitchenPage";
 import KitchenAdminPage from "./Pages/KitchenAdminPage/KitchenAdminPage";
 import KitchenAnalyticsPage from "./Pages/KitchenAnalyticsPage/KitchenAnalyticsPage";
 import InventoryAnalyticsPage from "./features/inventory-analytics/pages/InventoryAnalyticsPage";
+import LossPreventionPage from "./features/loss-prevention/pages/LossPreventionPage";
 import SalesPage from "./Pages/SalesPage/SalesPage";
 import SalesOrderDetailsPage from "./Pages/SalesOrderDetailsPage/SalesOrderDetailsPage";
 import PurchasesPage from "./Pages/PurchasesPage/PurchasesPage";
@@ -175,6 +176,7 @@ export default function App() {
               <Route path={ROUTES.KITCHEN_ANALYTICS} element={accessGatedPage(<KitchenAnalyticsPage />, { feature: FEATURE_KITCHEN_ANALYTICS, permission: "Kitchen.Analytics", entitlement: ENTITLEMENT_RESTAURANT_KITCHEN })} />
               <Route path={ROUTES.SALES} element={accessGatedPage(<SalesPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SALES_DISPLAYS} element={accessGatedPage(<DisplaysAdminPage />, { permission: "Displays.Manage", feature: FEATURE_SALES_DISPLAYS })} />
+              <Route path={ROUTES.LOSS_PREVENTION} element={accessGatedPage(<LossPreventionPage />, { permission: "Reports.LossPrevention", feature: FEATURE_LOSS_PREVENTION })} />
               {/* The promo TV: never behind a sign-in (it pairs with a code and uses its own credential). */}
               <Route path={ROUTES.DISPLAY_SCREEN} element={<DisplayScreenPage />} />
               <Route path={ROUTES.SALES_ORDER_DETAILS} element={accessGatedPage(<SalesOrderDetailsPage />, { permission: SALES_ORDERS_VIEW_PERMISSION })} />

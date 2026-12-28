@@ -7,6 +7,7 @@ export const USER_ACCESS_PERMISSIONS = [
   { code: "SalesOrders.Close", group: "Sales", label: "Close orders" },
   { code: "SalesOrders.VoidPrepared", group: "Sales", label: "Void prepared orders" },
   { code: "SalesOrders.ApplyDiscount", group: "Sales", label: "Apply discounts" },
+  { code: "Reports.LossPrevention", group: "Sales", label: "Loss prevention (refunds, voids and waste by shift and employee)" },
   { code: "Payments.View", group: "Payments", label: "View payments" },
   { code: "Payments.Receive", group: "Payments", label: "Receive payment" },
   { code: "Payments.Refund", group: "Payments", label: "Refund payment" },

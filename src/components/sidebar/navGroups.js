@@ -15,6 +15,7 @@ import {
   FEATURE_DEVICE_DISCOVERY,
   FEATURE_INVENTORY_ANALYTICS,
   FEATURE_KITCHEN_ANALYTICS,
+  FEATURE_LOSS_PREVENTION,
   FEATURE_SALES_DISPLAYS,
   FEATURE_RESTAURANT_RESERVATIONS,
   FEATURE_SUPPORT_ASSISTANT,
@@ -55,6 +56,13 @@ export function getSalesDisplaysNavItems(access) {
       labelKey: "nav.salesDisplays",
       icon: Tv,
       visible: access.hasCompany && access.hasPermission("Displays.Manage") && access.featureOn(FEATURE_SALES_DISPLAYS),
+    },
+    // Item 8: Owner or Reports.LossPrevention (in no role by default) + the reports.lossPrevention flag.
+    {
+      to: ROUTES.LOSS_PREVENTION,
+      labelKey: "nav.lossPrevention",
+      icon: ShieldAlert,
+      visible: access.hasCompany && access.hasPermission("Reports.LossPrevention") && access.featureOn(FEATURE_LOSS_PREVENTION),
     },
   ];
 }

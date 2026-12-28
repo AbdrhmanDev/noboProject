@@ -17,4 +17,6 @@ export const FEATURE_PRODUCT_IMAGE_UPLOAD = "catalog.productImageUpload";
 export const FEATURE_KITCHEN_ANALYTICS = "kitchen.analytics";
 export const FEATURE_SALES_DISPLAYS = "sales.displays";
 export const FEATURE_INVENTORY_ANALYTICS = "inventory.analytics";
+// Item 8: loss prevention (waste and variance by shift and by employee). Internal.
+export const FEATURE_LOSS_PREVENTION = "reports.lossPrevention";
 export const FEATURE_POS_Z_REPORT = "pos.zReport";
