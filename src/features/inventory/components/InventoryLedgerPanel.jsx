@@ -12,6 +12,8 @@ import {
   INVENTORY_TRANSACTION_TYPES,
   getTransactionTypeTone,
   shortId,
+  userLabel,
+  writeOffHoldLeg,
 } from "../utils/inventoryTransactionLabels";
 import { LedgerTransactionDetails } from "./LedgerTransactionDetails";
 
@@ -193,6 +195,7 @@ export function InventoryLedgerPanel({ companyId, branchId, canView, initialTran
                     <th className="pb-2 font-medium">{t("inventory.ledger.col.lines")}</th>
                     <th className="pb-2 font-medium">{t("inventory.ledger.col.reference")}</th>
                     <th className="pb-2 font-medium">{t("inventory.ledger.col.reason")}</th>
+                    <th className="pb-2 font-medium">{t("inventory.ledger.col.user")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -209,6 +212,11 @@ export function InventoryLedgerPanel({ companyId, branchId, canView, initialTran
                       </td>
                       <td className={`py-2.5 font-bold ${getTransactionTypeTone(transaction.transactionType)}`}>
                         {t(`inventory.type.${transaction.transactionType}`)}
+                        {writeOffHoldLeg(transaction) && (
+                          <span className="block text-xs font-normal text-muted" data-testid="write-off-hold-leg">
+                            {t(`inventory.writeOffHold.leg.${writeOffHoldLeg(transaction)}`)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 text-muted">
                         {transaction.inventoryLocationName} ({transaction.inventoryLocationCode})
@@ -218,6 +226,7 @@ export function InventoryLedgerPanel({ companyId, branchId, canView, initialTran
                       <td className="max-w-[220px] truncate py-2.5 text-muted">
                         {transaction.reason || "-"}
                       </td>
+                      <td className="py-2.5 text-muted">{userLabel(transaction.createdByName, transaction.createdByUserId)}</td>
                     </tr>
                   ))}
                 </tbody>

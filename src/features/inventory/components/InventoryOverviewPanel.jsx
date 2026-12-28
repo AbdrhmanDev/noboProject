@@ -21,7 +21,8 @@ const OPERATIONS = [
   { type: "SalesReversal", icon: RotateCcw, tone: "success" },
   { type: "PurchaseReceipt", icon: PackageCheck, tone: "success" },
 ];
-const TYPE_TONE = Object.fromEntries(OPERATIONS.map((operation) => [operation.type, operation.tone]));
+// The move into تالف stays neutral (an internal move); only the final write-off and waste are red.
+const TYPE_TONE = { ...Object.fromEntries(OPERATIONS.map((operation) => [operation.type, operation.tone])), Waste: "danger", WriteOff: "danger" };
 
 function quantity(item) {
   return Number(item.quantityOnHand);

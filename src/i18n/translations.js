@@ -10,6 +10,12 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
+    "inventory.type.WriteOffHold": "نقل إلى التالف",
+    "inventory.type.WriteOff": "إتلاف بمحضر",
+    "inventory.writeOffHold.leg.out": "من المخزن",
+    "inventory.writeOffHold.leg.in": "إلى التالف",
+    "inventory.ledger.col.user": "المستخدم",
     // Bug 3: why pending write-off can't be turned off
     "inventory.writeOff.setting.blocked": "لا يمكن الإيقاف الآن: يوجد إتلاف لم يكتمل",
     "inventory.writeOff.setting.drafts": "محاضر مسودة ({{count}}):",
@@ -5931,6 +5937,12 @@ export const translations = {
   },
 
   en: {
+    // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
+    "inventory.type.WriteOffHold": "Move to write-off",
+    "inventory.type.WriteOff": "Write-off (minutes)",
+    "inventory.writeOffHold.leg.out": "from the store",
+    "inventory.writeOffHold.leg.in": "into write-off",
+    "inventory.ledger.col.user": "User",
     // Bug 3: why pending write-off can't be turned off
     "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
     "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",
@@ -11822,6 +11834,12 @@ export const translations = {
   },
 
   es: {
+    // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
+    "inventory.type.WriteOffHold": "Traslado a merma",
+    "inventory.type.WriteOff": "Baja con acta",
+    "inventory.writeOffHold.leg.out": "from the store",
+    "inventory.writeOffHold.leg.in": "into write-off",
+    "inventory.ledger.col.user": "Usuario",
     // Bug 3: why pending write-off can't be turned off
     "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
     "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",
@@ -16606,6 +16624,12 @@ export const translations = {
   },
 
   de: {
+    // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
+    "inventory.type.WriteOffHold": "Umlagerung zu Abschreibung",
+    "inventory.type.WriteOff": "Abschreibung mit Protokoll",
+    "inventory.writeOffHold.leg.out": "from the store",
+    "inventory.writeOffHold.leg.in": "into write-off",
+    "inventory.ledger.col.user": "Benutzer",
     // Bug 3: why pending write-off can't be turned off
     "inventory.writeOff.setting.blocked": "Can't turn off yet: write-off work is still open",
     "inventory.writeOff.setting.drafts": "Draft minutes ({{count}}):",

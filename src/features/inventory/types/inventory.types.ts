@@ -221,7 +221,20 @@ export type PostManualStockAdjustmentResponse = {
 
 // Ledger
 
-export type InventoryTransactionType = "ManualAdjustment" | "SalesConsumption" | "SalesReversal";
+export type InventoryTransactionType =
+  | "ManualAdjustment"
+  | "SalesConsumption"
+  | "SalesReversal"
+  | "PurchaseReceipt"
+  | "SalesReturn"
+  | "SalesReturnReversal"
+  | "CostAdjustment"
+  | "CountAdjustment"
+  | "Waste"
+  | "TransferOut"
+  | "TransferIn"
+  | "WriteOffHold"
+  | "WriteOff";
 
 export type InventoryStockTransactionFilters = {
   inventoryLocationId?: string;
@@ -248,6 +261,8 @@ export type InventoryStockTransactionListItem = {
   createdByUserId: string;
   createdAtUtc: string;
   lineCount: number;
+  createdByName?: string | null;
+  inventoryLocationKind?: "Regular" | "WriteOffHolding";
 };
 
 export type InventoryStockTransactionListResponse = {
@@ -282,4 +297,6 @@ export type InventoryStockTransactionDetails = {
   createdByUserId: string;
   createdAtUtc: string;
   lines: InventoryStockTransactionLine[];
+  createdByName?: string | null;
+  inventoryLocationKind?: "Regular" | "WriteOffHolding";
 };

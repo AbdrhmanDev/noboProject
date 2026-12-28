@@ -2,7 +2,7 @@ import { ErrorState, LoadingState } from "../../../shared/components/ui";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useInventoryStockTransactionDetails } from "../hooks/useInventory";
-import { getTransactionTypeTone, shortId } from "../utils/inventoryTransactionLabels";
+import { getTransactionTypeTone, isNeutralMove, shortId, userLabel, writeOffHoldLeg } from "../utils/inventoryTransactionLabels";
 import { InventoryModal } from "./InventoryModal";
 
 function getErrorMessage(error, t) {
@@ -41,6 +41,9 @@ export function LedgerTransactionDetails({ companyId, branchId, inventoryStockTr
               <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.type")}</div>
               <div className={`mt-1 text-sm font-black ${getTransactionTypeTone(details.transactionType)}`}>
                 {t(`inventory.type.${details.transactionType}`)}
+                {writeOffHoldLeg(details) && (
+                  <span className="block text-xs font-normal text-muted">{t(`inventory.writeOffHold.leg.${writeOffHoldLeg(details)}`)}</span>
+                )}
               </div>
             </div>
             <div className="rounded-xl border border-line bg-raised p-3">
@@ -58,7 +61,7 @@ export function LedgerTransactionDetails({ companyId, branchId, inventoryStockTr
             <div className="rounded-xl border border-line bg-raised p-3">
               <div className="text-xs text-subtle">{t("inventory.transactionDetails.field.user")}</div>
               <div className="mt-1 text-sm font-black text-ink">
-                {shortId(details.createdByUserId)}
+                {userLabel(details.createdByName, details.createdByUserId)}
               </div>
             </div>
             <div className="rounded-xl border border-line bg-raised p-3">
@@ -102,7 +105,7 @@ export function LedgerTransactionDetails({ companyId, branchId, inventoryStockTr
                   </div>
                   <div
                     className={`text-sm font-black ${
-                      line.quantityDelta < 0 ? "text-danger" : "text-success"
+                      isNeutralMove(details.transactionType) ? "text-ink" : line.quantityDelta < 0 ? "text-danger" : "text-success"
                     }`}
                   >
                     {line.quantityDelta > 0 ? "+" : ""}
