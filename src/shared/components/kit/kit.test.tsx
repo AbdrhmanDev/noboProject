@@ -195,6 +195,10 @@ describe("list states", () => {
     const { rerender } = render(<ListView columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} status="loading" />);
     expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByRole("table")).toBeNull();
+    // Item 8: the loading table keeps the real headers and fixed-width bars (6 rows), so the layout does not jump.
+    const skeleton = screen.getByTestId("kit-list-skeleton");
+    expect([...skeleton.querySelectorAll("th")].map((th) => th.textContent)).toEqual(COLUMNS.map((column) => column.header));
+    expect(skeleton.querySelectorAll("tbody tr")).toHaveLength(6);
     rerender(<ListView columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} status="error" />);
     expect(screen.getByText("kit.list.errorTitle")).toBeTruthy();
     rerender(<ListView columns={COLUMNS} rows={[]} getRowKey={(row) => row.id} emptyTitle="Nothing here" />);

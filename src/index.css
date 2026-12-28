@@ -20,6 +20,15 @@ body,
   min-height: 100vh;
 }
 
+/* Item 8 (owner 2026-12-28): the page keeps its width when the vertical scrollbar comes and goes (a short list, then a long one).
+   The page scrolls on <html>; pages that fill the window do not scroll there (their inner boxes do, kit.css), so no empty gutter. */
+html {
+  scrollbar-gutter: stable;
+}
+html:has(.nobo-main-fill) {
+  scrollbar-gutter: auto;
+}
+
 /* ---------- typography (Odoo backend style), one place for the whole app ----------
    Roboto for Latin, Noto Sans Arabic for Arabic (both loaded in index.html at 400/500/700), 14px
    body text. The type scale below redefines Tailwind's own --text-* tokens, so every text-xs /

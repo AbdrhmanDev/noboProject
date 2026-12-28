@@ -2,7 +2,8 @@ import "./kit.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
-import { EmptyState, ErrorState, LoadingState } from "../ui";
+import "../ui/skeleton.css";
+import { EmptyState, ErrorState } from "../ui";
 import { formatNumber, nextSort, selectionState, sumBy, toggleAll, toggleOne, type CellValue, type ListGroup, type SortState } from "./listUtils";
 
 export type ListColumnType = "text" | "number" | "currency";
@@ -56,6 +57,10 @@ export type ListViewProps<T> = {
 };
 
 const isNumeric = (column: { type?: ListColumnType }) => column.type === "number" || column.type === "currency";
+// Item 8 (owner 2026-12-28): while loading, the table itself with its headers and grey bars of fixed widths, so the page keeps its
+// size and the columns do not jump when the rows arrive.
+const SKELETON_ROWS = 6;
+const SKELETON_TEXT_WIDTHS = ["w-3/4", "w-1/2", "w-2/3", "w-3/5", "w-4/5"];
 const alignClass = (column: { type?: ListColumnType }) => (isNumeric(column) ? "text-end" : "text-start");
 
 function formatFor<T>(column: ListColumn<T>) {
@@ -100,7 +105,41 @@ export function ListView<T>({
     if (selectAllRef.current) selectAllRef.current.indeterminate = headerState === "some";
   }, [headerState]);
 
-  if (status === "loading") return <div className="kit-frame"><LoadingState label={t("kit.list.loading")} rows={5} /></div>;
+  if (status === "loading")
+    return (
+      <div
+        className={`kit-frame overflow-x-auto border border-line kit-surface ${fill ? "kit-list-fill" : ""}`}
+        role="status"
+        aria-busy="true"
+        data-testid="kit-list-skeleton"
+      >
+        <span className="sr-only">{t("kit.list.loading")}</span>
+        <table className="w-full min-w-[640px] border-collapse text-sm" aria-hidden="true">
+          <thead>
+            <tr className="border-b border-line-strong">
+              {columns.map((column) => (
+                <th key={column.key} scope="col" className={`whitespace-nowrap px-3 py-2 text-sm font-bold text-ink ${alignClass(column)} ${column.className ?? ""}`}>
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: SKELETON_ROWS }, (_, row) => (
+              <tr key={row} className="border-b border-line last:border-b-0">
+                {columns.map((column, index) => (
+                  <td key={column.key} className={`px-3 py-1.5 ${alignClass(column)}`}>
+                    <span
+                      className={`nobo-skeleton inline-block h-3 rounded align-middle ${isNumeric(column) ? "w-14" : SKELETON_TEXT_WIDTHS[(row + index) % SKELETON_TEXT_WIDTHS.length]}`}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
   if (status === "error") return <div className="kit-frame"><ErrorState title={errorTitle ?? t("kit.list.errorTitle")} message={errorMessage ?? t("kit.list.errorMessage")} /></div>;
   if (allRows.length === 0) return <div className="kit-frame"><EmptyState title={emptyTitle ?? t("kit.list.emptyTitle")} message={emptyMessage ?? t("kit.list.emptyMessage")} /></div>;
 

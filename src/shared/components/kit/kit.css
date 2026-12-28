@@ -52,6 +52,7 @@
     position: relative;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
   }
   /* A list inside a fill body scrolls in its own box, so its header row can stay in view. */
   .kit-list-fill {
