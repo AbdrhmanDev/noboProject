@@ -1,8 +1,9 @@
 // Inventory Phase 4.3: helpers for the prices screen.
 import { isoDate } from "../../kitchen-analytics/utils/analyticsFormat";
+import { businessToday } from "../../../shared/utils/businessDay";
 
-/** The last n local days, today included. */
-export function lastDays(days, today = new Date()) {
+/** The last n days of the company, today included. */
+export function lastDays(days, today = businessToday()) {
   const to = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const from = new Date(to);
   from.setDate(from.getDate() - (days - 1));

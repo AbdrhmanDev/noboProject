@@ -5,18 +5,16 @@ import { Button, FieldInput, KpiTile, ListView, StatusBadge, formatNumber } from
 import { downloadCsv } from "../../../shared/utils/csv";
 import { useCounts } from "../api/inventoryCountsApi";
 import { useCountHistory, useInTransit, usePriceVariance, useUsageVariance, useWasteReport } from "../api/inventoryAnalysisApi";
+import { businessDaysAgo } from "../../../shared/utils/businessDay";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
 const qty = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), Number.isInteger(Number(value)) ? 0 : 3));
 const num = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
 const status = (query) => (query.isLoading ? "loading" : query.isError ? "error" : "ready");
-const isoDay = (date) => date.toISOString().slice(0, 10);
-
+// The company's days (report review item أ), never the UTC date.
 function usePeriod(days = 30) {
-  const today = new Date();
-  const start = new Date(today.getTime() - (days - 1) * 86_400_000);
-  const [from, setFrom] = useState(isoDay(start));
-  const [to, setTo] = useState(isoDay(today));
+  const [from, setFrom] = useState(() => businessDaysAgo(days - 1));
+  const [to, setTo] = useState(() => businessDaysAgo(0));
   return { from, to, setFrom, setTo };
 }
 

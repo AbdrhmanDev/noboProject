@@ -1,4 +1,5 @@
 // Inventory Phase 4.1: helpers for the AvT screen.
+import { businessToday } from "../../../shared/utils/businessDay";
 
 /** The guided check, in the order to look. */
 export const CHECK_STEPS = ["RecipeAndPrice", "Counts", "PhysicalLoss"];
@@ -9,7 +10,7 @@ export const AVT_TOPS = [20, 50];
 const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /** A preset period ending today: 7d, 30d or 90d (the server takes at most 92 days). */
-export function periodRange(preset, today = new Date()) {
+export function periodRange(preset, today = businessToday()) {
   const days = preset === "7d" ? 7 : preset === "90d" ? 90 : 30;
   const to = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const from = new Date(to);

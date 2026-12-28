@@ -10,6 +10,9 @@ import { ROUTES } from "../utils/routes";
 import { SidebarView } from "./sidebar/SidebarView";
 import { useSidebarData } from "./sidebar/useSidebarData";
 import { ErrorBoundary, PageErrorCard } from "./ErrorBoundary";
+import { useCompany } from "../features/companies/context/CompanyContext";
+import { useMyCompanies } from "../features/companies/hooks/useCompanies";
+import { setBusinessTimeZone } from "../shared/utils/businessDay";
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = "nobo-sidebar-collapsed";
 // Pages drawn flat, without borders or box backgrounds (see styles/borderless.css): kitchen,
@@ -43,6 +46,11 @@ export default function AppLayout({ children, onLogout, kit = false, fill = fals
   const isPos = activePath === ROUTES.POS;
   const isBorderless = BORDERLESS_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
   const isNoBorder = NO_BORDER_ROUTE_PREFIXES.some((prefix) => activePath.startsWith(prefix));
+  // Report review item أ: the pages' default periods are the current company's days (shared/utils/businessDay). Set before the page
+  // body renders (it is this layout's child), so the reports' first state already uses it.
+  const { currentCompanyId } = useCompany();
+  const { data: myCompanies } = useMyCompanies(Boolean(currentCompanyId));
+  setBusinessTimeZone(myCompanies?.find((company) => company.companyId === currentCompanyId)?.timeZone);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       const stored = localStorage.getItem(SIDEBAR_COLLAPSE_STORAGE_KEY);

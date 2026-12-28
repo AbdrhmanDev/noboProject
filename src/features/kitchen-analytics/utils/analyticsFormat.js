@@ -1,4 +1,5 @@
 // KDS Phase 3: small, pure helpers for the kitchen analytics screen (unit-tested).
+import { businessToday } from "../../../shared/utils/businessDay";
 
 export const MAX_RANGE_DAYS = 92;
 
@@ -11,7 +12,7 @@ const addDays = (date, days) => {
 };
 
 // The preset periods, as local dates (the API reads them in the store's time zone).
-export function presetRange(preset, today = new Date()) {
+export function presetRange(preset, today = businessToday()) {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   switch (preset) {
     case "today":

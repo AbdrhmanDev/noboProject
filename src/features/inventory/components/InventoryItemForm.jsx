@@ -9,8 +9,8 @@ import { useItemCard, usePurchasePrices, useSetStandardCost, useSetYield } from 
 import { inventoryErrorMessage } from "../utils/inventoryErrors";
 import { parseYield } from "../utils/inventoryYield";
 import { ItemPurchaseUnits } from "./ItemPurchaseUnits";
+import { businessDaysAgo } from "../../../shared/utils/businessDay";
 
-const dayInput = (date) => date.toISOString().slice(0, 10);
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
 const percent = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 2)}%`);
 
@@ -18,9 +18,9 @@ const percent = (value) => (value === null || value === undefined ? "—" : `${f
 // (standard cost editable with Inventory.Configure), and a notebook with the item card and the purchase price history.
 export function InventoryItemForm({ companyId, branchId, itemId, locationId, currencyCode = "", canConfigure, onBack, onAdjust }) {
   const { t } = useI18n();
-  const today = new Date();
-  const [from, setFrom] = useState(dayInput(new Date(today.getTime() - 30 * 86400000)));
-  const [to, setTo] = useState(dayInput(today));
+  // The item card's period: the company's last 30 days (report review item أ).
+  const [from, setFrom] = useState(() => businessDaysAgo(30));
+  const [to, setTo] = useState(() => businessDaysAgo(0));
   const [tab, setTab] = useState("card");
   const [editingCost, setEditingCost] = useState(null);
   const [editingYield, setEditingYield] = useState(null);

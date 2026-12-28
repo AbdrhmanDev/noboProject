@@ -3,10 +3,10 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { CompactTable, ControlPanel, FieldInput, KpiTile, ListView, StatusBadge, formatNumber } from "../../../shared/components/kit";
 import { useFoodCost, useRecipeCosts } from "../api/inventoryPhase1Api";
 import { CountHistoryReport, InTransitReport, PriceVarianceReport, UsageVarianceReport, WasteReport } from "./InventoryAnalysisReports";
+import { businessDaysAgo } from "../../../shared/utils/businessDay";
 
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
 const percent = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 2)}%`);
-const dayInput = (date) => date.toISOString().slice(0, 10);
 
 function Missing({ count }) {
   const { t } = useI18n();
@@ -94,9 +94,8 @@ function RecipeCostReport({ companyId, branchId, currencyCode }) {
 // waste and the total with waste beside it. Per day and per product.
 function FoodCostReport({ companyId, branchId, currencyCode }) {
   const { t } = useI18n();
-  const today = new Date();
-  const [from, setFrom] = useState(dayInput(new Date(today.getTime() - 6 * 86400000)));
-  const [to, setTo] = useState(dayInput(today));
+  const [from, setFrom] = useState(() => businessDaysAgo(6));
+  const [to, setTo] = useState(() => businessDaysAgo(0));
   const query = useFoodCost(companyId, branchId, from, to);
   const data = query.data;
   const [openId, setOpenId] = useState(null);
