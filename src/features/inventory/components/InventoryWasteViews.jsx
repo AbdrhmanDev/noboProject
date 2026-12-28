@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, ClipboardCheck, ClipboardList, Plus, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
+import { Ban, ClipboardCheck, ClipboardList, FileText, Plus, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "../../../i18n/I18nContext";
 import {
@@ -25,7 +25,7 @@ const apiError = (error, t) => {
 
 // Waste documents of the branch, newest first: filter by status, group by status or location. A recorder (Inventory.RecordWaste
 // without Inventory.View) gets the drafts only from the server.
-export function InventoryWasteList({ companyId, branchId, canRecord, onOpen }) {
+export function InventoryWasteList({ companyId, branchId, canRecord, onOpen, onWriteOffs }) {
   const { t } = useI18n();
   const [status, setStatus] = useState("");
   const [groupBy, setGroupBy] = useState("");
@@ -58,11 +58,18 @@ export function InventoryWasteList({ companyId, branchId, canRecord, onOpen }) {
       <ControlPanel
         breadcrumbs={[{ label: t("nav.inventory") }, { label: t("inventory.tabs.waste") }]}
         actions={
-          canRecord && (
-            <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => onOpen("new")}>
-              {t("inventory.waste.new")}
-            </Button>
-          )
+          <>
+            {onWriteOffs && (
+              <Button size="sm" icon={<FileText size={14} />} onClick={onWriteOffs}>
+                {t("inventory.writeOff.title")}
+              </Button>
+            )}
+            {canRecord && (
+              <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => onOpen("new")}>
+                {t("inventory.waste.new")}
+              </Button>
+            )}
+          </>
         }
         search={{
           value: search,

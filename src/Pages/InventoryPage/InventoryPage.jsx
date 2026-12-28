@@ -19,6 +19,9 @@ import { InventoryCountCreate, InventoryCountForm, InventoryCountList } from "..
 import { InventoryWasteCreate, InventoryWasteForm, InventoryWasteList } from "../../features/inventory/components/InventoryWasteViews";
 import { InventoryTransferCreate, InventoryTransferForm, InventoryTransferList } from "../../features/inventory/components/InventoryTransferViews";
 import { InventoryReorderView } from "../../features/inventory/components/InventoryReorderViews";
+import { InventoryWriteOffForm, InventoryWriteOffList } from "../../features/inventory/components/InventoryWriteOffViews";
+import { FEATURE_INVENTORY_WRITE_OFF } from "../../features/inventory/api/inventoryWriteOffApi";
+import { useFeature } from "../../features/feature-flags/hooks/useFeatures";
 import { ROUTES } from "../../utils/routes";
 
 const INVENTORY_VIEW_PERMISSION = "Inventory.View";
@@ -45,6 +48,8 @@ export default function InventoryPage() {
   const countId = searchParams.get("count");
   const wasteId = searchParams.get("waste");
   const transferId = searchParams.get("transfer");
+  const writeOffId = searchParams.get("writeoff");
+  const writeOffFeature = useFeature(FEATURE_INVENTORY_WRITE_OFF);
 
   const navigate = (next) => {
     const params = new URLSearchParams();
@@ -92,7 +97,7 @@ export default function InventoryPage() {
   };
 
   // List screens keep their header still and scroll only the list; forms and dashboards scroll as a page.
-  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId) || (tab === "counts" && !countId) || (tab === "waste" && !wasteId) || (tab === "transfers" && !transferId);
+  const isFillList = (tab === "stock" && !itemId) || (tab === "valuation" && !valuationId) || (tab === "counts" && !countId) || (tab === "waste" && !wasteId && (!writeOffId || writeOffId === "list")) || (tab === "transfers" && !transferId);
 
   const body = () => {
     if (tab === "overview")
@@ -153,6 +158,29 @@ export default function InventoryPage() {
         />
       );
     if (tab === "counts") return <InventoryCountList companyId={currentCompanyId} branchId={currentBranchId} canCount={canCount} onOpen={(count) => navigate({ tab: "counts", count })} />;
+    if (tab === "waste" && writeOffId && writeOffFeature.enabled && writeOffId !== "list")
+      return (
+        <InventoryWriteOffForm
+          companyId={currentCompanyId}
+          branchId={currentBranchId}
+          minutesId={writeOffId}
+          currencyCode={currencyCode}
+          onBack={() => navigate({ tab: "waste" })}
+          onList={() => navigate({ tab: "waste", writeoff: "list" })}
+        />
+      );
+    if (tab === "waste" && writeOffId && writeOffFeature.enabled)
+      return (
+        <InventoryWriteOffList
+          companyId={currentCompanyId}
+          branchId={currentBranchId}
+          canRecord={canRecordWaste}
+          canConfigure={canConfigure}
+          currencyCode={currencyCode}
+          onOpen={(id) => navigate({ tab: "waste", writeoff: id })}
+          onBack={() => navigate({ tab: "waste" })}
+        />
+      );
     if (tab === "waste" && wasteId === "new")
       return <InventoryWasteCreate companyId={currentCompanyId} branchId={currentBranchId} onCreated={(waste) => navigate({ tab: "waste", waste })} onBack={() => navigate({ tab: "waste" })} />;
     if (tab === "waste" && wasteId)
@@ -169,7 +197,15 @@ export default function InventoryPage() {
         />
       );
     if (tab === "waste")
-      return <InventoryWasteList companyId={currentCompanyId} branchId={currentBranchId} canRecord={canRecordWaste || canAdjust} onOpen={(waste) => navigate({ tab: "waste", waste })} />;
+      return (
+        <InventoryWasteList
+          companyId={currentCompanyId}
+          branchId={currentBranchId}
+          canRecord={canRecordWaste || canAdjust}
+          onOpen={(waste) => navigate({ tab: "waste", waste })}
+          onWriteOffs={writeOffFeature.enabled ? () => navigate({ tab: "waste", writeoff: "list" }) : undefined}
+        />
+      );
     if (tab === "transfers" && transferId === "new")
       return <InventoryTransferCreate companyId={currentCompanyId} branchId={currentBranchId} onCreated={(transfer) => navigate({ tab: "transfers", transfer })} onBack={() => navigate({ tab: "transfers" })} />;
     if (tab === "transfers" && transferId)
