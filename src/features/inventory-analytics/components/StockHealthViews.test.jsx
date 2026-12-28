@@ -64,8 +64,11 @@ const cogs = (overrides = {}) => ({
 
 describe("CogsView", () => {
   it("shows the totals, the reconciliation per location with its difference, the food cost check and the items; CSV exports the items", () => {
+    // The default period ends today: pinned (the file name held the day it was written and failed after midnight, 2026-12-29).
+    vi.useFakeTimers({ now: new Date("2026-12-28T12:00:00"), toFake: ["Date"] });
     state.cogs = cogs();
     render(<CogsView />);
+    vi.useRealTimers();
     expect(screen.getByText("30.8%")).toBeTruthy();
     const kitchen = document.querySelector('[data-location="l2"]');
     expect(within(kitchen).getByLabelText("inventoryAnalytics.cogs.unbalanced")).toBeTruthy();

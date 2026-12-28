@@ -282,23 +282,61 @@ function WasteLinesView({ document, currencyCode }) {
         line.problem ? (
           <StatusBadge tone="danger">{t(`inventory.waste.problems.${line.problem}`)}</StatusBadge>
         ) : (
-          <span className="text-xs text-muted" dir="auto">
-            {line.components.map((component) => `${component.name} ${qty(component.quantity)} ${component.unitSymbol}`).join(" · ")}
-          </span>
+          // Feature 6: each component on its own row -- quantity and (with values shown) its cost.
+          <ul className="space-y-0.5 text-xs text-muted" data-testid="waste-line-components">
+            {line.components.map((component) => (
+              <li key={component.inventoryItemId} className="flex items-baseline justify-between gap-3">
+                <span dir="auto">{component.name}</span>
+                <span className="kit-num whitespace-nowrap" dir="ltr">
+                  {qty(component.quantity)} {component.unitSymbol}
+                  {document.showsValues && (
+                    <span className="ms-2 text-ink">{component.costMissing || component.value === null || component.value === undefined ? "—" : num(component.value)}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
         ),
     },
     ...(document.showsValues ? [{ key: "value", header: `${t("inventory.waste.value")}${currencyCode ? ` (${currencyCode})` : ""}`, type: "currency", value: (line) => line.value }] : []),
   ];
+  // Totals per component (an item wasted as it is counts as its own component), when the values are shown.
+  const byComponent = new Map();
+  for (const line of document.lines)
+    for (const component of line.problem ? [] : line.components) {
+      const row = byComponent.get(component.inventoryItemId) ?? { key: component.inventoryItemId, name: component.name, unitSymbol: component.unitSymbol, units: 0, cents: 0 };
+      row.units += Math.round(Number(component.quantity) * 10000);
+      row.cents += Math.round(Number(component.value || 0) * 100);
+      byComponent.set(component.inventoryItemId, row);
+    }
+  const components = [...byComponent.values()].sort((a, b) => b.cents - a.cents);
   return (
-    <ListView
-      label={t("inventory.waste.lines")}
-      columns={columns}
-      rows={document.lines}
-      getRowKey={(line) => line.lineNumber}
-      getRowClassName={(line) => (line.problem ? "bg-danger-soft" : undefined)}
-      emptyTitle={t("inventory.waste.noLines")}
-      emptyMessage=""
-    />
+    <div className="space-y-3">
+      <ListView
+        label={t("inventory.waste.lines")}
+        columns={columns}
+        rows={document.lines}
+        getRowKey={(line) => line.lineNumber}
+        getRowClassName={(line) => (line.problem ? "bg-danger-soft" : undefined)}
+        emptyTitle={t("inventory.waste.noLines")}
+        emptyMessage=""
+      />
+      {document.showsValues && components.length > 0 && (
+        <ListView
+          label={t("inventory.writeOff.byComponent")}
+          columns={[
+            { key: "name", header: t("inventory.writeOff.byComponent"), render: (row) => row.name },
+            { key: "qty", header: t("inventory.waste.quantity"), render: (row) => <span className="kit-num" dir="ltr">{qty(row.units / 10000)} {row.unitSymbol}</span> },
+            { key: "value", header: `${t("inventory.waste.value")}${currencyCode ? ` (${currencyCode})` : ""}`, type: "currency", total: true, value: (row) => row.cents / 100 },
+          ]}
+          rows={components}
+          getRowKey={(row) => row.key}
+          showTotals
+          emptyTitle=""
+          emptyMessage=""
+        />
+      )}
+    </div>
   );
 }
 

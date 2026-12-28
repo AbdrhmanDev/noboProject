@@ -129,6 +129,34 @@ describe("write-off minutes", () => {
     await vi.waitFor(() => expect(state.calls).toContainEqual(["approve"]));
   });
 
+  it("feature 6: a menu item with its components under it (each with cost), totals per menu item and per component, also on the A4 sheet", () => {
+    const burger = { parentKey: "waste:wl1", parentName: "وجبة برجر", parentQuantity: 1 };
+    const burgerMinutes = minutes({
+      lines: [
+        line({ id: "p1", lineNumber: 1, inventoryItemId: "beef", itemName: "Beef Patty", itemCode: "BEEF", quantity: 0.176, recordedQuantity: 0.176, unitCost: 25, value: 4.4, ...burger }),
+        line({ id: "p2", lineNumber: 2, inventoryItemId: "bun", itemName: "Burger Bun", itemCode: "BUN", unitSymbol: "ea", quantity: 1, recordedQuantity: 1, unitCost: 0.5, value: 0.5, ...burger }),
+        line({ id: "p3", lineNumber: 3, quantity: 3, recordedQuantity: 3, value: 10 }),
+      ],
+    });
+    state.minutes = burgerMinutes;
+    renderForm();
+    expect(screen.getByTestId("write-off-menu-item").textContent).toBe("وجبة برجر × 1");
+    const table = screen.getByTestId("write-off-menu-item").closest("tr");
+    expect(table.textContent).toContain("4.90");
+    const byComponent = screen.getByTestId("write-off-by-component");
+    expect(byComponent.textContent).toContain("Beef Patty");
+    expect(byComponent.textContent).toContain("0.176");
+    expect(byComponent.textContent).toContain("Onion");
+    cleanup();
+
+    state.print = { legalName: "L", tradeName: null, vatNumber: null, commercialRegistrationNumber: null, branchName: "R", createdByName: "S", approvedByName: null,
+      cancelledByName: null, printedAtUtc: "2026-12-28T12:00:00Z", minutes: burgerMinutes };
+    render(<WriteOffPrintSheet companyId="c1" branchId="b1" minutesId="m1" currencyCode="SAR" onClose={() => {}} />);
+    const sheet = screen.getByTestId("write-off-print");
+    expect(sheet.textContent).toContain("وجبة برجر × 1");
+    expect(screen.getByTestId("write-off-print-by-component").textContent).toContain("Burger Bun");
+  });
+
   it("an approved minutes is read-only", () => {
     state.minutes = minutes({ status: "Approved", canEdit: false, approvedAtUtc: "2026-12-28T12:00:00Z" });
     renderForm();

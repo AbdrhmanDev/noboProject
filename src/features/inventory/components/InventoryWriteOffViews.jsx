@@ -10,6 +10,7 @@ import {
   WRITE_OFF_STATUSES, inventoryWriteOffApi, usePendingWriteOffSetting, useSetPendingWriteOff, useWriteOff, useWriteOffList, useWriteOffMutation,
   useWriteOffPending, useWriteOffPrint, writeOffNumber,
 } from "../api/inventoryWriteOffApi";
+import { componentTotals, writeOffRows } from "../utils/writeOffGroups";
 
 const STATUS_TONES = { Draft: "neutral", Approved: "success", Cancelled: "danger" };
 const STAGES = ["Draft", "Approved"];
@@ -17,6 +18,9 @@ const MAX_COMMITTEE = 5;
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
 const qty = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), Number.isInteger(Number(value)) ? 0 : 3));
 const day = (value) => (value ? new Date(`${value}T00:00:00`).toLocaleDateString() : "");
+// The lines the totals count (like the API): active ones, and on a cancelled minutes the released ones.
+const counted = (minutes) => (line) => line.status === "Active" || (minutes.status === "Cancelled" && line.status === "Released");
+const menuItemTitle = (row) => (row.quantity === null || row.quantity === undefined ? row.name : `${row.name} × ${qty(row.quantity)}`);
 const apiError = (error, t) => {
   const code = error?.response?.data?.errors?.[0]?.code;
   const key = code ? `inventory.writeOff.errors.${code}` : "";
@@ -294,8 +298,8 @@ export function InventoryWriteOffForm({ companyId, branchId, minutesId, currency
     if (!window.confirm(line.signatureOnly ? t("inventory.writeOff.removeSignatureConfirm") : t("inventory.writeOff.removeConfirm"))) return;
     remove.mutate(line.id, { onError });
   };
-  const columns = [
-    { key: "n", header: "#", type: "number", value: (line) => line.lineNumber },
+  const lineColumns = [
+    { key: "n", header: "#", type: "number", render: (line) => <span className="kit-num">{line.lineNumber}</span> },
     { key: "item", header: t("inventory.writeOff.item"), render: (line) => <span>{line.itemName} <span className="text-xs text-muted" dir="ltr">{line.itemCode}</span></span> },
     { key: "location", header: t("inventory.overview.location"), render: (line) => line.locationName || "—" },
     { key: "source", header: t("inventory.writeOff.document"), render: (line) => <span dir="ltr">{line.reference}</span> },
@@ -324,6 +328,21 @@ export function InventoryWriteOffForm({ companyId, branchId, minutesId, currency
       </span>
     ) }] : []),
   ];
+  // Feature 6: a row per menu item (its total) with its components indented under it.
+  const columns = lineColumns.map((column) => ({
+    ...column,
+    render: (row) => {
+      if (row.kind === "group") {
+        if (column.key === "item") return <span className="font-bold text-ink" data-testid="write-off-menu-item">{menuItemTitle(row)}</span>;
+        if (column.key === "value") return <span className="kit-num font-bold" dir="ltr">{num(row.value)}</span>;
+        return null;
+      }
+      const content = column.render(row.line);
+      return column.key === "item" && row.child ? <span className="block ps-4 text-ink/90">{content}</span> : content;
+    },
+  }));
+  const rows = writeOffRows(minutes.lines, counted(minutes));
+  const components = componentTotals(minutes.lines.filter(counted(minutes)));
 
   const actions = (
     <>
@@ -368,13 +387,24 @@ export function InventoryWriteOffForm({ companyId, branchId, minutesId, currency
           ]}
         />
         {minutes.status === "Draft" && !minutes.canApprove && <p className="text-xs text-muted">{t("inventory.writeOff.approverNote")}</p>}
-        <ListView columns={columns} rows={minutes.lines} getRowKey={(line) => line.id}
-          getRowClassName={(line) => (line.status !== "Active" ? "opacity-60" : undefined)} emptyTitle={t("inventory.writeOff.noLines")} emptyMessage="" />
-        <div className="grid gap-3 md:grid-cols-2">
+        <ListView columns={columns} rows={rows} getRowKey={(row) => row.key}
+          getRowClassName={(row) => (row.kind === "group" ? "bg-accent-soft/40" : row.line.status !== "Active" ? "opacity-60" : undefined)}
+          emptyTitle={t("inventory.writeOff.noLines")} emptyMessage="" />
+        <div className="grid gap-3 md:grid-cols-3">
           <div className="space-y-1 text-sm">
             <h3 className="font-bold text-ink">{t("inventory.writeOff.byLocation")}</h3>
             {minutes.byLocation.map((row) => (
               <div key={row.key} className="flex justify-between"><span>{row.name || "—"}</span><span className="kit-num" dir="ltr">{num(row.value)} {currencyCode}</span></div>
+            ))}
+          </div>
+          <div className="space-y-1 text-sm" data-testid="write-off-by-component">
+            <h3 className="font-bold text-ink">{t("inventory.writeOff.byComponent")}</h3>
+            {components.map((row) => (
+              <div key={row.key} className="flex justify-between gap-2">
+                <span>{row.name}</span>
+                <span className="kit-num text-muted" dir="ltr">{qty(row.quantity)} {row.unitSymbol}</span>
+                <span className="kit-num" dir="ltr">{num(row.value)} {currencyCode}</span>
+              </div>
             ))}
           </div>
           <div className="flex justify-end">
@@ -404,7 +434,9 @@ export function WriteOffPrintSheet({ companyId, branchId, minutesId, currencyCod
   const query = useWriteOffPrint(companyId, branchId, minutesId, true);
   const data = query.data;
   const minutes = data?.minutes;
-  const lines = minutes ? minutes.lines.filter((line) => line.status === "Active" || (minutes.status === "Cancelled" && line.status === "Released")) : [];
+  const lines = minutes ? minutes.lines.filter(counted(minutes)) : [];
+  const printRows = writeOffRows(lines).map((row, _, all) => (row.kind === "line" ? { ...row, n: all.slice(0, all.indexOf(row) + 1).filter((entry) => entry.kind === "line").length } : row));
+  const components = componentTotals(lines);
   const cell = "border border-black/40 px-1.5 py-1";
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 print:static print:block print:bg-white print:p-0" role="dialog" aria-modal="true">
@@ -450,10 +482,21 @@ export function WriteOffPrintSheet({ companyId, branchId, minutesId, currencyCod
                 </tr>
               </thead>
               <tbody>
-                {lines.map((line, index) => (
+                {printRows.map((row) => {
+                  if (row.kind === "group")
+                    return (
+                      <tr key={row.key} className="bg-black/[0.03] font-bold">
+                        <td className={cell} />
+                        <td className={cell} colSpan={5}>{menuItemTitle(row)}</td>
+                        <td className={`${cell} text-end`} dir="ltr">{num(row.value)}</td>
+                        <td className={cell} colSpan={2} />
+                      </tr>
+                    );
+                  const line = row.line;
+                  return (
                   <tr key={line.id}>
-                    <td className={cell}>{index + 1}</td>
-                    <td className={cell}>{line.itemName} <span dir="ltr">({line.itemCode})</span>{line.signatureOnly ? ` · ${t("inventory.writeOff.signatureOnly")}` : ""}</td>
+                    <td className={cell}>{row.n}</td>
+                    <td className={`${cell} ${row.child ? "ps-4" : ""}`}>{line.itemName} <span dir="ltr">({line.itemCode})</span>{line.signatureOnly ? ` · ${t("inventory.writeOff.signatureOnly")}` : ""}</td>
                     <td className={cell}>{line.locationName || "—"}</td>
                     <td className={`${cell} text-end`} dir="ltr">{qty(line.quantity)}</td>
                     <td className={cell}>{line.unitSymbol}</td>
@@ -462,7 +505,8 @@ export function WriteOffPrintSheet({ companyId, branchId, minutesId, currencyCod
                     <td className={cell}>{reasonLabel(t, line)}</td>
                     <td className={cell} dir="ltr">{line.reference}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr className="font-bold">
@@ -487,6 +531,26 @@ export function WriteOffPrintSheet({ companyId, branchId, minutesId, currencyCod
                 </table>
               ))}
             </div>
+            <table className="mt-3 w-full border-collapse" data-testid="write-off-print-by-component">
+              <thead>
+                <tr className="bg-black/5">
+                  <th className={`${cell} text-start`}>{t("inventory.writeOff.byComponent")}</th>
+                  <th className={`${cell} text-end`}>{t("inventory.writeOff.quantity")}</th>
+                  <th className={`${cell} text-start`}>{t("inventory.writeOff.unit")}</th>
+                  <th className={`${cell} text-end`}>{t("inventory.writeOff.value")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {components.map((row) => (
+                  <tr key={row.key}>
+                    <td className={cell}>{row.name} <span dir="ltr">({row.code})</span></td>
+                    <td className={`${cell} text-end`} dir="ltr">{qty(row.quantity)}</td>
+                    <td className={cell}>{row.unitSymbol}</td>
+                    <td className={`${cell} text-end`} dir="ltr">{num(row.value)} {currencyCode}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <p className="mt-2">{t("inventory.writeOff.costNote")}</p>
             {minutes.note && <p className="mt-1">{t("inventory.phase1.col.note")}: {minutes.note}</p>}
             <div className="mt-4 font-bold">{t("inventory.writeOff.committee")}</div>

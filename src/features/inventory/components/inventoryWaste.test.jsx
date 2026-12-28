@@ -83,7 +83,10 @@ describe("waste form", () => {
     state.document = doc("Draft", [line()]);
     renderForm();
     const table = screen.getByRole("table", { name: "inventory.waste.lines" });
-    expect(within(table).getByText(/Bun 4 ea · Patty 0\.600 kg/)).toBeTruthy();
+    // Feature 6: each component on its own row with its quantity and cost; totals per component under the lines.
+    const components = within(table).getByTestId("waste-line-components").querySelectorAll("li");
+    expect([...components].map((row) => row.textContent)).toEqual([expect.stringMatching(/^Bun4 ea/), expect.stringMatching(/^Patty0\.600 kg/)]);
+    expect(screen.getByRole("table", { name: "inventory.writeOff.byComponent" }).textContent).toContain("Patty");
     expect(screen.getByText("inventory.waste.estimatedTotal")).toBeTruthy();
     expect(screen.getByText(/26\.00 SAR/)).toBeTruthy();
   });

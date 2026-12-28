@@ -53,6 +53,10 @@ export type WriteOffLine = {
   value: number;
   reason: string;
   status: WriteOffLineStatus;
+  // Feature 6: the menu item the component belongs to (null for an item wasted as it is).
+  parentKey?: string | null;
+  parentName?: string | null;
+  parentQuantity?: number | null;
 };
 
 export type WriteOffTotal = { key: string; name: string | null; lineCount: number; value: number };

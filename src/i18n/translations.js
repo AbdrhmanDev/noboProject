@@ -10,6 +10,8 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Feature 6: totals per component in write-off minutes
+    "inventory.writeOff.byComponent": "حسب المكوّن",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
     "inventory.type.WriteOffHold": "نقل إلى التالف",
     "inventory.type.WriteOff": "إتلاف بمحضر",
@@ -5937,6 +5939,8 @@ export const translations = {
   },
 
   en: {
+    // Feature 6: totals per component in write-off minutes
+    "inventory.writeOff.byComponent": "By component",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
     "inventory.type.WriteOffHold": "Move to write-off",
     "inventory.type.WriteOff": "Write-off (minutes)",
@@ -11834,6 +11838,8 @@ export const translations = {
   },
 
   es: {
+    // Feature 6: totals per component in write-off minutes
+    "inventory.writeOff.byComponent": "Por componente",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
     "inventory.type.WriteOffHold": "Traslado a merma",
     "inventory.type.WriteOff": "Baja con acta",
@@ -16624,6 +16630,8 @@ export const translations = {
   },
 
   de: {
+    // Feature 6: totals per component in write-off minutes
+    "inventory.writeOff.byComponent": "Nach Komponente",
     // Bugs 4/5: every movement type translated, the legs of a move into تالف, the user
     "inventory.type.WriteOffHold": "Umlagerung zu Abschreibung",
     "inventory.type.WriteOff": "Abschreibung mit Protokoll",
