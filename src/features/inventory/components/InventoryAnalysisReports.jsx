@@ -160,6 +160,9 @@ export function WasteReport({ companyId, branchId, currencyCode }) {
     { header: t("inventory.waste.quantity"), value: (row) => row.quantity },
     { header: t("inventory.counts.unit"), value: (row) => row.unitSymbol },
     { header: `${t("inventory.waste.value")}${money}`, value: (row) => row.value },
+    // A refund or a void: who did it and who approved it (the refund's reason, like the void's, is beside the source).
+    { header: t("inventory.analysis.recordedBy"), value: (row) => row.recordedByName ?? "" },
+    { header: t("inventory.analysis.approvedBy"), value: (row) => row.approvedByName ?? "" },
     // Item 7: pending (still in "تالف", waiting for its minutes) or written off.
     { header: t("inventory.writeOff.wasteStatusColumn"), value: (row) => (row.writeOffStatus ? t(`inventory.writeOff.wasteStatus.${row.writeOffStatus}`) : "") },
   ];

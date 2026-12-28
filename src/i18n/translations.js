@@ -10,6 +10,9 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Waste report: refund / void who and approver
+    "inventory.analysis.recordedBy": "سجّله",
+    "inventory.analysis.approvedBy": "اعتمده",
     // Item 7 slice 5: reports + Needs attention
     "inventory.writeOff.wasteStatusColumn": "حالة الإتلاف",
     "inventory.writeOff.wasteStatus.Pending": "بانتظار الإتلاف",
@@ -2640,7 +2643,7 @@ export const translations = {
     "inventory.analysis.source.StaffMeal": "وجبة موظفين",
     "inventory.analysis.source.Sampling": "تذوّق",
     "inventory.analysis.source.Other": "أخرى",
-    "inventory.analysis.source.Refund": "مرتجع (هدر)",
+    "inventory.analysis.source.Refund": "من مرتجع",
     "inventory.analysis.source.TransitLoss": "فاقد نقل",
     "inventory.analysis.sourceColumn": "المصدر",
     "inventory.analysis.reference": "المرجع",
@@ -5690,6 +5693,9 @@ export const translations = {
   },
 
   en: {
+    // Waste report: refund / void who and approver
+    "inventory.analysis.recordedBy": "Recorded by",
+    "inventory.analysis.approvedBy": "Approved by",
     // Item 7 slice 5: reports + Needs attention
     "inventory.writeOff.wasteStatusColumn": "Write-off status",
     "inventory.writeOff.wasteStatus.Pending": "Pending write-off",
@@ -8314,7 +8320,7 @@ export const translations = {
     "inventory.analysis.source.StaffMeal": "Staff meal",
     "inventory.analysis.source.Sampling": "Sampling",
     "inventory.analysis.source.Other": "Other",
-    "inventory.analysis.source.Refund": "Refund (waste)",
+    "inventory.analysis.source.Refund": "From refund",
     "inventory.analysis.source.TransitLoss": "Transit loss",
     "inventory.analysis.sourceColumn": "Source",
     "inventory.analysis.reference": "Reference",
@@ -11340,6 +11346,9 @@ export const translations = {
   },
 
   es: {
+    // Waste report: refund / void who and approver
+    "inventory.analysis.recordedBy": "Registrado por",
+    "inventory.analysis.approvedBy": "Aprobado por",
     // Item 7 slice 5: reports + Needs attention
     "inventory.writeOff.wasteStatusColumn": "Estado de baja",
     "inventory.writeOff.wasteStatus.Pending": "Pendiente de baja",
@@ -13651,7 +13660,7 @@ export const translations = {
     "inventory.analysis.source.StaffMeal": "Comida de personal",
     "inventory.analysis.source.Sampling": "Degustación",
     "inventory.analysis.source.Other": "Otro",
-    "inventory.analysis.source.Refund": "Devolución (merma)",
+    "inventory.analysis.source.Refund": "De devolución",
     "inventory.analysis.source.TransitLoss": "Pérdida en tránsito",
     "inventory.analysis.sourceColumn": "Origen",
     "inventory.analysis.reference": "Referencia",
@@ -15883,6 +15892,9 @@ export const translations = {
   },
 
   de: {
+    // Waste report: refund / void who and approver
+    "inventory.analysis.recordedBy": "Erfasst von",
+    "inventory.analysis.approvedBy": "Freigegeben von",
     // Item 7 slice 5: reports + Needs attention
     "inventory.writeOff.wasteStatusColumn": "Ausbuchungsstatus",
     "inventory.writeOff.wasteStatus.Pending": "Ausbuchung ausstehend",
@@ -18194,7 +18206,7 @@ export const translations = {
     "inventory.analysis.source.StaffMeal": "Personalessen",
     "inventory.analysis.source.Sampling": "Verkostung",
     "inventory.analysis.source.Other": "Sonstiges",
-    "inventory.analysis.source.Refund": "Erstattung (Abfall)",
+    "inventory.analysis.source.Refund": "Aus Erstattung",
     "inventory.analysis.source.TransitLoss": "Transportverlust",
     "inventory.analysis.sourceColumn": "Quelle",
     "inventory.analysis.reference": "Referenz",
