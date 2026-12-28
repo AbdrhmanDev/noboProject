@@ -8,6 +8,7 @@ import { BlockState, Button, ControlPanel, FieldInput, FillBody, FillPage, KpiTi
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { presetRange, rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { ROUTES } from "../../../utils/routes";
+import { OrderLink } from "../../sales/components/OrderLink";
 import { useLossEvents, useLossReport } from "../api/lossPreventionApi";
 import { LossAlertsView } from "../components/LossAlertsView";
 import { LossSettingsView } from "../components/LossSettingsView";
@@ -125,7 +126,7 @@ function EventsPanel({ title, filter, period, onClose }) {
                   </td>
                   <td className="py-1 text-ink">{row.employeeName ?? "—"}</td>
                   <td className="py-1 text-muted">{row.approvedByName ?? "—"}</td>
-                  <td className="py-1 text-muted" dir="ltr">{row.reference ?? "—"}</td>
+                  <td className="py-1 text-muted" dir="ltr">{row.reference ? <OrderLink salesOrderId={row.salesOrderId}>{row.reference}</OrderLink> : "—"}</td>
                   <td className="py-1 text-muted" dir="auto">{row.reason ?? "—"}</td>
                   <td className="py-1 text-end kit-num" dir="ltr">{money(row.value)}</td>
                   <td className="py-1"><MatchBadge match={row.shiftMatch} /></td>

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
 // Item 8a: the shifts table (and "outside shifts"), the employees table, and a number opening its events with the shift-match badge.
 const state = vi.hoisted(() => ({ report: null, events: [], lastFilter: null }));
@@ -49,7 +50,7 @@ describe("LossPreventionPage", () => {
   it("opens on the alerts from Needs attention (?tab=alerts), and the settings hide the period", () => {
     state.report = report();
     window.history.replaceState(null, "", "/sales/loss-prevention?tab=alerts");
-    render(<LossPreventionPage />);
+    render(<MemoryRouter><LossPreventionPage /></MemoryRouter>);
     expect(screen.getByRole("tab", { name: "lossPrevention.view.alerts" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("loss-alerts-none")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "lossPrevention.view.settings" }));
@@ -59,13 +60,13 @@ describe("LossPreventionPage", () => {
 
   it("shows the empty message when the branch had nothing", () => {
     state.report = { ...report(), shifts: [], employees: [] };
-    render(<LossPreventionPage />);
+    render(<MemoryRouter><LossPreventionPage /></MemoryRouter>);
     expect(screen.getByTestId("loss-empty")).toBeTruthy();
   });
 
   it("lists the shifts with the outside-shifts row, and the employees on their tab", () => {
     state.report = report();
-    render(<LossPreventionPage />);
+    render(<MemoryRouter><LossPreventionPage /></MemoryRouter>);
     const shifts = screen.getByRole("table", { name: "lossPrevention.view.shifts" });
     expect(within(shifts).getByText("POS 1")).toBeTruthy();
     expect(within(shifts).getByText("lossPrevention.outsideShifts")).toBeTruthy();
@@ -83,7 +84,7 @@ describe("LossPreventionPage", () => {
       { key: "w1", kind: "Waste", atUtc: "2026-12-28T08:00:00Z", employeeUserId: "u2", employeeName: "Omar", approvedByName: null, shiftId: "s1",
         shiftMatch: "Overlapping", value: 12.5, salesOrderId: null, reference: "WD-1", reason: null, isCash: false },
     ];
-    render(<LossPreventionPage />);
+    render(<MemoryRouter><LossPreventionPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "lossPrevention.col.refunds POS 1 · Sara" }));
     expect(state.lastFilter).toEqual({ shift: "s1", kind: "Refund" });
     const panel = screen.getByTestId("loss-events");

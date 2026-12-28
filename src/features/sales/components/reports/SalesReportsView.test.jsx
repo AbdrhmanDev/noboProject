@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
 const state = vi.hoisted(() => ({ voids: null, tables: null, voidCalls: [], tableCalls: [], csv: [] }));
 
@@ -94,7 +95,7 @@ describe("sales reports", () => {
     vi.useFakeTimers({ now: new Date("2026-12-28T21:10:00Z"), toFake: ["Date"] });
     try {
       state.voids = { count: 0, quantity: 0, amount: 0, restockedValue: 0, wasteValue: 0, byReason: [], byRequester: [], byApprover: [], byProduct: [], rows: [] };
-      render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" timeZone="Asia/Riyadh" />);
+      render(<MemoryRouter><SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" timeZone="Asia/Riyadh" /></MemoryRouter>);
       const [, , period] = state.voidCalls.at(-1);
       expect(period).toEqual({ fromDate: "2026-12-23", toDate: "2026-12-29" });
     } finally {
@@ -108,11 +109,13 @@ describe("sales reports", () => {
       count: 2, quantity: 2, amount: 30, restockedValue: 3, wasteValue: 4, byReason: [], byRequester: [], byApprover: [], byProduct: [],
       rows: [row("a"), row("b", { user: "u2", userName: "Ali", reason: "r2", reasonName: "Changed mind", amount: 20, waste: 0 })],
     };
-    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    render(<MemoryRouter><SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" /></MemoryRouter>);
     const [, branch, period, enabled] = state.voidCalls.at(-1);
     expect(branch).toBe("b1");
     expect(enabled).toBe(true);
     expect(period.fromDate <= period.toDate).toBe(true);
+    // Review item هـ: the order number opens the order.
+    expect(screen.getAllByTestId("order-link")[0].getAttribute("href")).toBe("/sales/orders/o-a");
 
     const totals = screen.getByRole("table", { name: "salesReports.voids.totalsLabel" });
     expect(within(totals).getByText("Burnt")).toBeTruthy();
@@ -135,7 +138,7 @@ describe("sales reports", () => {
     expect(countedWaste(invoiced)).toBe(0);
     expect(groupVoids([row("a"), invoiced], "reason")[0].wasteValue).toBe(4);
 
-    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    render(<MemoryRouter><SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" /></MemoryRouter>);
     expect(screen.queryByText("11.25")).toBeNull();                       // never 4 + 7.25 anywhere
     const detail = screen.getByRole("table", { name: "salesReports.voids.detail" });
     const flagged = detail.querySelector('[data-in-waste-report="true"]');
@@ -156,7 +159,7 @@ describe("sales reports", () => {
 
   it("void report: another branch is asked for that branch, and a period over 92 days asks nothing and says why", () => {
     state.voids = { rows: [] };
-    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    render(<MemoryRouter><SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("salesReports.branch"), { target: { value: "b2" } });
     expect(state.voidCalls.at(-1)[1]).toBe("b2");
     fireEvent.change(screen.getByLabelText("salesReports.from"), { target: { value: "2026-01-01" } });
@@ -172,7 +175,7 @@ describe("sales reports", () => {
         { restaurantTableId: null, tableCode: null, tableName: null, checkCount: 1, totalValue: 30, averageValue: 30, averageCheckMinutes: null, averageSeatedMinutes: null },
       ],
     };
-    render(<SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" />);
+    render(<MemoryRouter><SalesReportsView companyId="c1" branchId="b1" currencyCode="SAR" /></MemoryRouter>);
     fireEvent.click(screen.getByText("salesReports.report.tables"));
     const table = screen.getByRole("table", { name: "salesReports.report.tables" });
     expect(within(table).getByText("T1 · Window")).toBeTruthy();

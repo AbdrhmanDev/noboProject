@@ -6,6 +6,7 @@ import { useBranch } from "../../branches/context/BranchContext";
 import { BlockState, Button, formatNumber } from "../../../shared/components/kit";
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useLossAlerts, useReviewLossAlert } from "../api/lossPreventionApi";
+import { OrderLink } from "../../sales/components/OrderLink";
 
 const money = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
 const when = (iso) => (iso ? formatDateTime(iso) : "—");
@@ -106,7 +107,12 @@ export function LossAlertsView({ period, enabled = true }) {
                       {alert.shiftId ? (<>{alert.terminalName ?? "—"} <span className="text-xs" dir="ltr">{when(alert.shiftOpenedAtUtc)}</span></>)
                         : (<>{t("lossPrevention.outsideShifts")} <span className="text-xs" dir="ltr">{alert.day}</span></>)}
                     </td>
-                    <td className="py-1 text-muted" dir="auto">{alertDetail(t, alert)}</td>
+                    <td className="py-1 text-muted" dir="auto">
+                      {alertDetail(t, alert)}
+                      {alert.salesOrderId && (
+                        <OrderLink salesOrderId={alert.salesOrderId} className="ms-2 text-xs">{t("lossPrevention.alert.openOrder")}</OrderLink>
+                      )}
+                    </td>
                     <td className="py-1 text-end kit-num" dir="ltr">{money(alert.value)}</td>
                     <td className="py-1 text-xs text-muted" dir="ltr">{when(alert.lastAtUtc)}</td>
                     <td className="py-1">

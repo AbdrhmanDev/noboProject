@@ -7,6 +7,7 @@ import { isBranchEnterable, useMyBranches } from "../../../branches/hooks/useBra
 import { OPEN_CHECK_PERIOD_TOO_LONG, OPEN_CHECK_REPORT_MAX_DAYS, useTableReport, useVoidReport } from "../../api/openCheckReportsApi";
 import { countedWaste, groupKey, groupName, groupVoids, periodProblem, sumMoney } from "../../utils/salesReports";
 import { addDays, companyNow } from "../../../dashboard/utils/dashboardPeriods";
+import { OrderLink } from "../OrderLink";
 
 // Sales reports (open check slice 9, owner decisions 2026-12-25): the item-void report and the table report, on the back-office kit
 // like the inventory reports. Access is the API's (SalesOrders.View + branch access; an Own-scoped reader sees only their own).
@@ -121,7 +122,7 @@ export function VoidReport({ companyId, branchId, currencyCode, timeZone }) {
 
   const detail = [
     { key: "time", header: t("salesReports.voids.time"), value: (row) => localStamp(row.voidedAtUtc), render: (row) => <span className="kit-num" dir="ltr">{localStamp(row.voidedAtUtc)}</span> },
-    { key: "order", header: t("salesReports.voids.order"), value: order, render: (row) => <bdi className="kit-num">{order(row)}</bdi> },
+    { key: "order", header: t("salesReports.voids.order"), value: order, render: (row) => <OrderLink salesOrderId={row.salesOrderId} className="kit-num">{order(row)}</OrderLink> },
     { key: "table", header: t("salesReports.voids.table"), value: (row) => row.tableCode ?? "", render: (row) => <bdi>{row.tableCode || "—"}</bdi> },
     { key: "round", header: t("salesReports.voids.round"), type: "number", value: (row) => row.roundNumber },
     { key: "item", header: t("salesReports.voids.item"), value: groupName.item, render: (row) => <span className="font-bold">{groupName.item(row)}</span> },

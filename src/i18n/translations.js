@@ -10,6 +10,8 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Review item هـ: open the order from a loss alert
+    "lossPrevention.alert.openOrder": "فتح الطلب",
     // Report review: the stock ledger's write-off minutes document
     "inventoryAnalytics.ledger.doc.WriteOff": "محضر إتلاف",
     // Feature 6: totals per component in write-off minutes
@@ -5941,6 +5943,8 @@ export const translations = {
   },
 
   en: {
+    // Review item هـ: open the order from a loss alert
+    "lossPrevention.alert.openOrder": "Open the order",
     // Report review: the stock ledger's write-off minutes document
     "inventoryAnalytics.ledger.doc.WriteOff": "Write-off minutes",
     // Feature 6: totals per component in write-off minutes
@@ -11842,6 +11846,8 @@ export const translations = {
   },
 
   es: {
+    // Review item هـ: open the order from a loss alert
+    "lossPrevention.alert.openOrder": "Abrir el pedido",
     // Report review: the stock ledger's write-off minutes document
     "inventoryAnalytics.ledger.doc.WriteOff": "Acta de baja",
     // Feature 6: totals per component in write-off minutes
@@ -16636,6 +16642,8 @@ export const translations = {
   },
 
   de: {
+    // Review item هـ: open the order from a loss alert
+    "lossPrevention.alert.openOrder": "Bestellung öffnen",
     // Report review: the stock ledger's write-off minutes document
     "inventoryAnalytics.ledger.doc.WriteOff": "Abschreibungsprotokoll",
     // Feature 6: totals per component in write-off minutes
