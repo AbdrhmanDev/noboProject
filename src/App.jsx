@@ -1,6 +1,6 @@
 import { FeatureRoute } from "./features/feature-flags/components/FeatureGate";
 import {
-  FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS, FEATURE_REPORTS,
+  FEATURE_ACCOUNTING, FEATURE_DEVICE_DISCOVERY, FEATURE_HR, FEATURE_PROJECTS,
   FEATURE_CRM, FEATURE_RESTAURANT_RESERVATIONS, FEATURE_SUPPORT_ASSISTANT, FEATURE_ZATCA_PHASE2, FEATURE_KITCHEN_ANALYTICS, FEATURE_SALES_DISPLAYS, FEATURE_INVENTORY_ANALYTICS, FEATURE_LOSS_PREVENTION,
 } from "./features/feature-flags/constants/featureCodes";
 import { lazy, Suspense } from "react";
@@ -95,7 +95,6 @@ import InventoryCountSheetPage from "./Pages/InventoryCountSheetPage/InventoryCo
 import CustomersPage from "./Pages/CustomersPage/CustomersPage";
 import SuppliersPage from "./Pages/SuppliersPage/SuppliersPage";
 import AccountingPage from "./Pages/AccountingPage/AccountingPage";
-import ReportsPage from "./Pages/ReportsPage/ReportsPage";
 import ProjectsPage from "./Pages/ProjectsPage/ProjectsPage";
 import HRPage from "./Pages/HRPage/HRPage";
 import SettingsPage from "./Pages/SettingsPage/SettingsPage";
@@ -218,7 +217,7 @@ export default function App() {
               <Route path={ROUTES.CUSTOMERS} element={accessGatedPage(<CustomersPage />, { permission: CUSTOMERS_VIEW_PERMISSION })} />
               <Route path={ROUTES.SUPPLIERS} element={accessGatedPage(<SuppliersPage />, { permission: "Purchases.View", entitlement: ENTITLEMENT_PROCUREMENT })} />
               <Route path={ROUTES.ACCOUNTING} element={featurePage(<AccountingPage />, FEATURE_ACCOUNTING)} />
-              <Route path={ROUTES.REPORTS} element={featurePage(<ReportsPage />, FEATURE_REPORTS)} />
+              {/* /reports is hidden until it is really built (owner 2026-12-29): its export only showed "done". Pages/ReportsPage stays for then. */}
               <Route path={ROUTES.PROJECTS} element={featurePage(<ProjectsPage />, FEATURE_PROJECTS)} />
               <Route path={ROUTES.HR} element={featurePage(<HRPage />, FEATURE_HR)} />
               <Route path={ROUTES.SETTINGS} element={protectedPage(<SettingsPage />)} />
