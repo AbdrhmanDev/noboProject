@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useCompany } from "../../companies/context/CompanyContext";
 import { BlockState, Button, FieldInput } from "../../../shared/components/kit";
@@ -30,15 +30,14 @@ export function LossSettingsView() {
   const query = useLossSettings(currentCompanyId);
   const save = useSaveLossSettings(currentCompanyId);
   const settings = query.data;
-  const [form, setForm] = useState(null);
+  // The user's edits over what the server has; null = untouched, so a refetch after saving shows the stored values.
+  const [edits, setEdits] = useState(null);
   const [saved, setSaved] = useState(false);
-  useEffect(() => {
-    if (settings) setForm(toForm(settings));
-  }, [settings]);
+  const form = edits ?? (settings ? toForm(settings) : null);
   const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
   const readOnly = !settings?.canEdit;
   const set = (name, value) => {
-    setForm((current) => ({ ...current, [name]: value }));
+    setEdits((current) => ({ ...(current ?? toForm(settings)), [name]: value }));
     setSaved(false);
   };
   const submit = async (event) => {
@@ -49,6 +48,7 @@ export function LossSettingsView() {
         ownerCashRefundApprovalEnabled: form.ownerCashRefundApprovalEnabled,
         ownerCashRefundAmount: form.ownerCashRefundAmount === "" ? null : Number(form.ownerCashRefundAmount),
       });
+      setEdits(null);
       setSaved(true);
     } catch {
       // shown below

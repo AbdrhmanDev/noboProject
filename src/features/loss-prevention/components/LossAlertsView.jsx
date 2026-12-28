@@ -11,7 +11,7 @@ const money = (value) => (value === null || value === undefined ? "—" : format
 const when = (iso) => (iso ? formatDateTime(iso) : "—");
 
 // What the alert went over, in a sentence.
-export function alertDetail(t, alert) {
+function alertDetail(t, alert) {
   switch (alert.kind) {
     case "RefundVoidPercent":
     case "DiscountPercent":
