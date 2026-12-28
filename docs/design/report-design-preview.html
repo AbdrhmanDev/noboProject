@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>NOBO — معاينة تصميم التقارير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* NOBO tokens (src/styles/tokens.css) + the pale report tints proposed for item 9 */
+  :root {
+    --brand-blue: #2f7df6; --brand-blue-ink: #1b5bc7; --brand-pink-ink: #c41a4d; --brand-green-ink: #12733a; --brand-yellow-ink: #7a5300;
+    --ink: #1f2430; --muted: #5f6675; --subtle: #8a909c; --line: #e3e6ec; --line-strong: #c9ced8; --canvas: #f4f5f8; --surface: #ffffff;
+    /* very pale tints, for reading only (never for status alone) */
+    --tint-section: #f1f6ff;   /* blue  — section / group headers */
+    --tint-total: #fff8e6;     /* yellow — totals rows */
+    --tint-band: #f7f9fc;      /* neutral — category bands, zebra */
+    --tint-neg: #fdf0f4;       /* pink  — a negative / loss cell when it matters */
+    --tint-pos: #effaf3;       /* green — a positive cell when it matters */
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.5 "Noto Sans Arabic", "Roboto", sans-serif; }
+  .num, td.n, th.n { font-family: "Roboto", sans-serif; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: plaintext; }
+  td.n, th.n { text-align: left; white-space: nowrap; } /* RTL: the end of the row = left, like Odoo in Arabic */
+  .page { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; }
+  .note { background: #fffdf5; border: 1px dashed #e6cf8a; color: var(--brand-yellow-ink); padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tabs button { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .tabs button[aria-selected="true"] { color: var(--brand-blue-ink); border-color: #bcd3fb; background: var(--tint-section); font-weight: 700; }
+  section.report { display: none; } section.report.on { display: block; }
+
+  /* control panel: breadcrumb + actions, then one filter bar */
+  .cp { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
+  .crumbs { font-size: 13px; color: var(--muted); } .crumbs b { color: var(--ink); font-size: 16px; }
+  .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 4px; padding: 4px 10px; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; }
+  .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 10px 0; }
+  .filters label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+  .filters input, .filters select { height: 30px; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 8px; font: inherit; font-size: 13px; background: var(--surface); min-width: 130px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--tint-section); color: var(--brand-blue-ink); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+
+  /* KPI strip: flat, aligned, no cards with shadows */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); background: var(--surface); margin-bottom: 12px; }
+  .kpi { padding: 8px 12px; border-inline-start: 1px solid var(--line); } .kpi:first-child { border-inline-start: 0; }
+  .kpi .l { font-size: 12px; color: var(--muted); } .kpi .v { font-size: 18px; font-weight: 700; }
+
+  /* the table: dense, sticky header and totals, numbers at the end with tabular figures */
+  .frame { border: 1px solid var(--line); background: var(--surface); max-height: 430px; overflow: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; table-layout: fixed; }
+  thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); box-shadow: inset 0 -1px 0 var(--line-strong);
+             padding: 6px 10px; text-align: right; font-weight: 700; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  tbody td { padding: 4px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  tbody tr:hover td { background: #f5f8ff; }
+  tr.band td { background: var(--tint-band); }
+  tr.section td { background: var(--tint-section); color: var(--brand-blue-ink); font-weight: 700; border-bottom-color: #d7e5fd; }
+  tr.child td:first-child { padding-inline-start: 26px; color: var(--muted); }
+  tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--tint-total); box-shadow: inset 0 1px 0 #ecd9a3; padding: 6px 10px; font-weight: 700; }
+  .neg { color: var(--brand-pink-ink); } .pos { color: var(--brand-green-ink); }
+  td.negcell { background: var(--tint-neg); } td.poscell { background: var(--tint-pos); }
+  .muted { color: var(--subtle); }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line-strong); color: var(--muted); }
+  .tag.waste { border-color: #f3c2d1; color: var(--brand-pink-ink); } .tag.restock { border-color: #bfe6cd; color: var(--brand-green-ink); }
+  a { color: var(--brand-blue-ink); text-decoration: none; } a:hover { text-decoration: underline; }
+  .rowacts { visibility: hidden; } tr:hover .rowacts { visibility: visible; }
+  .two { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+  h3.sec { margin: 14px 0 6px; font-size: 13px; color: var(--ink); padding: 4px 8px; background: var(--tint-section); border-inline-start: 3px solid var(--brand-blue); }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--line-strong); vertical-align: -2px; margin-inline-end: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="note">معاينة فقط (بيانات تجريبية) — لم يُطبَّق أي شيء على التطبيق. ألوان خفيفة من ألوان NOBO: أزرق باهت لعناوين الأقسام، أصفر باهت لصف الإجمالي، رمادي فاتح للفئات، والأحمر/الأخضر للأرقام فقط.</div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-r="voids">إلغاء الأصناف</button>
+    <button role="tab" aria-selected="false" data-r="waste">تقرير الهدر</button>
+    <button role="tab" aria-selected="false" data-r="cogs">تكلفة البضاعة المباعة</button>
+  </div>
+
+  <!-- 1. Item voids -->
+  <section class="report on" id="voids">
+    <div class="cp">
+      <div class="crumbs">المبيعات / التقارير / <b>إلغاء الأصناف</b></div>
+      <div><button class="btn">تصدير CSV</button> <button class="btn">طباعة</button></div>
+    </div>
+    <div class="filters">
+      <label>من<input type="date" value="2026-12-23"></label>
+      <label>إلى<input type="date" value="2026-12-29"></label>
+      <label>الفرع<select><option>الفرع الرئيسي</option></select></label>
+      <label>السبب<select><option>الكل</option></select></label>
+      <label>الموظف<select><option>الكل</option></select></label>
+      <label>تجميع حسب<select><option>السبب</option><option>الصنف</option><option>الموظف</option></select></label>
+      <span class="chip">7 أيام · توقيت الرياض</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">عدد الإلغاءات</div><div class="v num">5</div></div>
+      <div class="kpi"><div class="l">القيمة (SAR)</div><div class="v num">612.50</div></div>
+      <div class="kpi"><div class="l">قيمة الهدر (SAR)</div><div class="v num neg">98.40</div></div>
+      <div class="kpi"><div class="l">قيمة ما رجع للمخزون (SAR)</div><div class="v num pos">63.40</div></div>
+    </div>
+    <div class="frame">
+      <table>
+        <colgroup><col style="width:118px"><col style="width:76px"><col><col style="width:70px"><col style="width:92px"><col style="width:120px"><col style="width:92px"><col style="width:110px"><col style="width:60px"></colgroup>
+        <thead><tr><th>الوقت</th><th>الطلب</th><th>الصنف</th><th class="n">الكمية</th><th class="n">القيمة</th><th>المخزون</th><th class="n">الهدر</th><th>الموظف / المدير</th><th></th></tr></thead>
+        <tbody>
+          <tr class="section"><td colspan="3">السبب: احترق في المطبخ</td><td class="n">5</td><td class="n">245.00</td><td></td><td class="n">98.40</td><td colspan="2"></td></tr>
+          <tr class="child"><td class="num">12-28 21:04</td><td><a href="#">#107272</a></td><td>وجبة برجر</td><td class="n">2</td><td class="n">98.00</td><td><span class="tag waste">هدر</span></td><td class="n neg">39.36</td><td>سامي / منى</td><td><span class="rowacts"><a href="#">فتح</a></span></td></tr>
+          <tr class="child"><td class="num">12-28 21:06</td><td><a href="#">#107273</a></td><td>بطاطس كبير</td><td class="n">3</td><td class="n">147.00</td><td><span class="tag waste">هدر</span></td><td class="n neg">59.04</td><td>سامي / منى</td><td><span class="rowacts"><a href="#">فتح</a></span></td></tr>
+          <tr class="section"><td colspan="3">السبب: غيّر العميل رأيه</td><td class="n">6</td><td class="n">264.00</td><td></td><td class="n">0.00</td><td colspan="2"></td></tr>
+          <tr class="child"><td class="num">12-28 18:30</td><td><a href="#">#107267</a></td><td>عصير برتقال</td><td class="n">4</td><td class="n">96.00</td><td><span class="tag restock">رجع للمخزون</span></td><td class="n muted">—</td><td>أحمد / منى</td><td><span class="rowacts"><a href="#">فتح</a></span></td></tr>
+          <tr class="child band"><td class="num">12-28 20:33</td><td><a href="#">#107269</a></td><td>وجبة دجاج - حار</td><td class="n">2</td><td class="n">168.00</td><td><span class="tag restock">رجع للمخزون</span></td><td class="n muted">—</td><td>أحمد / منى</td><td><span class="rowacts"><a href="#">فتح</a></span></td></tr>
+          <tr class="section"><td colspan="3">السبب: خطأ في الطلب</td><td class="n">3</td><td class="n">103.50</td><td></td><td class="n muted">0.00</td><td colspan="2"></td></tr>
+          <tr class="child"><td class="num">12-28 20:55</td><td><a href="#">#107271</a></td><td>سلطة سيزر</td><td class="n">3</td><td class="n">103.50</td><td><span class="tag waste">هدر · في تقرير الهدر</span></td><td class="n muted">49.80</td><td>كاشير 2 / منى</td><td><span class="rowacts"><a href="#">فتح</a></span></td></tr>
+        </tbody>
+        <tfoot><tr><td colspan="3">الإجمالي (5 إلغاءات)</td><td class="n">14</td><td class="n">612.50</td><td></td><td class="n">98.40</td><td colspan="2"></td></tr></tfoot>
+      </table>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--tint-section)"></i>مجموعة (عنوان قسم)</span><span><i class="sw" style="background:var(--tint-total)"></i>صف الإجمالي (ثابت أسفل الجدول)</span><span><i class="sw" style="background:var(--tint-band)"></i>تظليل خفيف للصفوف</span><span>عند المرور على صف: «فتح» الطلب</span></div>
+  </section>
+
+  <!-- 2. Waste -->
+  <section class="report" id="waste">
+    <div class="cp">
+      <div class="crumbs">المخزون / التقارير / <b>تقرير الهدر</b></div>
+      <div><button class="btn">تصدير CSV</button> <button class="btn primary">+ هدر جديد</button></div>
+    </div>
+    <div class="filters">
+      <label>من<input type="date" value="2026-12-01"></label>
+      <label>إلى<input type="date" value="2026-12-29"></label>
+      <label>الموقع<select><option>كل المواقع</option></select></label>
+      <label>تجميع حسب<select><option>الصنف المُباع ثم المكوّن</option><option>السبب</option><option>الموقع</option></select></label>
+      <span class="chip">ديسمبر حتى اليوم</span>
+    </div>
+    <div class="two">
+      <div>
+        <h3 class="sec">حسب السبب</h3>
+        <div class="frame" style="max-height:none">
+          <table>
+            <colgroup><col><col style="width:90px"><col style="width:60px"></colgroup>
+            <thead><tr><th>السبب</th><th class="n">القيمة</th><th class="n">%</th></tr></thead>
+            <tbody>
+              <tr><td>منتهي الصلاحية</td><td class="n">412.30</td><td class="n">46.1</td></tr>
+              <tr class="band"><td>خطأ مطبخ</td><td class="n">201.75</td><td class="n">22.6</td></tr>
+              <tr><td>مرتجع (هدر)</td><td class="n">168.00</td><td class="n">18.8</td></tr>
+              <tr class="band"><td>وجبة موظفين</td><td class="n">112.40</td><td class="n">12.5</td></tr>
+            </tbody>
+            <tfoot><tr><td>الإجمالي</td><td class="n">894.45</td><td class="n">100</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 class="sec">الأصناف ومكوّناتها</h3>
+        <div class="frame">
+          <table>
+            <colgroup><col><col style="width:96px"><col style="width:90px"><col style="width:96px"><col style="width:96px"><col style="width:150px"></colgroup>
+            <thead><tr><th>الصنف / المكوّن</th><th class="n">الكمية</th><th class="n">التكلفة</th><th class="n">القيمة</th><th>المستند</th><th></th></tr></thead>
+            <tbody>
+              <tr class="section"><td>وجبة برجر × 1</td><td></td><td></td><td class="n">7.31</td><td><a href="#">WST-52</a></td><td></td></tr>
+              <tr class="child"><td>Beef Patty</td><td class="n">0.176 kg</td><td class="n">30.0000</td><td class="n">5.28</td><td></td><td><span class="rowacts"><a href="#">بطاقة الصنف</a></span></td></tr>
+              <tr class="child band"><td>Burger Bun</td><td class="n">1 ea</td><td class="n">0.9000</td><td class="n">0.90</td><td></td><td><span class="rowacts"><a href="#">بطاقة الصنف</a></span></td></tr>
+              <tr class="child"><td>Cooking Oil</td><td class="n">0.05 L</td><td class="n">6.0000</td><td class="n">0.30</td><td></td><td><span class="rowacts"><a href="#">بطاقة الصنف</a></span></td></tr>
+              <tr class="child band"><td>Potatoes</td><td class="n">0.2 kg</td><td class="n">4.1500</td><td class="n">0.83</td><td></td><td><span class="rowacts"><a href="#">بطاقة الصنف</a></span></td></tr>
+              <tr class="section"><td>بصل (كما هو)</td><td class="n">9 kg</td><td class="n">3.3333</td><td class="n">30.00</td><td><a href="#">WST-48</a></td><td><span class="rowacts"><a href="#">جرد هذا الصنف</a></span></td></tr>
+            </tbody>
+            <tfoot><tr><td>الإجمالي</td><td></td><td></td><td class="n">37.31</td><td colspan="2"></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+    <h3 class="sec">حسب المكوّن</h3>
+    <div class="frame" style="max-height:none">
+      <table>
+        <colgroup><col><col style="width:110px"><col style="width:110px"><col style="width:200px"></colgroup>
+        <thead><tr><th>المكوّن</th><th class="n">الكمية</th><th class="n">القيمة</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>بصل</td><td class="n">9 kg</td><td class="n">30.00</td><td><span class="rowacts"><a href="#">بطاقة الصنف</a> · <a href="#">جرد</a></span></td></tr>
+          <tr class="band"><td>Beef Patty</td><td class="n">0.176 kg</td><td class="n">5.28</td><td><span class="rowacts"><a href="#">بطاقة الصنف</a></span></td></tr>
+          <tr><td>Burger Bun</td><td class="n">1 ea</td><td class="n">0.90</td><td></td></tr>
+        </tbody>
+        <tfoot><tr><td>الإجمالي</td><td></td><td class="n">37.31</td><td></td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. COGS -->
+  <section class="report" id="cogs">
+    <div class="cp">
+      <div class="crumbs">تحليلات المخزون / <b>تكلفة البضاعة المباعة</b></div>
+      <div><button class="btn">تصدير CSV</button></div>
+    </div>
+    <div class="filters">
+      <label>الفترة<select><option>آخر 30 يومًا</option></select></label>
+      <label>النطاق<select><option>الفرع</option><option>الموقع</option><option>الشركة</option></select></label>
+      <label>الفئة<select><option>كل الفئات</option></select></label>
+      <span class="chip">2026-11-30 — 2026-12-29</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">صافي المبيعات</div><div class="v num">48,210.00</div></div>
+      <div class="kpi"><div class="l">تكلفة البضاعة المباعة</div><div class="v num">14,833.70</div></div>
+      <div class="kpi"><div class="l">نسبة التكلفة</div><div class="v num">30.8%</div></div>
+      <div class="kpi"><div class="l">فرق المطابقة</div><div class="v num neg">-1.25</div></div>
+    </div>
+    <div class="frame">
+      <table>
+        <colgroup><col><col style="width:100px"><col style="width:100px"><col style="width:100px"><col style="width:100px"><col style="width:100px"><col style="width:100px"></colgroup>
+        <thead><tr><th>الصنف</th><th class="n">أول المدة</th><th class="n">مشتريات</th><th class="n">مبيعات</th><th class="n">هدر</th><th class="n">فرق جرد</th><th class="n">آخر المدة</th></tr></thead>
+        <tbody>
+          <tr class="section"><td>لحوم</td><td class="n">3,120.00</td><td class="n">6,400.00</td><td class="n">-6,050.00</td><td class="n">-118.40</td><td class="n">-41.20</td><td class="n">3,310.40</td></tr>
+          <tr class="child"><td>Beef Patty</td><td class="n">2,400.00</td><td class="n">5,100.00</td><td class="n">-4,880.00</td><td class="n neg">-88.40</td><td class="n neg negcell">-41.20</td><td class="n">2,490.40</td></tr>
+          <tr class="child band"><td>صدر دجاج</td><td class="n">720.00</td><td class="n">1,300.00</td><td class="n">-1,170.00</td><td class="n neg">-30.00</td><td class="n">0.00</td><td class="n">820.00</td></tr>
+          <tr class="section"><td>خضار</td><td class="n">410.00</td><td class="n">1,250.00</td><td class="n">-1,190.00</td><td class="n">-60.30</td><td class="n">12.40</td><td class="n">422.10</td></tr>
+          <tr class="child"><td>بطاطس</td><td class="n">260.00</td><td class="n">900.00</td><td class="n">-860.00</td><td class="n neg">-30.30</td><td class="n pos poscell">12.40</td><td class="n">282.10</td></tr>
+          <tr class="child band"><td>بصل</td><td class="n">150.00</td><td class="n">350.00</td><td class="n">-330.00</td><td class="n neg">-30.00</td><td class="n">0.00</td><td class="n">140.00</td></tr>
+        </tbody>
+        <tfoot><tr><td>الإجمالي</td><td class="n">3,530.00</td><td class="n">7,650.00</td><td class="n">-7,240.00</td><td class="n">-178.70</td><td class="n">-28.80</td><td class="n">3,732.50</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--tint-section)"></i>شريط الفئة مع مجموعها</span><span><i class="sw" style="background:var(--tint-neg)"></i>خلية سالبة مهمة (فرق جرد)</span><span><i class="sw" style="background:var(--tint-pos)"></i>خلية موجبة مهمة</span><span>الأرقام بخط ثابت العرض ومحاذاة لنهاية الصف</span></div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b === button)));
+    document.querySelectorAll("section.report").forEach((s) => s.classList.toggle("on", s.id === button.dataset.r));
+  }));
+</script>
+</body>
+</html>
