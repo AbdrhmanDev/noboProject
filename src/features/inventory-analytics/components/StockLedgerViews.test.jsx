@@ -4,7 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Inventory phase 2, items 5 + 6: the stock ledger (columns, totals per location, the bridge to COGS, "not costed" cells, the items
 // without a cost, the drill-down with its documents and CSV) and the valuation as of a day -- plus the helpers.
-const state = vi.hoisted(() => ({ ledger: null, lines: null, valuation: null, asked: [], csv: [] }));
+const state = vi.hoisted(() => ({ ledger: null, lines: null, valuation: null, asked: [], csv: [], writeOff: false }));
+vi.mock("../../feature-flags/hooks/useFeatures", () => ({ useFeature: () => ({ enabled: state.writeOff, isLoading: false }) }));
 vi.mock("../../../i18n/I18nContext", () => ({
   useI18n: () => ({ lang: "en", t: (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key) }),
 }));
@@ -70,6 +71,27 @@ const ledger = () => ({
 const wrap = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("StockLedgerView", () => {
+  // Item 7: the two write-off columns only with inventory.writeOff on and something in them.
+  it("shows the write-off columns only for a company with pending write-off and movements in them", () => {
+    const heldBeef = { ...beefColumns(), waste: cell(0, 0), writeOffHold: cell(-1, -11), writtenOff: cell(0, 0) };
+    const header = "inventoryAnalytics.ledger.col.writeOffHold";
+    state.writeOff = false;
+    state.ledger = { ...ledger(), rows: [row("X", "Beef", heldBeef)] };
+    wrap(<StockLedgerView />);
+    expect(screen.queryAllByText(header)).toHaveLength(0);
+    cleanup();
+    state.writeOff = true;
+    state.ledger = ledger();
+    wrap(<StockLedgerView />);
+    expect(screen.queryAllByText(header)).toHaveLength(0);                     // on, but nothing moved
+    cleanup();
+    state.ledger = { ...ledger(), rows: [row("X", "Beef", heldBeef)] };
+    wrap(<StockLedgerView />);
+    expect(screen.getAllByText(header).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("inventoryAnalytics.ledger.col.writtenOff").length).toBeGreaterThan(0);
+    state.writeOff = false;
+  });
+
   it("shows the KPIs, the totals per location (balanced), the COGS bridge, the items without a cost, and the rows; CSV exports the rows", () => {
     state.ledger = ledger();
     wrap(<StockLedgerView />);

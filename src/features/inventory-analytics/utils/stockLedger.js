@@ -19,6 +19,23 @@ export const LEDGER_OUT = ["sales", "transfersOut", "transitLoss", "waste", "wri
 export const LEDGER_ADJUST = ["countVariance", "manualAdjustments", "writeOffHold"];
 export const LEDGER_COLUMNS = ["opening", ...LEDGER_IN, ...LEDGER_OUT, ...LEDGER_ADJUST, "closing"];
 
+const WRITE_OFF_COLUMNS = ["writtenOff", "writeOffHold"];
+
+/**
+ * The columns to show: the two write-off columns only when the company has pending write-off (inventory.writeOff) and the answer has
+ * anything in them; the difference always adds every column (a missing one is 0).
+ */
+export function ledgerColumns(showWriteOff) {
+  const keep = (keys) => (showWriteOff ? keys : keys.filter((key) => !WRITE_OFF_COLUMNS.includes(key)));
+  return { in: LEDGER_IN, out: keep(LEDGER_OUT), adjust: keep(LEDGER_ADJUST), all: keep(LEDGER_COLUMNS) };
+}
+
+/** Anything moved in the write-off columns (any row, location or total), so they are worth showing. */
+export function hasWriteOffMovements(data) {
+  const used = (columns) => WRITE_OFF_COLUMNS.some((key) => Number(columns?.[key]?.quantity ?? 0) !== 0 || Number(columns?.[key]?.value ?? 0) !== 0);
+  return Boolean(data) && (used(data.totals) || (data.locations ?? []).some((row) => used(row.columns)) || (data.rows ?? []).some((row) => used(row.columns)));
+}
+
 /** A drill-down line's column (as the API names it) -> the ledger column key. */
 export const columnKey = (column) => (column ? column.charAt(0).toLowerCase() + column.slice(1) : "");
 
@@ -60,7 +77,7 @@ export function uncostedReasons(item) {
 
 const num = (value) => (value === null || value === undefined ? null : Number(value));
 
-export function ledgerCsvColumns(t) {
+export function ledgerCsvColumns(t, keys = LEDGER_COLUMNS) {
   return [
     { header: t("inventoryAnalytics.ledger.col.branch"), value: (row) => row.branchName },
     { header: t("inventoryAnalytics.ledger.col.location"), value: (row) => row.locationName },
@@ -68,7 +85,7 @@ export function ledgerCsvColumns(t) {
     { header: t("inventoryAnalytics.stock.col.item"), value: (row) => row.name },
     { header: t("inventoryAnalytics.stock.col.category"), value: (row) => row.categoryName ?? "" },
     { header: t("inventoryAnalytics.stock.col.unit"), value: (row) => row.unitSymbol },
-    ...LEDGER_COLUMNS.flatMap((key) => [
+    ...keys.flatMap((key) => [
       { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.quantity")}`, value: (row) => num(row.columns[key]?.quantity) },
       { header: `${t(`inventoryAnalytics.ledger.col.${key}`)} — ${t("inventoryAnalytics.ledger.value")}`, value: (row) => num(row.columns[key]?.value) },
     ]),

@@ -9,10 +9,12 @@ import { rangeError } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useStockLedger, useStockLedgerLines, useStockValuation } from "../api/inventoryAnalyticsApi";
 import { errorCode, scopeOf } from "../utils/stockHealth";
 import {
-  LEDGER_ADJUST, LEDGER_COLUMNS, LEDGER_IN, LEDGER_OUT, LEDGER_PRESETS, MAX_LEDGER_DAYS, columnKey, documentLink, ledgerCsvColumns, ledgerDifference,
+  LEDGER_IN, LEDGER_OUT, LEDGER_PRESETS, MAX_LEDGER_DAYS, columnKey, documentLink, hasWriteOffMovements, ledgerColumns, ledgerCsvColumns, ledgerDifference,
   ledgerLinesCsvColumns, ledgerRange, today, uncostedCsvColumns, uncostedReasons, valuationCsvColumns,
 } from "../utils/stockLedger";
 import { ROUTES } from "../../../utils/routes";
+import { useFeature } from "../../feature-flags/hooks/useFeatures";
+import { FEATURE_INVENTORY_WRITE_OFF } from "../../inventory/api/inventoryWriteOffApi";
 import { CostMissingNote, CsvButton, Denied, ScopeSelect } from "./StockHealthViews";
 
 // Inventory phase 2, items 5 + 6 -- the stock ledger (ميزان المخزون) with its drill-down to the documents, and the valuation as of a day,
@@ -112,7 +114,7 @@ function PeriodControls({ preset, setPreset, custom, setCustom }) {
 }
 
 /** The column headers of the ledger, grouped: in, out, adjustments. */
-function LedgerHead({ first }) {
+function LedgerHead({ first, cols }) {
   const { t } = useI18n();
   const group = (keys, label) => <th scope="colgroup" colSpan={keys.length} className="px-1 py-0.5 text-center">{t(label)}</th>;
   return (
@@ -120,15 +122,15 @@ function LedgerHead({ first }) {
       <tr className="text-xs text-muted">
         <th scope="col" />
         <th scope="col" />
-        {group(LEDGER_IN, "inventoryAnalytics.ledger.group.in")}
-        {group(LEDGER_OUT, "inventoryAnalytics.ledger.group.out")}
-        {group(LEDGER_ADJUST, "inventoryAnalytics.ledger.group.adjust")}
+        {group(cols.in, "inventoryAnalytics.ledger.group.in")}
+        {group(cols.out, "inventoryAnalytics.ledger.group.out")}
+        {group(cols.adjust, "inventoryAnalytics.ledger.group.adjust")}
         <th scope="col" />
         <th scope="col" />
       </tr>
       <tr className="border-b border-line text-xs text-muted">
         <th scope="col" className="py-1 text-start">{first}</th>
-        {LEDGER_COLUMNS.map((key) => <th key={key} scope="col" className={NUMERIC}>{t(`inventoryAnalytics.ledger.col.${key}`)}</th>)}
+        {cols.all.map((key) => <th key={key} scope="col" className={NUMERIC}>{t(`inventoryAnalytics.ledger.col.${key}`)}</th>)}
         <th scope="col" className={NUMERIC}>{t("inventoryAnalytics.cogs.col.difference")}</th>
       </tr>
     </thead>
@@ -148,7 +150,7 @@ function BalanceCell({ columns, field = "value" }) {
 }
 
 /** One item at one location: its lines in the period, each with its column, the document behind it and the running balance. */
-function LedgerLinesPanel({ row, period, onClose }) {
+function LedgerLinesPanel({ row, period, cols, onClose }) {
   const { t } = useI18n();
   const { currentCompanyId } = useCompany();
   const { currentBranchId } = useBranch();
@@ -166,7 +168,7 @@ function LedgerLinesPanel({ row, period, onClose }) {
         <select className="h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink" value={column} aria-label={t("inventoryAnalytics.ledger.col.column")}
           onChange={(event) => setColumn(event.target.value)}>
           <option value="">{t("inventoryAnalytics.ledger.lines.all")}</option>
-          {LEDGER_COLUMNS.filter((key) => key !== "opening" && key !== "closing" && key !== "transitLoss").map((key) => (
+          {cols.all.filter((key) => key !== "opening" && key !== "closing" && key !== "transitLoss").map((key) => (
             <option key={key} value={key}>{t(`inventoryAnalytics.ledger.col.${key}`)}</option>
           ))}
         </select>
@@ -252,6 +254,9 @@ export function StockLedgerView() {
     const needle = search.trim().toLowerCase();
     return (data?.rows ?? []).filter((row) => !needle || row.name.toLowerCase().includes(needle) || row.code.toLowerCase().includes(needle));
   }, [data, search]);
+  // Item 7: the write-off columns only for a company with pending write-off, and only when something moved in them.
+  const writeOffFeature = useFeature(FEATURE_INVENTORY_WRITE_OFF);
+  const cols = ledgerColumns(writeOffFeature.enabled && hasWriteOffMovements(data));
   const where = (row) => (showBranch ? `${row.branchName} · ${row.locationName}` : row.locationName);
 
   return (
@@ -262,7 +267,7 @@ export function StockLedgerView() {
         <FieldInput type="search" value={search} placeholder={t("inventoryAnalytics.ledger.search")} aria-label={t("inventoryAnalytics.ledger.search")}
           onChange={(event) => setSearch(event.target.value)} />
         <span className="ms-auto">
-          <CsvButton fileName={`stock-ledger-${period.from}-${period.to}`} columns={ledgerCsvColumns(t)} rows={rows} />
+          <CsvButton fileName={`stock-ledger-${period.from}-${period.to}`} columns={ledgerCsvColumns(t, cols.all)} rows={rows} />
         </span>
       </div>
 
@@ -287,19 +292,19 @@ export function StockLedgerView() {
               <div className="grid gap-3">
                 <CostMissingNote show={data.costMissing} count={data.uncostedLines} />
                 <UncostedItemsPanel items={data.uncosted} fileName={`uncosted-items-${period.to}`} />
-                {open && <LedgerLinesPanel key={`${open.inventoryLocationId}:${open.inventoryItemId}`} row={open} period={period} onClose={() => setOpen(null)} />}
+                {open && <LedgerLinesPanel key={`${open.inventoryLocationId}:${open.inventoryItemId}`} row={open} period={period} cols={cols} onClose={() => setOpen(null)} />}
 
                 <section className="kit-frame kit-surface border border-line px-3 py-2">
                   <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.ledger.locations")}</h2>
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-sm" aria-label={t("inventoryAnalytics.ledger.locations")}>
-                      <LedgerHead first={t("inventoryAnalytics.ledger.col.location")} />
+                      <LedgerHead first={t("inventoryAnalytics.ledger.col.location")} cols={cols} />
                       <tbody>
                         {[...data.locations.map((row) => ({ key: row.inventoryLocationId, label: showBranch ? `${row.branchName} · ${row.name}` : row.name, columns: row.columns })),
                           { key: "total", label: t("inventoryAnalytics.cogs.total"), columns: data.totals, total: true }].map((row) => (
                           <tr key={row.key} className={`border-b border-line last:border-b-0 ${row.total ? "font-bold" : ""}`} data-ledger-location={row.key}>
                             <td className="py-1 text-ink">{row.label}</td>
-                            {LEDGER_COLUMNS.map((key) => <td key={key} className={NUMERIC} dir="ltr"><Value cell={row.columns[key]} /></td>)}
+                            {cols.all.map((key) => <td key={key} className={NUMERIC} dir="ltr"><Value cell={row.columns[key]} /></td>)}
                             <BalanceCell columns={row.columns} />
                           </tr>
                         ))}
@@ -321,7 +326,7 @@ export function StockLedgerView() {
                   <BlockState status={rows.length ? "ready" : "empty"} emptyMessage={t("inventoryAnalytics.stock.none")} rows={4}>
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-sm" aria-label={t("inventoryAnalytics.ledger.rows")}>
-                        <LedgerHead first={t("inventoryAnalytics.stock.col.item")} />
+                        <LedgerHead first={t("inventoryAnalytics.stock.col.item")} cols={cols} />
                         <tbody>
                           {rows.map((row) => {
                             const selected = open?.inventoryItemId === row.inventoryItemId && open?.inventoryLocationId === row.inventoryLocationId;
@@ -336,7 +341,7 @@ export function StockLedgerView() {
                                   </button>
                                   <span className="block text-xs text-muted">{where(row)}</span>
                                 </td>
-                                {LEDGER_COLUMNS.map((key) => (
+                                {cols.all.map((key) => (
                                   <td key={key} className={NUMERIC} dir="ltr">
                                     <span className="block text-xs text-muted">{key === "revaluation" ? "" : qty(row.columns[key]?.quantity)}</span>
                                     <Value cell={row.columns[key]} />
