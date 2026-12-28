@@ -40,6 +40,22 @@ export function avtPeriodCsvColumns(t) {
   ];
 }
 
+/** Review item د: the CSV of one count's AvT lines (values as plain numbers). */
+export function avtCsvColumns(t) {
+  return [
+    { header: t("inventoryAnalytics.avtPeriod.csv.code"), value: (row) => row.code },
+    { header: t("inventoryAnalytics.avt.col.item"), value: (row) => row.name },
+    { header: t("inventoryAnalytics.avt.col.category"), value: (row) => row.categoryName ?? "" },
+    { header: t("inventoryAnalytics.avtPeriod.csv.unit"), value: (row) => row.unitSymbol },
+    { header: t("inventoryAnalytics.avt.col.theoreticalQuantity"), value: (row) => Number(row.theoreticalQuantity) },
+    { header: t("inventoryAnalytics.avt.col.actualQuantity"), value: (row) => Number(row.actualQuantity) },
+    { header: t("inventoryAnalytics.avt.col.gapQuantity"), value: (row) => Number(row.gapQuantity) },
+    { header: t("inventoryAnalytics.avt.col.tolerance"), value: (row) => (row.tolerancePercent == null ? "" : Number(row.tolerancePercent)) },
+    { header: t("inventoryAnalytics.avt.col.afterQuantity"), value: (row) => Number(row.afterToleranceQuantity) },
+    { header: t("inventoryAnalytics.avt.col.afterValue"), value: (row) => Number(row.afterToleranceValue) },
+  ];
+}
+
 /**
  * A percent typed by the user: "" = null (inherit / not set); a number with at most 2 decimals = that number; anything else = undefined
  * (refused before it is sent). The ranges are the server's to check.

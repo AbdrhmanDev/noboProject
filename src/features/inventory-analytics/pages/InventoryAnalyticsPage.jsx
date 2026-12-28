@@ -14,7 +14,8 @@ import { PricesView } from "../components/PricesView";
 import { CogsView, DaysOnHandView, SlowStockView, TurnoverView } from "../components/StockHealthViews";
 import { StockLedgerView, StockValuationView } from "../components/StockLedgerViews";
 import { initialTab } from "../utils/prices";
-import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, movement, variantLabel } from "../utils/menuEngineering";
+import { CLASS_COLOR, MENU_CLASSES, categoryKey, groupByProduct, menuCsvColumns, movement, variantLabel } from "../utils/menuEngineering";
+import { CsvButton } from "../../../shared/components/CsvButton";
 import { ROUTES } from "../../../utils/routes";
 import "../styles/inventory-analytics.css";
 
@@ -297,11 +298,14 @@ function MenuEngineeringView() {
                   <section className="kit-frame kit-surface border border-line px-3 py-2">
                     <header className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                       <h2 className="text-sm font-bold text-ink">{categoryName(category)}</h2>
-                      <span dir="auto">
-                        {t("inventoryAnalytics.menu.thresholds", {
-                          mix: pct(category.popularityThresholdPercent),
-                          cm: money(category.averageContributionMargin),
-                        })}
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span dir="auto">
+                          {t("inventoryAnalytics.menu.thresholds", {
+                            mix: pct(category.popularityThresholdPercent),
+                            cm: money(category.averageContributionMargin),
+                          })}
+                        </span>
+                        <CsvButton fileName={`menu-engineering-${period.from}-${period.to}`} columns={menuCsvColumns(t)} rows={category.items} />
                       </span>
                     </header>
                     <VariantsTable category={category} />

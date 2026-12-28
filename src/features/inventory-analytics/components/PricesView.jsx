@@ -10,7 +10,8 @@ import { BlockState, ChartCard, FieldInput, FillBody, KpiTile, chartColors, form
 import { presetRange } from "../../kitchen-analytics/utils/analyticsFormat";
 import { useFoodCostLimits, useMaxFoodCostMutation, usePriceMovers, useRecipeCostHistory } from "../api/inventoryAnalyticsApi";
 import { parsePercent } from "../utils/avt";
-import { lastDays, maxCostLine, variantName } from "../utils/prices";
+import { lastDays, maxCostLine, pricesCsvColumns, variantName } from "../utils/prices";
+import { CsvButton } from "../../../shared/components/CsvButton";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink";
 const money = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
@@ -130,7 +131,10 @@ export function PricesView() {
       <FillBody>
         <div className="grid gap-3 lg:grid-cols-3">
           <section className="kit-frame kit-surface border border-line px-3 py-2 lg:col-span-3">
-            <h2 className="mb-1 text-sm font-bold text-ink">{t("inventoryAnalytics.prices.movers.title")}</h2>
+            <header className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-ink">{t("inventoryAnalytics.prices.movers.title")}</h2>
+              {!denied && <CsvButton fileName={`price-movers-${range.from}-${range.to}`} columns={pricesCsvColumns(t)} rows={data?.items} />}
+            </header>
             {denied ? (
               <p className="py-3 text-sm text-muted" data-testid="price-denied">{t("inventoryAnalytics.prices.scope.denied")}</p>
             ) : (

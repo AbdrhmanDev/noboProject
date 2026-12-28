@@ -10,6 +10,14 @@ export const LANGUAGES = [
 
 export const translations = {
   ar: {
+    // Review item د: reorder CSV
+    "inventory.reorder.csv.supplier": "المورد",
+    // Review item د: loss prevention CSV
+    "lossPrevention.csv.closedAt": "أغلقت في",
+    // Review item د: menu engineering CSV
+    "inventoryAnalytics.menu.csv.variant": "الحجم",
+    // Review item د: CSV on every report
+    "kit.csv": "تصدير CSV",
     // Review item هـ: open the order from a loss alert
     "lossPrevention.alert.openOrder": "فتح الطلب",
     // Report review: the stock ledger's write-off minutes document
@@ -5943,6 +5951,14 @@ export const translations = {
   },
 
   en: {
+    // Review item د: reorder CSV
+    "inventory.reorder.csv.supplier": "Supplier",
+    // Review item د: loss prevention CSV
+    "lossPrevention.csv.closedAt": "Closed at",
+    // Review item د: menu engineering CSV
+    "inventoryAnalytics.menu.csv.variant": "Variant",
+    // Review item د: CSV on every report
+    "kit.csv": "Export CSV",
     // Review item هـ: open the order from a loss alert
     "lossPrevention.alert.openOrder": "Open the order",
     // Report review: the stock ledger's write-off minutes document
@@ -11846,6 +11862,14 @@ export const translations = {
   },
 
   es: {
+    // Review item د: reorder CSV
+    "inventory.reorder.csv.supplier": "Proveedor",
+    // Review item د: loss prevention CSV
+    "lossPrevention.csv.closedAt": "Cerrado el",
+    // Review item د: menu engineering CSV
+    "inventoryAnalytics.menu.csv.variant": "Variante",
+    // Review item د: CSV on every report
+    "kit.csv": "Exportar CSV",
     // Review item هـ: open the order from a loss alert
     "lossPrevention.alert.openOrder": "Abrir el pedido",
     // Report review: the stock ledger's write-off minutes document
@@ -16642,6 +16666,14 @@ export const translations = {
   },
 
   de: {
+    // Review item د: reorder CSV
+    "inventory.reorder.csv.supplier": "Lieferant",
+    // Review item د: loss prevention CSV
+    "lossPrevention.csv.closedAt": "Geschlossen am",
+    // Review item د: menu engineering CSV
+    "inventoryAnalytics.menu.csv.variant": "Variante",
+    // Review item د: CSV on every report
+    "kit.csv": "CSV exportieren",
     // Review item هـ: open the order from a loss alert
     "lossPrevention.alert.openOrder": "Bestellung öffnen",
     // Report review: the stock ledger's write-off minutes document

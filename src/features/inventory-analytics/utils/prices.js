@@ -24,3 +24,20 @@ export function initialTab(views, location = typeof window === "undefined" ? nul
   const tab = new URLSearchParams(query).get("tab");
   return views.includes(tab) ? tab : views[0];
 }
+
+/** Review item د: the CSV of the price movers (values as plain numbers). */
+export function pricesCsvColumns(t) {
+  const n = (value) => (value === null || value === undefined ? "" : Number(value));
+  return [
+    { header: t("inventoryAnalytics.avtPeriod.csv.code"), value: (row) => row.code },
+    { header: t("inventoryAnalytics.avt.col.item"), value: (row) => row.name },
+    { header: t("inventoryAnalytics.prices.col.last"), value: (row) => n(row.lastPrice) },
+    { header: t("inventoryAnalytics.prices.col.previous"), value: (row) => n(row.previousPrice) },
+    { header: t("inventoryAnalytics.prices.col.change"), value: (row) => n(row.changePercent) },
+    { header: t("inventoryAnalytics.prices.col.vsAverage"), value: (row) => n(row.vsAveragePercent) },
+    { header: t("inventoryAnalytics.prices.col.bought"), value: (row) => n(row.quantityBought) },
+    { header: t("inventoryAnalytics.avtPeriod.csv.unit"), value: (row) => row.unitSymbol },
+    { header: t("inventoryAnalytics.prices.col.impact"), value: (row) => n(row.impact) },
+    { header: t("inventoryAnalytics.prices.col.menu"), value: (row) => row.affectedVariantCount ?? 0 },
+  ];
+}

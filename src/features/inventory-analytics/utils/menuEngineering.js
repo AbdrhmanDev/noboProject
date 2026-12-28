@@ -40,3 +40,20 @@ export const movement = (item) => (item.previousClass && item.previousClass !== 
 
 /** Food cost % against the company target: "over" when above it (the target arrives with the settings in 4.1; until then none). */
 export const foodCostTone = (percent, target) => (percent == null || target == null ? "neutral" : Number(percent) > Number(target) ? "over" : "ok");
+
+/** Review item د: the CSV of one category's variants (plain numbers, the class by its translated name). */
+export function menuCsvColumns(t) {
+  const n = (value) => (value === null || value === undefined ? "" : Number(value));
+  return [
+    { header: t("inventoryAnalytics.menu.col.item"), value: (item) => item.productName },
+    { header: t("inventoryAnalytics.menu.csv.variant"), value: (item) => variantLabel(item) },
+    { header: t("inventoryAnalytics.menu.col.class"), value: (item) => t(`inventoryAnalytics.menu.class.${item.class}`) },
+    { header: t("inventoryAnalytics.menu.col.quantity"), value: (item) => n(item.quantity) },
+    { header: t("inventoryAnalytics.menu.col.mix"), value: (item) => n(item.menuMixPercent) },
+    { header: t("inventoryAnalytics.menu.col.price"), value: (item) => n(item.averagePrice) },
+    { header: t("inventoryAnalytics.menu.col.cost"), value: (item) => n(item.averageCost) },
+    { header: t("inventoryAnalytics.menu.col.cm"), value: (item) => n(item.contributionMargin) },
+    { header: t("inventoryAnalytics.menu.col.totalCm"), value: (item) => n(item.totalContributionMargin) },
+    { header: t("inventoryAnalytics.menu.col.foodCost"), value: (item) => n(item.foodCostPercent) },
+  ];
+}

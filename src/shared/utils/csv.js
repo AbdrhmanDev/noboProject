@@ -31,3 +31,9 @@ export function downloadCsv(fileName, columns, rows) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+// Report review item د (owner 2026-12-29): `columns` are CSV columns ({ header, value }) or the
+// table's own ListView columns -- those with a `value` are exported (pass `csvColumns(columns)` to drop the rest explicitly).
+export function csvColumns(columns) {
+  return columns.filter((column) => typeof column.value === "function").map((column) => ({ header: column.header, value: column.value }));
+}

@@ -12,6 +12,8 @@ import { OrderLink } from "../../sales/components/OrderLink";
 import { useLossEvents, useLossReport } from "../api/lossPreventionApi";
 import { LossAlertsView } from "../components/LossAlertsView";
 import { LossSettingsView } from "../components/LossSettingsView";
+import { CsvButton } from "../../../shared/components/CsvButton";
+import { lossEmployeeCsvColumns, lossEventCsvColumns, lossShiftCsvColumns } from "../utils/lossCsv";
 
 const PRESETS = ["today", "7d", "30d", "custom"];
 const VIEWS = ["alerts", "shifts", "employees", "settings"];
@@ -97,6 +99,8 @@ function EventsPanel({ title, filter, period, onClose }) {
     <section className="kit-frame kit-surface border border-line px-3 py-2" data-testid="loss-events">
       <header className="mb-1 flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-ink">{title}</h2>
+        <span className="flex-1" />
+        {rows.length > 0 && <CsvButton fileName={`loss-events-${period.from}-${period.to}`} columns={lossEventCsvColumns(t)} rows={rows} />}
         <Button size="sm" variant="link" icon={<X size={14} />} onClick={onClose} aria-label={t("lossPrevention.events.close")} />
       </header>
       <BlockState status={status} errorMessage={query.error?.message} rows={3}>
@@ -228,6 +232,11 @@ export function LossPreventionPage() {
             ) : data ? (
               <div className="flex flex-col gap-3">
                 <section className="kit-frame kit-surface overflow-x-auto border border-line px-3 py-2">
+                  <div className="mb-1 flex justify-end">
+                    {view === "shifts"
+                      ? <CsvButton fileName={`loss-shifts-${data.fromDay}-${data.toDay}`} columns={lossShiftCsvColumns(t)} rows={data.shifts} />
+                      : <CsvButton fileName={`loss-employees-${data.fromDay}-${data.toDay}`} columns={lossEmployeeCsvColumns(t)} rows={data.employees} />}
+                  </div>
                   {view === "shifts" ? (
                     <table className="w-full border-collapse text-sm" aria-label={t("lossPrevention.view.shifts")}>
                       <thead>

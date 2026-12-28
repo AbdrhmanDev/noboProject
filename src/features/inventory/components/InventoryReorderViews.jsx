@@ -6,7 +6,8 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { BlockState, Button, ControlPanel, FieldInput, ListView, StatusBadge, TotalsSummary, formatNumber } from "../../../shared/components/kit";
 import { useCountOptions } from "../api/inventoryCountsApi";
 import { inventoryReorderApi, useReorderMutation, useReorderRules, useReorderSuggestions } from "../api/inventoryReorderApi";
-import { toOrdersInput, toRulesInput, suggestionInUnit } from "../utils/inventoryReorder";
+import { reorderCsvColumns, reorderCsvRows, toOrdersInput, toRulesInput, suggestionInUnit } from "../utils/inventoryReorder";
+import { CsvButton } from "../../../shared/components/CsvButton";
 import { ROUTES } from "../../../utils/routes";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-50";
@@ -144,9 +145,14 @@ function SuggestedPurchase({ companyId, branchId, canPurchase, currencyCode }) {
     <BlockState status={query.isLoading ? "loading" : query.isError ? "error" : "ready"} errorMessage={t("inventory.phase1.loadError")}>
       {data && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="text-sm text-muted">
             {data.receivingLocationName ? t("inventory.reorder.intro", { location: data.receivingLocationName }) : t("inventory.reorder.noReceivingLocation")}
           </p>
+          {data.groups.length > 0 && (
+            <CsvButton fileName="reorder-suggestions" columns={reorderCsvColumns(t)} rows={reorderCsvRows(data.groups, t("inventory.reorder.noSupplier"))} />
+          )}
+          </div>
           {created.length > 0 && (
             <div role="status" className="rounded-lg border border-success bg-success-soft px-3 py-2 text-sm text-success">
               {t("inventory.reorder.created")}{" "}

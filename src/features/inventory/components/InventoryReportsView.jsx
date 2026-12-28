@@ -4,6 +4,7 @@ import { CompactTable, ControlPanel, FieldInput, KpiTile, ListView, StatusBadge,
 import { useFoodCost, useRecipeCosts } from "../api/inventoryPhase1Api";
 import { CountHistoryReport, InTransitReport, PriceVarianceReport, UsageVarianceReport, WasteReport } from "./InventoryAnalysisReports";
 import { businessDaysAgo } from "../../../shared/utils/businessDay";
+import { CsvButton } from "../../../shared/components/CsvButton";
 
 const num = (value, digits = 2) => (value === null || value === undefined ? "—" : formatNumber(Number(value), digits));
 const percent = (value) => (value === null || value === undefined ? "—" : `${formatNumber(Number(value), 2)}%`);
@@ -33,13 +34,9 @@ function RecipeCostReport({ companyId, branchId, currencyCode }) {
     { key: "cost", header: t("inventory.phase1.col.cost"), numeric: true, render: (row) => num(row.cost, 4) },
   ];
 
-  return (
-    <div className="space-y-3">
-      <ListView
-        label={t("inventory.phase1.recipeCost")}
-        columns={[
-          { key: "product", header: t("inventory.phase1.col.product"), render: (row) => <span className="font-bold">{row.productName}</span> },
-          { key: "variant", header: t("inventory.phase1.col.variant"), render: (row) => <span className="text-muted">{row.variantName}</span> },
+  const variantColumns = [
+    { key: "product", header: t("inventory.phase1.col.product"), value: (row) => row.productName, render: (row) => <span className="font-bold">{row.productName}</span> },
+    { key: "variant", header: t("inventory.phase1.col.variant"), value: (row) => row.variantName, render: (row) => <span className="text-muted">{row.variantName}</span> },
           { key: "price", header: `${t("inventory.phase1.col.price")}${money}`, type: "currency", value: (row) => row.price },
           { key: "net", header: `${t("inventory.phase1.col.netPrice")}${money}`, type: "currency", value: (row) => row.netPrice },
           {
@@ -50,8 +47,17 @@ function RecipeCostReport({ companyId, branchId, currencyCode }) {
             value: (row) => row.recipeCost,
             render: (row) => (row.costMissing ? <Missing /> : num(row.recipeCost, 4)),
           },
-          { key: "percent", header: t("inventory.phase1.foodCostPercent"), render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
-        ]}
+    { key: "percent", header: t("inventory.phase1.foodCostPercent"), value: (row) => row.foodCostPercent ?? "", render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-end">
+        <CsvButton fileName="recipe-costs" columns={variantColumns} rows={variants} />
+      </div>
+      <ListView
+        label={t("inventory.phase1.recipeCost")}
+        columns={variantColumns}
         rows={variants}
         getRowKey={(row) => row.productVariantId}
         onRowClick={(row) => setOpenId((current) => (current === row.productVariantId ? null : row.productVariantId))}
@@ -103,6 +109,33 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
   const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
   const money = currencyCode ? ` (${currencyCode})` : "";
 
+  const dayColumns = [
+    { key: "day", header: t("inventory.phase1.col.date"), value: (row) => row.day, render: (row) => <span className="kit-num" dir="ltr">{row.day}</span> },
+    { key: "sales", header: `${t("inventory.phase1.salesNet")}${money}`, type: "currency", total: true, value: (row) => row.salesNet },
+    { key: "refunds", header: `${t("inventory.phase1.refundsNet")}${money}`, type: "currency", total: true, value: (row) => row.refundsNet },
+    { key: "net", header: `${t("inventory.phase1.netSales")}${money}`, type: "currency", total: true, value: (row) => row.netSales },
+    { key: "cost", header: `${t("inventory.phase1.netCost")}${money}`, type: "currency", total: true, value: (row) => row.netCost },
+    { key: "percent", header: t("inventory.phase1.foodCostPercent"), value: (row) => row.foodCostPercent ?? "", render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
+    { key: "refundWaste", header: `${t("inventory.phase1.refundWaste")}${money}`, type: "currency", total: true, value: (row) => row.refundWasteValue },
+    { key: "otherWaste", header: `${t("inventory.phase1.otherWaste")}${money}`, type: "currency", total: true, value: (row) => row.otherWasteValue },
+    // Items voided off open checks and thrown away (by void day); already inside the waste total next to it.
+    { key: "voidWaste", header: `${t("inventory.phase1.voidWaste")}${money}`, type: "currency", total: true, value: (row) => row.voidWasteValue ?? 0 },
+    { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
+    { key: "withWaste", header: t("inventory.phase1.totalWithWastePercent"), value: (row) => row.totalWithWastePercent ?? "", render: (row) => <span className="kit-num" dir="ltr">{percent(row.totalWithWastePercent)}</span> },
+    { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing count={row.uncostedLines} /> : null) },
+  ];
+  const productColumns = [
+    { key: "product", header: t("inventory.phase1.col.product"), value: (row) => row.productName, render: (row) => <span className="font-bold">{row.productName}</span> },
+    { key: "variant", header: t("inventory.phase1.col.variant"), value: (row) => row.variantName, render: (row) => <span className="text-muted">{row.variantName}</span> },
+    { key: "sold", header: t("inventory.phase1.col.sold"), type: "number", fractionDigits: 3, value: (row) => row.quantitySold },
+    { key: "refunded", header: t("inventory.phase1.col.refunded"), type: "number", fractionDigits: 3, value: (row) => row.quantityRefunded },
+    { key: "net", header: `${t("inventory.phase1.netSales")}${money}`, type: "currency", total: true, value: (row) => row.netSales },
+    { key: "cost", header: `${t("inventory.phase1.netCost")}${money}`, type: "currency", total: true, value: (row) => row.netCost },
+    { key: "percent", header: t("inventory.phase1.foodCostPercent"), value: (row) => row.foodCostPercent ?? "", render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
+    { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
+    { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing /> : null) },
+  ];
+
   const kpis = useMemo(
     () =>
       data
@@ -129,6 +162,10 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
           <FieldInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
         <span className="text-xs text-muted">{t("inventory.phase1.foodCostHint")}</span>
+        <span className="ms-auto flex gap-2">
+          <CsvButton fileName={`food-cost-days-${from}-${to}`} columns={dayColumns} rows={data?.days} label={`${t("kit.csv")} · ${t("inventory.phase1.byDay")}`} />
+          <CsvButton fileName={`food-cost-products-${from}-${to}`} columns={productColumns} rows={data?.products} label={`${t("kit.csv")} · ${t("inventory.phase1.consumptionByProduct")}`} />
+        </span>
       </div>
       {data?.costMissing && (
         <div className="text-sm text-warning" data-testid="food-cost-missing">
@@ -143,21 +180,7 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
       </div>
       <ListView
         label={t("inventory.phase1.byDay")}
-        columns={[
-          { key: "day", header: t("inventory.phase1.col.date"), render: (row) => <span className="kit-num" dir="ltr">{row.day}</span> },
-          { key: "sales", header: `${t("inventory.phase1.salesNet")}${money}`, type: "currency", total: true, value: (row) => row.salesNet },
-          { key: "refunds", header: `${t("inventory.phase1.refundsNet")}${money}`, type: "currency", total: true, value: (row) => row.refundsNet },
-          { key: "net", header: `${t("inventory.phase1.netSales")}${money}`, type: "currency", total: true, value: (row) => row.netSales },
-          { key: "cost", header: `${t("inventory.phase1.netCost")}${money}`, type: "currency", total: true, value: (row) => row.netCost },
-          { key: "percent", header: t("inventory.phase1.foodCostPercent"), render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
-          { key: "refundWaste", header: `${t("inventory.phase1.refundWaste")}${money}`, type: "currency", total: true, value: (row) => row.refundWasteValue },
-          { key: "otherWaste", header: `${t("inventory.phase1.otherWaste")}${money}`, type: "currency", total: true, value: (row) => row.otherWasteValue },
-          // Items voided off open checks and thrown away (by void day); already inside the waste total next to it.
-          { key: "voidWaste", header: `${t("inventory.phase1.voidWaste")}${money}`, type: "currency", total: true, value: (row) => row.voidWasteValue ?? 0 },
-          { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
-          { key: "withWaste", header: t("inventory.phase1.totalWithWastePercent"), render: (row) => <span className="kit-num" dir="ltr">{percent(row.totalWithWastePercent)}</span> },
-          { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing count={row.uncostedLines} /> : null) },
-        ]}
+        columns={dayColumns}
         rows={data?.days ?? []}
         getRowKey={(row) => row.day}
         showTotals
@@ -168,17 +191,7 @@ function FoodCostReport({ companyId, branchId, currencyCode }) {
       <h3 className="text-sm font-bold text-ink">{t("inventory.phase1.consumptionByProduct")}</h3>
       <ListView
         label={t("inventory.phase1.consumptionByProduct")}
-        columns={[
-          { key: "product", header: t("inventory.phase1.col.product"), render: (row) => <span className="font-bold">{row.productName}</span> },
-          { key: "variant", header: t("inventory.phase1.col.variant"), render: (row) => <span className="text-muted">{row.variantName}</span> },
-          { key: "sold", header: t("inventory.phase1.col.sold"), type: "number", fractionDigits: 3, value: (row) => row.quantitySold },
-          { key: "refunded", header: t("inventory.phase1.col.refunded"), type: "number", fractionDigits: 3, value: (row) => row.quantityRefunded },
-          { key: "net", header: `${t("inventory.phase1.netSales")}${money}`, type: "currency", total: true, value: (row) => row.netSales },
-          { key: "cost", header: `${t("inventory.phase1.netCost")}${money}`, type: "currency", total: true, value: (row) => row.netCost },
-          { key: "percent", header: t("inventory.phase1.foodCostPercent"), render: (row) => <span className="kit-num font-bold" dir="ltr">{percent(row.foodCostPercent)}</span> },
-          { key: "waste", header: `${t("inventory.phase1.waste")}${money}`, type: "currency", total: true, value: (row) => row.wasteValue },
-          { key: "missing", header: "", render: (row) => (row.costMissing ? <Missing /> : null) },
-        ]}
+        columns={productColumns}
         rows={data?.products ?? []}
         getRowKey={(row) => row.productVariantId}
         onRowClick={(row) => setOpenId((current) => (current === row.productVariantId ? null : row.productVariantId))}

@@ -50,3 +50,25 @@ export function toOrdersInput(groups, quantities, excluded) {
   }
   return orders.length ? { orders } : { error: "inventory.reorder.nothingToOrder" };
 }
+
+/** Review item د: the suggested purchase as one CSV (every supplier's lines, the supplier on each row; quantities in the base unit). */
+export function reorderCsvRows(groups, noSupplier) {
+  return (groups ?? []).flatMap((group) => group.lines.map((line) => ({ ...line, supplierName: group.supplierName || noSupplier })));
+}
+
+export function reorderCsvColumns(t) {
+  const n = (value) => (value === null || value === undefined ? "" : Number(value));
+  return [
+    { header: t("inventory.reorder.csv.supplier"), value: (line) => line.supplierName },
+    { header: t("inventory.stock.col.code"), value: (line) => line.code },
+    { header: t("inventory.stock.col.item"), value: (line) => line.name },
+    { header: t("inventoryAnalytics.avtPeriod.csv.unit"), value: (line) => line.unitSymbol },
+    { header: t("inventory.reorder.onHand"), value: (line) => n(line.quantityOnHand) },
+    { header: t("inventory.reorder.min"), value: (line) => n(line.minQuantity) },
+    { header: t("inventory.reorder.par"), value: (line) => n(line.parQuantity) },
+    { header: t("inventory.reorder.open"), value: (line) => n(line.openPurchaseQuantity) },
+    { header: t("inventory.reorder.suggested"), value: (line) => n(line.suggestedQuantity) },
+    { header: t("inventory.reorder.unitCost"), value: (line) => n(line.unitCost) },
+    { header: t("inventory.reorder.value"), value: (line) => n(line.value) },
+  ];
+}

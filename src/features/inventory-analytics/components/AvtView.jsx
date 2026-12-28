@@ -9,7 +9,8 @@ import { useHasPermission } from "../../companies/hooks/useCompanies";
 import { useInventorySettings } from "../../inventory/api/inventoryPhase0Api";
 import { BlockState, Button, ChartCard, FieldInput, FillBody, KpiTile, chartColors, formatNumber } from "../../../shared/components/kit";
 import { useAvt, useAvtMutations } from "../api/inventoryAnalyticsApi";
-import { CHECK_STEPS, parsePercent } from "../utils/avt";
+import { CHECK_STEPS, avtCsvColumns, parsePercent } from "../utils/avt";
+import { CsvButton } from "../../../shared/components/CsvButton";
 
 const SELECT = "h-8 rounded-md border border-line bg-canvas px-2 text-sm text-ink";
 const money = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
@@ -262,10 +263,13 @@ export function AvtView() {
               <section className="kit-frame kit-surface border border-line px-3 py-2 lg:col-span-3">
                 <header className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-ink">{t("inventoryAnalytics.avt.items.title")}</h2>
-                  <label className="flex items-center gap-1.5 text-xs text-muted">
-                    <input type="checkbox" checked={flaggedOnly} onChange={(event) => setFlaggedOnly(event.target.checked)} />
-                    {t("inventoryAnalytics.avt.items.flaggedOnly")}
-                  </label>
+                  <span className="flex items-center gap-3">
+                    <label className="flex items-center gap-1.5 text-xs text-muted">
+                      <input type="checkbox" checked={flaggedOnly} onChange={(event) => setFlaggedOnly(event.target.checked)} />
+                      {t("inventoryAnalytics.avt.items.flaggedOnly")}
+                    </label>
+                    <CsvButton fileName={`avt-count-${data.countId ?? ""}`} columns={avtCsvColumns(t)} rows={lines} />
+                  </span>
                 </header>
                 <table className="w-full border-collapse text-sm" aria-label={t("inventoryAnalytics.avt.items.title")}>
                   <thead>

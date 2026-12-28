@@ -7,6 +7,8 @@ import { BlockState, Button, formatNumber } from "../../../shared/components/kit
 import { formatDateTime } from "../../../shared/utils/formatters";
 import { useLossAlerts, useReviewLossAlert } from "../api/lossPreventionApi";
 import { OrderLink } from "../../sales/components/OrderLink";
+import { CsvButton } from "../../../shared/components/CsvButton";
+import { lossAlertCsvColumns } from "../utils/lossCsv";
 
 const money = (value) => (value === null || value === undefined ? "—" : formatNumber(Number(value), 2));
 const when = (iso) => (iso ? formatDateTime(iso) : "—");
@@ -78,6 +80,11 @@ export function LossAlertsView({ period, enabled = true }) {
           <input type="checkbox" checked={showReviewed} onChange={(event) => setShowReviewed(event.target.checked)} />
           {t("lossPrevention.alert.showReviewed")}
         </label>
+        {rows.length > 0 && (
+          <span className="ms-auto">
+            <CsvButton fileName={`loss-alerts-${period.from}-${period.to}`} columns={lossAlertCsvColumns(t, (alert) => alertDetail(t, alert))} rows={rows} />
+          </span>
+        )}
       </header>
       <BlockState status={status} errorMessage={query.error?.message} rows={4}>
         {rows.length === 0 ? (
